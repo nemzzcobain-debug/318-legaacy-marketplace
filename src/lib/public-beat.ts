@@ -1,10 +1,11 @@
 import { prisma } from '@/lib/prisma'
 import { PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
-import { getConfiguredLicensePrices } from '@/lib/beat-pricing'
+import { getConfiguredLicensePrices, toPublicLicenseType } from '@/lib/beat-pricing'
 import { getLegacyBeatFileType } from '@/lib/legacy-beat-files'
 import { normalizeBeatSaleMode, type BeatSaleMode } from '@/lib/beat-sale-mode'
 import { getStreamUrl, parseSupabaseUrl } from '@/lib/supabase'
 import { calculateFinalPrice } from '@/lib/stripe'
+import { getPublicAudioFormats, type PublicAudioFormat } from '@/lib/public-license-summary'
 
 /**
  * Données publiques d'un beat pour sa page indexable `/beat/[id]`.
@@ -38,13 +39,20 @@ export type PublicBeat = {
   producer: { id: string; name: string; avatar: string | null }
   /** Licences achetables directement (vide si une enchère est en cours ou programmée). */
   offers: PublicBeatOffer[]
+  audioFormats: PublicAudioFormat[]
   liveAuction: {
     id: string
     currentBid: number
     endTime: string
     buyNowPrice: number | null
+    licenseType: PublicLicense | null
   } | null
-  upcomingAuction: { id: string; startTime: string; startPrice: number } | null
+  upcomingAuction: {
+    id: string
+    startTime: string
+    startPrice: number
+    licenseType: PublicLicense | null
+  } | null
 }
 
 const ENGAGED_AUCTION_STATUSES = ['ACTIVE', 'ENDING_SOON', 'SCHEDULED']
@@ -84,6 +92,7 @@ const PUBLIC_BEAT_SELECT = {
       currentBid: true,
       startPrice: true,
       buyNowPrice: true,
+      licenseType: true,
     },
     orderBy: { startTime: 'asc' as const },
   },
@@ -121,6 +130,7 @@ export type PublicBeatRow = {
     currentBid: number
     startPrice: number
     buyNowPrice: number | null
+    licenseType: string
   }>
 }
 
@@ -213,12 +223,14 @@ export function toPublicBeat(
       avatar: row.producer.avatar,
     },
     offers,
+    audioFormats: getPublicAudioFormats(row),
     liveAuction: liveAuction
       ? {
           id: liveAuction.id,
           currentBid: liveAuction.currentBid,
           endTime: liveAuction.endTime.toISOString(),
           buyNowPrice: liveAuction.buyNowPrice,
+          licenseType: toPublicLicenseType(liveAuction.licenseType),
         }
       : null,
     upcomingAuction: upcomingAuction
@@ -226,6 +238,7 @@ export function toPublicBeat(
           id: upcomingAuction.id,
           startTime: upcomingAuction.startTime.toISOString(),
           startPrice: upcomingAuction.startPrice,
+          licenseType: toPublicLicenseType(upcomingAuction.licenseType),
         }
       : null,
   }

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
 
 // GET /api/producers - Liste des producteurs approuvés
 export async function GET(request: Request) {
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
           createdAt: true,
           _count: {
             select: {
-              beats: { where: { status: 'ACTIVE' } },
+              beats: { where: PUBLIC_BEAT_WHERE },
             },
           },
         },

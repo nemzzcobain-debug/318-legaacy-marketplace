@@ -9,14 +9,14 @@ import CountdownTimer from '@/components/ui/CountdownTimer'
 import Breadcrumbs from '@/components/ui/Breadcrumbs'
 import Link from 'next/link'
 import {
-  Shield, Star, Play, Heart, Music, Gavel, TrendingUp,
-  Clock, DollarSign, Users, Calendar, Loader2, ExternalLink,
+  Shield, Star, Play, Pause, Music, Gavel,
+  Clock, Users, Calendar, Loader2,
   Disc, Headphones, Award, BarChart3, MessageCircle, ArrowLeft
 } from 'lucide-react'
 import LikeButton from '@/components/ui/LikeButton'
 import FollowButton from '@/components/ui/FollowButton'
 import ReviewSection from '@/components/reviews/ReviewSection'
-import { BadgeRow, BadgeGrid } from '@/components/badges/BadgeDisplay'
+import { BadgeGrid } from '@/components/badges/BadgeDisplay'
 import ShareButton from '@/components/ui/ShareButton'
 import ReportButton from '@/components/ui/ReportButton'
 
@@ -29,16 +29,13 @@ interface ProducerProfile {
   producerBio: string | null
   producerStatus: string | null
   rating: number
-  totalSales: number
   beats: Beat[]
   stats: {
     totalBeats: number
     totalAuctions: number
-    completedAuctions: number
     totalPlays: number
     totalLikes: number
     totalFollowers: number
-    totalRevenue: number
     memberSince: string
   }
 }
@@ -137,6 +134,8 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
   const displayName = producer.displayName || producer.name
   const beatsWithAuctions = producer.beats.filter(b => b.auctions.length > 0)
   const allBeats = producer.beats
+  const featuredBeat = beatsWithAuctions.find((beat) => beat.status === 'ACTIVE' && Boolean(beat.audioUrl))
+    ?? allBeats.find((beat) => beat.status === 'ACTIVE' && Boolean(beat.audioUrl))
 
   const renderStars = (rating: number) => {
     return Array.from({ length: 5 }, (_, i) => (
@@ -184,12 +183,12 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
         {/* Profile Header */}
         <div className="bg-[#111111] border border-[#222222] rounded-2xl overflow-hidden mb-6">
           {/* Banner */}
-          <div className="h-32 bg-gradient-to-r from-red-900/40 via-[#111111] to-purple-900/30" />
+          <div className="h-32 bg-gradient-to-r from-red-950/60 via-[#111111] to-[#171212]" />
 
           <div className="px-6 pb-6 -mt-12">
             <div className="flex flex-col md:flex-row md:items-end gap-4">
               {/* Avatar */}
-              <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#667eea] to-[#764ba2] flex items-center justify-center text-3xl font-black text-white border-4 border-[#111111] shadow-xl overflow-hidden">
+              <div className="w-24 h-24 rounded-2xl bg-red-950 flex items-center justify-center text-3xl font-black text-white border-4 border-[#111111] shadow-xl overflow-hidden">
                 {producer.avatar ? (
                   <Image src={producer.avatar} alt={displayName} width={96} height={96} className="w-full h-full rounded-2xl object-cover" />
                 ) : (
@@ -207,9 +206,9 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                   <div className="flex items-center gap-1">
-                    {renderStars(producer.rating)}
-                    <span className="text-xs text-gray-400 ml-1">
-                      {producer.rating > 0 ? producer.rating.toFixed(1) : 'Nouveau'}
+                    {producer.rating > 0 && renderStars(producer.rating)}
+                    <span className="text-xs text-gray-400">
+                      {producer.rating > 0 ? `${producer.rating.toFixed(1)} / 5` : 'Pas encore d’avis'}
                     </span>
                   </div>
                   <span className="text-xs text-gray-600">|</span>
@@ -217,11 +216,10 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
                     <Calendar size={11} /> Membre depuis {memberSince(producer.stats.memberSince)}
                   </span>
                 </div>
-                <BadgeRow userId={producer.id} />
               </div>
 
               {/* Action buttons */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href={`/messages?to=${producer.id}`}
                   className="px-5 py-2.5 rounded-xl font-bold text-sm text-black flex items-center gap-2 transition-transform hover:scale-105"
@@ -244,12 +242,44 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
           </div>
         </div>
 
+        {featuredBeat && (
+          <section aria-label="Beat à la une" className="mb-6 rounded-2xl border border-red-500/25 bg-[#171212] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-red-300">À la une</p>
+                <Link href={`/beat/${featuredBeat.id}`} className="mt-1 block text-lg font-bold text-white hover:text-red-300">
+                  {featuredBeat.title}
+                </Link>
+                <p className="mt-1 text-xs text-gray-400">{featuredBeat.genre} · {featuredBeat.bpm} BPM</p>
+              </div>
+              <button
+                type="button"
+                aria-pressed={playingId === featuredBeat.id}
+                onClick={() => setPlayingId((id) => id === featuredBeat.id ? null : featuredBeat.id)}
+                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-500"
+              >
+                {playingId === featuredBeat.id ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+                {playingId === featuredBeat.id ? 'Arrêter l’écoute' : 'Écouter le beat'}
+              </button>
+            </div>
+            {playingId === featuredBeat.id && (
+              <div className="mt-4">
+                <AudioPlayer
+                  src={featuredBeat.audioUrl}
+                  isPlaying={true}
+                  onPlayToggle={() => setPlayingId(null)}
+                />
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Stats Cards */}
         <div className="grid grid-cols-3 gap-3 mb-6">
           {[
-            { label: 'Beats', value: producer.stats.totalBeats, icon: Disc, color: 'text-red-500 bg-red-500/10' },
-            { label: 'Ecoutes', value: producer.stats.totalPlays.toLocaleString(), icon: Headphones, color: 'text-blue-400 bg-blue-500/10' },
-            { label: 'Followers', value: producer.stats.totalFollowers, icon: Users, color: 'text-purple-400 bg-purple-500/10' },
+            { label: 'Beats affichés', value: allBeats.length, icon: Disc, color: 'text-red-500 bg-red-500/10' },
+            { label: 'Écoutes', value: producer.stats.totalPlays.toLocaleString(), icon: Headphones, color: 'text-blue-400 bg-blue-500/10' },
+            { label: 'Abonnés', value: producer.stats.totalFollowers, icon: Users, color: 'text-purple-400 bg-purple-500/10' },
           ].map(({ label, value, icon: Icon, color }) => (
             <div key={label} className="bg-[#111111] border border-[#222222] rounded-xl p-4">
               <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-2 ${color}`}>
@@ -262,17 +292,22 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6 border-b border-[#222222] pb-2">
+        <div className="flex flex-wrap gap-2 mb-6 border-b border-[#222222] pb-2">
           {[
             { id: 'beats' as const, label: 'Beats', icon: Music, count: allBeats.length },
             { id: 'auctions' as const, label: 'Enchères actives', icon: Gavel, count: beatsWithAuctions.length },
             { id: 'reviews' as const, label: 'Avis', icon: Star },
-            { id: 'about' as const, label: 'A propos', icon: Users },
+            { id: 'about' as const, label: 'À propos', icon: Users },
           ].map(({ id, label, icon: Icon, count }) => (
             <button
               key={id}
-              onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-t-lg text-sm font-semibold transition ${
+              type="button"
+              aria-pressed={activeTab === id}
+              onClick={() => {
+                setActiveTab(id)
+                if (playingId !== featuredBeat?.id) setPlayingId(null)
+              }}
+              className={`flex items-center gap-1.5 px-2.5 sm:px-4 py-2 rounded-t-lg text-sm font-semibold transition ${
                 activeTab === id
                   ? 'text-red-500 bg-red-500/10 border-b-2 border-red-500'
                   : 'text-gray-400 hover:text-white'
@@ -302,11 +337,15 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
                     <div className="flex items-center gap-4">
                       {/* Play button */}
                       <button
+                        type="button"
+                        aria-label={`${isPlaying ? 'Arrêter' : 'Écouter'} : ${beat.title}`}
+                        aria-pressed={isPlaying}
+                        disabled={!beat.audioUrl}
                         onClick={() => setPlayingId(isPlaying ? null : beat.id)}
                         className="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center flex-shrink-0 hover:bg-red-500/20 transition"
                       >
                         {isPlaying ? (
-                          <div className="w-4 h-4 border-2 border-red-500 rounded-sm" />
+                          <Pause size={20} className="text-red-500" aria-hidden="true" />
                         ) : (
                           <Play size={20} className="text-red-500 ml-0.5" />
                         )}
@@ -354,7 +393,7 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
                     </div>
 
                     {/* Audio Player */}
-                    {isPlaying && (
+                    {isPlaying && beat.id !== featuredBeat?.id && (
                       <div className="mt-3 pt-3 border-t border-[#222222]">
                         <AudioPlayer
                           src={beat.audioUrl}
@@ -369,7 +408,7 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
             ) : (
               <div className="text-center py-16">
                 <Music size={40} className="text-gray-700 mx-auto mb-3" />
-                <p className="text-gray-400">Aucun beat pour le moment</p>
+                <p className="text-gray-400">Aucun beat public pour le moment</p>
               </div>
             )}
           </div>
@@ -401,7 +440,7 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
 
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="text-[10px] text-gray-500 mb-0.5">Enchere actuelle</div>
+                        <div className="text-[10px] text-gray-500 mb-0.5">Enchère actuelle</div>
                         <div className="text-lg font-extrabold text-red-500">{auction.currentBid}&euro;</div>
                       </div>
                       <div className="text-right">
@@ -430,7 +469,7 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
 
         {activeTab === 'about' && (
           <div className="bg-[#111111] border border-[#222222] rounded-xl p-6">
-            <h3 className="text-lg font-bold text-white mb-4">A propos de {displayName}</h3>
+            <h3 className="text-lg font-bold text-white mb-4">À propos de {displayName}</h3>
 
             {(producer.producerBio || producer.bio) ? (
               <p className="text-sm text-gray-400 leading-relaxed mb-6">
@@ -447,20 +486,20 @@ export default function ProducerClient({ producerId }: ProducerClientProps) {
                 <BarChart3 size={18} className="text-red-500 mb-2" />
                 <div className="text-sm font-bold text-white mb-0.5">Statistiques</div>
                 <div className="space-y-1.5 text-xs text-gray-400">
-                  <div className="flex justify-between"><span>Beats créés</span><span className="text-white">{producer.stats.totalBeats}</span></div>
-                  <div className="flex justify-between"><span>Enchères lancées</span><span className="text-white">{producer.stats.totalAuctions}</span></div>
+                  <div className="flex justify-between"><span>Beats affichés</span><span className="text-white">{producer.stats.totalBeats}</span></div>
+                  <div className="flex justify-between"><span>Enchères actives</span><span className="text-white">{producer.stats.totalAuctions}</span></div>
                   <div className="flex justify-between"><span>Total écoutes</span><span className="text-white">{producer.stats.totalPlays.toLocaleString()}</span></div>
                 </div>
               </div>
 
               <div className="bg-white/[0.02] rounded-xl p-4">
                 <Award size={18} className="text-yellow-400 mb-2" />
-                <div className="text-sm font-bold text-white mb-0.5">Reputation</div>
+                <div className="text-sm font-bold text-white mb-0.5">Réputation</div>
                 <div className="space-y-1.5 text-xs text-gray-400">
                   <div className="flex justify-between">
                     <span>Note</span>
                     <div className="flex items-center gap-1">
-                      {renderStars(producer.rating)}
+                      {producer.rating > 0 ? renderStars(producer.rating) : 'Pas encore d’avis'}
                     </div>
                   </div>
                   <div className="flex justify-between"><span>Followers</span><span className="text-white">{producer.stats.totalFollowers}</span></div>

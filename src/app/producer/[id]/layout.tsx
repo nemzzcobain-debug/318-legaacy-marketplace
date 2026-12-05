@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
+import { PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
 
 interface Props {
   params: Promise<{ id: string }>
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         bio: true,
         rating: true,
         producerStatus: true,
-        _count: { select: { beats: true, followers: true } },
+        _count: { select: { beats: { where: PUBLIC_BEAT_WHERE }, followers: true } },
       },
     })
 

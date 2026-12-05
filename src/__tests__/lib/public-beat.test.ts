@@ -118,6 +118,7 @@ describe('toPublicBeat', () => {
             currentBid: 85,
             startPrice: 50,
             buyNowPrice: 300,
+            licenseType: 'PREMIUM',
           },
         ],
       }),
@@ -130,6 +131,7 @@ describe('toPublicBeat', () => {
       currentBid: 85,
       endTime: '2026-11-18T12:00:00.000Z',
       buyNowPrice: 300,
+      licenseType: 'PREMIUM',
     })
     expect(beat.upcomingAuction).toBeNull()
   })
@@ -146,6 +148,7 @@ describe('toPublicBeat', () => {
             currentBid: 0,
             startPrice: 40,
             buyNowPrice: null,
+            licenseType: 'EXCLUSIVE',
           },
         ],
       }),
@@ -169,6 +172,7 @@ describe('toPublicBeat', () => {
             currentBid: 70,
             startPrice: 50,
             buyNowPrice: null,
+            licenseType: 'EXCLUSIVE',
           },
         ],
       }),

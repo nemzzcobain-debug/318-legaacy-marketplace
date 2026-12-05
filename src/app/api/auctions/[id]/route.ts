@@ -6,6 +6,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { PUBLIC_AUCTION_VISIBILITY_WHERE } from '@/lib/public-catalog';
 import { withoutPrivateAuctionFiles } from '@/lib/public-beat-files';
+import { getPublicAudioFormats } from '@/lib/public-license-summary';
 
 export async function GET(
   req: NextRequest,
@@ -58,7 +59,10 @@ export async function GET(
       return NextResponse.json({ error: 'Enchere introuvable' }, { status: 404 });
     }
 
-    return NextResponse.json(withoutPrivateAuctionFiles(auction));
+    return NextResponse.json({
+      ...withoutPrivateAuctionFiles(auction),
+      audioFormats: getPublicAudioFormats(auction.beat),
+    });
   } catch (error) {
     console.error('Auction detail error:', String(error));
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });

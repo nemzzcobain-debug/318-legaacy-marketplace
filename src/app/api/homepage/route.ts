@@ -24,7 +24,12 @@ async function getNouveautesPreview() {
     const playlistBeats = await prisma.playlistBeat.findMany({
       where: {
         playlistId: playlist.id,
-        beat: PUBLIC_BEAT_WHERE,
+        beat: {
+          AND: [
+            PUBLIC_BEAT_WHERE,
+            { auctions: { none: { status: { in: ['ACTIVE', 'ENDING_SOON', 'SCHEDULED'] } } } },
+          ],
+        },
       },
       orderBy: { addedAt: 'desc' },
       take: 4,
@@ -128,7 +133,7 @@ export async function GET() {
           producerBio: true,
           _count: {
             select: {
-              beats: true,
+              beats: { where: PUBLIC_BEAT_WHERE },
             },
           },
         },

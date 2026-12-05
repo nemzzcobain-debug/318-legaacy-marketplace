@@ -19,7 +19,7 @@ import {
 import Header from '@/components/layout/Header'
 import Breadcrumbs from '@/components/ui/Breadcrumbs'
 import CountdownTimer from '@/components/ui/CountdownTimer'
-import { useExclusiveAudioPlayer } from '@/hooks/useExclusiveAudioPlayer'
+import { usePublicPreview } from '@/contexts/PublicPreviewContext'
 
 interface WeeklyBeat {
   id: string
@@ -56,7 +56,7 @@ export default function WeeklySelectionPage() {
   const [beats, setBeats] = useState<WeeklyBeat[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const { playingId, togglePlay } = useExclusiveAudioPlayer()
+  const { playingId, togglePlay } = usePublicPreview()
 
   useEffect(() => {
     async function loadBeats() {
@@ -197,7 +197,9 @@ export default function WeeklySelectionPage() {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => togglePlay(beat.id, beat.audioUrl)}
+                        onClick={() =>
+                          togglePlay(beat.id, beat.audioUrl, beat.title, beat.producer.name)
+                        }
                         aria-label={
                           playingId === beat.id
                             ? `Mettre ${beat.title} en pause`

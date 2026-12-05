@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Header from '@/components/layout/Header'
 import Link from 'next/link'
+import { PUBLIC_LICENSE_RIGHTS } from '@/lib/public-license-summary'
 import {
   ChevronDown, Gavel, Music, CreditCard, Shield, Users,
-  FileText, HelpCircle, Zap, DollarSign, Clock, Award,
-  ArrowRight, MessageCircle
+  FileText, HelpCircle, Zap, DollarSign, Clock, Award
 } from 'lucide-react'
 
 // ─── Accordion Component ───
@@ -80,6 +80,12 @@ function LicenseCard({ name, price, features, color, popular }: { name: string; 
 export default function FAQPage() {
   const [activeSection, setActiveSection] = useState<string>('how')
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('section') === 'licenses') {
+      setActiveSection('licenses')
+    }
+  }, [])
+
   const sections = [
     { id: 'how', label: 'Comment ça marche', icon: Zap },
     { id: 'licenses', label: 'Licences', icon: FileText },
@@ -136,26 +142,26 @@ export default function FAQPage() {
               <div className="grid gap-3">
                 <StepCard
                   step={1}
-                  title="Crée ton compte gratuitement"
-                  description="Inscris-toi en quelques secondes pour accéder à toutes les enchères et commencer à enchérir."
-                  icon={Users}
+                  title="Explore et écoute les beats"
+                  description="Parcours la marketplace sans compte. Filtre par genre, BPM, tonalité ou ambiance, puis écoute les extraits disponibles."
+                  icon={Music}
                 />
                 <StepCard
                   step={2}
-                  title="Explore et écoute les beats"
-                  description="Parcours le marketplace, filtre par genre, BPM, tonalité ou mood. Écoute les previews avant d'enchérir."
-                  icon={Music}
+                  title="Vérifie la licence et le prix"
+                  description="Chaque lot indique la licence choisie par le beatmaker, les fichiers inclus et le montant à payer si tu gagnes."
+                  icon={FileText}
                 />
                 <StepCard
                   step={3}
                   title="Enchéris sur tes favoris"
-                  description="Place une enchère sur le beat qui te plaît. Tu peux choisir le type de licence (Basic, Premium, Exclusive) qui multiplie le prix."
+                  description="Place ta mise de base sur le lot. La licence du lot est la même pour tous les enchérisseurs."
                   icon={Gavel}
                 />
                 <StepCard
                   step={4}
                   title="Gagne et télécharge"
-                  description="Si tu es le plus offrant à la fin du compte à rebours, tu gagnes ! Paye par Stripe et télécharge tes fichiers (MP3, WAV, Stems selon la licence)."
+                  description="Si ta mise est la plus haute à la clôture et atteint le prix de réserve éventuel, règle le montant affiché via Stripe. Tu pourras télécharger les fichiers inclus et ton contrat."
                   icon={Award}
                 />
               </div>
@@ -212,68 +218,42 @@ export default function FAQPage() {
         {activeSection === 'licenses' && (
           <div className="space-y-6">
             <p className="text-sm text-gray-400">
-              Chaque enchère propose un type de licence qui détermine les droits d&apos;utilisation du beat. Les multiplicateurs s&apos;appliquent au prix de base.
+              Aux enchères, la licence est définie par le beatmaker et ne peut pas être changée par l&apos;enchérisseur. En achat direct, tu choisis parmi les licences effectivement proposées sur la fiche. En leasing, seules les licences Basique et Premium peuvent être proposées.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <LicenseCard
-                name="Basic"
-                price="Prix de base x1"
+                name="Basique"
+                price="Enchère : mise de base × 1"
                 color="#3b82f6"
-                features={[
-                  'Format MP3 uniquement',
-                  'Jusqu\'à 5 000 streams',
-                  'Usage non-commercial',
-                  'Crédits au producteur obligatoires',
-                  'Licence non-exclusive',
-                ]}
+                features={['MP3', PUBLIC_LICENSE_RIGHTS.BASIC]}
               />
               <LicenseCard
                 name="Premium"
-                price="Prix de base x2.5"
+                price="Enchère : mise de base × 2,5"
                 color="#f59e0b"
-                popular
-                features={[
-                  'Formats WAV + MP3',
-                  'Jusqu\'à 50 000 streams',
-                  'Usage commercial autorisé',
-                  'Crédits au producteur obligatoires',
-                  'Licence non-exclusive',
-                ]}
+                features={['MP3 et WAV selon les fichiers disponibles', PUBLIC_LICENSE_RIGHTS.PREMIUM]}
               />
               <LicenseCard
                 name="Exclusive"
-                price="Prix de base x10"
+                price="Enchère : mise de base × 10"
                 color="#a855f7"
                 features={[
-                  'WAV + MP3 + Stems (pistes séparées)',
-                  'Streams illimités',
-                  'Droits exclusifs complets',
-                  'Pas de crédits obligatoires',
-                  'Le beat est retiré du marketplace',
+                  'MP3, WAV et stems selon les fichiers disponibles',
+                  PUBLIC_LICENSE_RIGHTS.EXCLUSIVE,
+                  'Les licences non exclusives achetées auparavant restent valables',
                 ]}
               />
             </div>
 
             <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
-              <h3 className="text-sm font-bold text-white mb-2">Comment fonctionne le multiplicateur ?</h3>
-              <p className="text-xs text-gray-400 leading-relaxed mb-3">
-                Si tu enchéris 50 EUR en licence Basic, tu paies 50 EUR. En Premium, tu paierais 125 EUR (50 x 2.5). En Exclusive, 500 EUR (50 x 10). Le multiplicateur s'applique au montant de ton enchère.
+              <h3 className="text-sm font-bold text-white mb-2">Quel montant vais-je payer ?</h3>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Pour une mise de base de 50 €, le montant à payer si tu gagnes est de 50 € en
+                Basique, 125 € en Premium ou 500 € en Exclusive, selon la licence fixée sur le lot.
+                La fiche d&apos;enchère affiche le montant à payer avant que tu confirmes ta mise.
+                En achat direct, le prix final de chaque licence disponible est indiqué sur la fiche.
               </p>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="p-3 rounded-lg bg-white/[0.02] text-center">
-                  <div className="text-xs text-gray-500">Basic</div>
-                  <div className="text-lg font-extrabold text-[#3b82f6]">x1</div>
-                </div>
-                <div className="p-3 rounded-lg bg-white/[0.02] text-center">
-                  <div className="text-xs text-gray-500">Premium</div>
-                  <div className="text-lg font-extrabold text-[#f59e0b]">x2.5</div>
-                </div>
-                <div className="p-3 rounded-lg bg-white/[0.02] text-center">
-                  <div className="text-xs text-gray-500">Exclusive</div>
-                  <div className="text-lg font-extrabold text-[#a855f7]">x10</div>
-                </div>
-              </div>
             </div>
           </div>
         )}
@@ -359,7 +339,7 @@ export default function FAQPage() {
             <div className="space-y-3">
               <AccordionItem
                 question="Combien coûte l'inscription en tant que producteur ?"
-                answer={<p>L'inscription est 100% gratuite. La plateforme se rémunère uniquement via la commission de 15% sur les ventes réalisées.</p>}
+                answer={<p>L&apos;inscription est gratuite. Pour les règles de commission sur les ventes et la participation distincte aux revenus d&apos;édition du producteur, consulte les <Link href="/cgv" className="text-red-300 underline underline-offset-2">CGV</Link>.</p>}
                 defaultOpen
               />
               <AccordionItem

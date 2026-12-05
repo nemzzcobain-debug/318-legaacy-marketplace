@@ -10,6 +10,11 @@ import Header from '@/components/layout/Header'
 import Breadcrumbs from '@/components/ui/Breadcrumbs'
 import AudioPlayer from '@/components/audio/AudioPlayer'
 import { LICENSE_DETAILS } from '@/lib/licenses'
+import {
+  getLicensedAudioFormats,
+  PUBLIC_LICENSE_RIGHTS,
+  type PublicAudioFormat,
+} from '@/lib/public-license-summary'
 import type { PublicBeat, PublicLicense } from '@/lib/public-beat'
 
 // En dessous de ce seuil, on n'affiche pas le compteur (pas de « 3 écoutes » qui dessert).
@@ -28,6 +33,29 @@ function formatDateTime(iso: string) {
   })
 }
 
+function AuctionLicense({
+  type,
+  formats,
+}: {
+  type: PublicLicense | null
+  formats: PublicAudioFormat[]
+}) {
+  if (!type) return null
+  const files = getLicensedAudioFormats(formats, type)
+
+  return (
+    <div className="mt-4 rounded-lg border border-white/10 bg-black/20 p-3 text-xs leading-relaxed text-gray-300">
+      <p className="font-semibold text-white">
+        Licence fixée par le beatmaker : {LICENSE_DETAILS[type].label}
+      </p>
+      <p className="mt-1">{PUBLIC_LICENSE_RIGHTS[type]}</p>
+      <p className="mt-1">
+        {files.length ? `Fichiers inclus : ${files.join(' + ')}` : 'Fichiers inclus non renseignés'}
+      </p>
+    </div>
+  )
+}
+
 function PurchasePanel({ beat }: { beat: PublicBeat }) {
   const { data: session } = useSession()
   const router = useRouter()
@@ -41,15 +69,16 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
     return (
       <div className="rounded-2xl border border-[#e11d48]/30 bg-[#e11d48]/[0.06] p-5">
         <p className="flex items-center gap-2 text-sm font-bold text-[#fb7185]">
-          <Gavel size={16} /> Enchère exclusive en cours
+          <Gavel size={16} /> Enchère en cours
         </p>
         <p className="mt-3 text-3xl font-black text-white">
           {formatEuro(beat.liveAuction.currentBid)}
         </p>
-        <p className="text-xs text-gray-400">Offre actuelle</p>
+        <p className="text-xs text-gray-400">Mise actuelle (base)</p>
         <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-400">
           <Clock size={13} /> Se termine le {formatDateTime(beat.liveAuction.endTime)}
         </p>
+        <AuctionLicense type={beat.liveAuction.licenseType} formats={beat.audioFormats} />
         {beat.liveAuction.buyNowPrice ? (
           <p className="mt-1 text-xs text-gray-400">
             Achat immédiat possible à {formatEuro(beat.liveAuction.buyNowPrice)}
@@ -62,7 +91,7 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
           <Gavel size={16} /> Enchérir sur ce beat
         </Link>
         <p className="mt-3 text-[11px] leading-relaxed text-gray-500">
-          Le gagnant obtient les droits exclusifs, le WAV et les stems.
+          La fiche d&apos;enchère indique la mise minimale et le montant à payer si tu gagnes.
         </p>
       </div>
     )
@@ -78,6 +107,7 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
           Début le {formatDateTime(beat.upcomingAuction.startTime)}, mise de départ{' '}
           {formatEuro(beat.upcomingAuction.startPrice)}.
         </p>
+        <AuctionLicense type={beat.upcomingAuction.licenseType} formats={beat.audioFormats} />
         <Link
           href={`/auction/${beat.upcomingAuction.id}`}
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#e11d48]/50 py-3 text-sm font-bold text-white transition hover:bg-[#e11d48]/10"
@@ -151,10 +181,11 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
 
   return (
     <div className="rounded-2xl border border-[#222222] bg-[#111111] p-5">
-      <p className="text-sm font-bold text-white">Choisis ta licence</p>
+      <p className="text-sm font-bold text-white">Licences disponibles à l’achat direct</p>
       <div className="mt-3 space-y-2" role="radiogroup" aria-label="Licence">
         {beat.offers.map((offer) => {
           const details = LICENSE_DETAILS[offer.type]
+          const files = getLicensedAudioFormats(beat.audioFormats, offer.type)
           const active = offer.type === selectedOffer.type
           return (
             <button
@@ -174,7 +205,14 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
                   {active && <Check size={14} className="text-[#fb7185]" />}
                   {details.label}
                 </span>
-                <span className="block text-[11px] text-gray-400">{details.shortDescription}</span>
+                <span className="mt-1 block text-xs text-gray-300">
+                  {PUBLIC_LICENSE_RIGHTS[offer.type]}
+                </span>
+                {files.length > 0 && (
+                  <span className="mt-0.5 block text-xs text-gray-300">
+                    Fichiers inclus : {files.join(' + ')}
+                  </span>
+                )}
               </span>
               <span className="text-base font-black text-white">{formatEuro(offer.price)}</span>
             </button>
@@ -226,6 +264,11 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
         {purchasing ? <Loader2 size={16} className="animate-spin" /> : <ShoppingCart size={16} />}
         Acheter · {formatEuro(selectedOffer.price)}
       </button>
+      {selectedOffer.type === 'EXCLUSIVE' && (
+        <p className="mt-3 text-xs text-gray-300">
+          Les licences non exclusives déjà accordées restent valables.
+        </p>
+      )}
       <p className="mt-3 text-[11px] leading-relaxed text-gray-500">
         Paiement sécurisé par Stripe. Fichiers et contrat de licence envoyés par email.
       </p>
@@ -329,29 +372,6 @@ export default function BeatClient({ beat }: { beat: PublicBeat }) {
                 </p>
               </section>
             )}
-
-            <section className="reveal mt-8">
-              <h2 className="text-lg font-bold text-white">Licences disponibles</h2>
-              <ul className="mt-3 space-y-2">
-                {(['BASIC', 'PREMIUM', 'EXCLUSIVE'] as const)
-                  .filter((type) => beat.saleMode !== 'LEASING' || type !== 'EXCLUSIVE')
-                  .map((type) => {
-                    const license = LICENSE_DETAILS[type]
-                    return (
-                      <li
-                        key={type}
-                        className="rounded-xl border border-[#222222] bg-[#111111] p-3 text-sm"
-                      >
-                        <span className="font-bold text-white">{license.label}</span>
-                        <span className="text-gray-400">
-                          {' '}
-                          · {license.files} · {license.usage}
-                        </span>
-                      </li>
-                    )
-                  })}
-              </ul>
-            </section>
 
             {beat.tags.length > 0 && (
               <section className="reveal mt-8">

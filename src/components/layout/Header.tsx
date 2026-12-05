@@ -74,7 +74,16 @@ export default function Header() {
     router.push('/')
   }
 
-  const navItems = [{ href: '/producers', label: t('nav.producers'), icon: Users }]
+  const navItems = [
+    { href: '/marketplace', label: t('nav.auctionLots'), icon: Gavel },
+    { href: '/nouveautes', label: t('nav.directBuy'), icon: ShoppingBag },
+    { href: '/producers', label: t('nav.producers'), icon: Users },
+  ]
+  const isCurrent = (href: string) =>
+    pathname === href ||
+    (href === '/marketplace' && pathname.startsWith('/auction/')) ||
+    (href === '/nouveautes' && pathname.startsWith('/beat/')) ||
+    (href === '/producers' && pathname.startsWith('/producer/'))
 
   // Tooltip data for icon-only header links
   const iconTooltips: Record<string, { name: string; description: string; indicator?: string }> = {
@@ -95,7 +104,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 glass overflow-visible">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:gap-2 md:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 xl:gap-3 xl:px-6">
         <div className="flex min-w-0 items-center gap-1">
           {pathname !== '/' && (
             <button
@@ -110,7 +119,11 @@ export default function Header() {
           )}
 
           {/* Logo */}
-          <Link href="/" className="flex min-w-0 items-center gap-2" aria-label="Accueil 318 LEGAACY">
+          <Link
+            href="/"
+            className="flex min-w-0 items-center gap-2"
+            aria-label="Accueil 318 LEGAACY"
+          >
             <Image
               src="/logo-318-marketplace.png"
               alt=""
@@ -133,7 +146,7 @@ export default function Header() {
 
         {/* Nav Desktop */}
         <nav
-          className="hidden items-center gap-4 md:flex"
+          className="hidden shrink-0 items-center gap-4 xl:flex"
           role="navigation"
           aria-label="Navigation principale"
         >
@@ -142,11 +155,11 @@ export default function Header() {
               key={href}
               href={href}
               className={`flex items-center gap-1.5 text-sm font-semibold pb-0.5 border-b-2 transition-colors ${
-                pathname === href
+                isCurrent(href)
                   ? 'text-red-500 border-red-500'
                   : 'text-gray-400 border-transparent hover:text-white'
               }`}
-              aria-current={pathname === href ? 'page' : undefined}
+              aria-current={isCurrent(href) ? 'page' : undefined}
             >
               <Icon size={16} />
               {label}
@@ -155,7 +168,7 @@ export default function Header() {
         </nav>
 
         {/* Auth / User */}
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="ml-auto hidden items-center gap-1 xl:flex">
           {session ? (
             <>
               {/* Upload Button for Producers/Admin */}
@@ -276,13 +289,13 @@ export default function Header() {
         </div>
 
         {/* Navigation mobile : commandes essentielles visibles, le reste dans un menu. */}
-        <div className="ml-auto flex items-center gap-1 md:hidden">
+        <div className="ml-auto flex items-center gap-1 xl:hidden">
           {session && <NotificationBell />}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((open) => !open)}
             className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-gray-300 transition hover:bg-white/5 hover:text-white"
-            aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-label={t(mobileMenuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
           >
@@ -291,29 +304,30 @@ export default function Header() {
         </div>
       </div>
 
+      <nav
+        className="mx-auto grid max-w-7xl grid-cols-3 gap-1 border-t border-[var(--border-primary)] px-3 py-1 xl:hidden"
+        aria-label="Navigation principale"
+      >
+        {navItems.map(({ href, label }) => (
+          <Link
+            key={href}
+            href={href}
+            onClick={() => setMobileMenuOpen(false)}
+            className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg px-1 text-[13px] font-semibold transition-colors ${isCurrent(href) ? 'bg-red-500/10 text-[#e9304d]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'}`}
+            aria-current={isCurrent(href) ? 'page' : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       {mobileMenuOpen && (
         <nav
           id="mobile-navigation"
-          className="absolute inset-x-3 top-[calc(100%+0.5rem)] z-[100] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border border-white/10 bg-[#111111] p-3 shadow-2xl md:hidden"
+          className="absolute inset-x-3 top-[calc(100%+0.5rem)] z-[100] max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-2xl border border-white/10 bg-[#111111] p-3 shadow-2xl xl:hidden"
           aria-label="Navigation mobile"
         >
           <div className="grid grid-cols-2 gap-2">
-            {navItems.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                  pathname === href
-                    ? 'bg-red-500/15 text-red-400'
-                    : 'bg-white/[0.03] text-gray-300 hover:bg-white/[0.07] hover:text-white'
-                }`}
-                aria-current={pathname === href ? 'page' : undefined}
-              >
-                <Icon size={18} />
-                {label}
-              </Link>
-            ))}
-
             {session ? (
               <>
                 {isProducer && (
@@ -351,7 +365,7 @@ export default function Header() {
                         ? 'bg-red-500/15 text-red-400'
                         : 'bg-white/[0.03] text-gray-300 hover:bg-white/[0.07] hover:text-white'
                     }`}
-                    aria-current={pathname === href ? 'page' : undefined}
+                    aria-current={isCurrent(href) ? 'page' : undefined}
                   >
                     <Icon size={18} />
                     {label}

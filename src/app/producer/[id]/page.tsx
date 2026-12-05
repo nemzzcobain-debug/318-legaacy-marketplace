@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
+import { PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
 import ProducerClient from './ProducerClient'
 import { ProducerJsonLd } from '@/components/seo/JsonLd'
 
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const { id } = await params
     const producer = await prisma.user.findUnique({
-      where: { id },
+      where: { id, producerStatus: 'APPROVED' },
       select: {
         id: true,
         name: true,
@@ -19,20 +20,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         avatar: true,
         producerBio: true,
         bio: true,
-        rating: true,
-        beats: {
-          select: { id: true },
-        },
-        followers: {
-          select: { id: true },
-        },
       },
     })
 
     if (!producer) {
       return {
         title: { absolute: 'Producteur non trouvé | 318 LEGAACY' },
-        description: 'Ce producteur n\'existe pas ou a été supprimé.',
+        description: 'Ce profil producteur n’est pas disponible publiquement.',
+        robots: { index: false, follow: false },
       }
     }
 
@@ -88,7 +83,7 @@ export default async function ProducerPage({ params }: ProducerPageProps) {
 
   try {
     const producer = await prisma.user.findUnique({
-      where: { id },
+      where: { id, producerStatus: 'APPROVED' },
       select: {
         id: true,
         name: true,
@@ -97,11 +92,8 @@ export default async function ProducerPage({ params }: ProducerPageProps) {
         bio: true,
         producerBio: true,
         rating: true,
-        beats: {
-          select: { id: true },
-        },
-        followers: {
-          select: { id: true },
+        _count: {
+          select: { beats: { where: PUBLIC_BEAT_WHERE }, followers: true },
         },
       },
     })
@@ -116,8 +108,8 @@ export default async function ProducerPage({ params }: ProducerPageProps) {
           bio: producer.producerBio || producer.bio,
           rating: producer.rating,
         },
-        totalBeats: producer.beats.length,
-        totalFollowers: producer.followers.length,
+        totalBeats: producer._count.beats,
+        totalFollowers: producer._count.followers,
       }
     }
   } catch {}

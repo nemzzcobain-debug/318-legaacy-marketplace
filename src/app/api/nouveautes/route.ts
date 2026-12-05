@@ -6,6 +6,7 @@ import { parseSupabaseUrl, getStreamUrl } from '@/lib/supabase'
 import { getConfiguredLicensePrices, getLowestConfiguredPrice } from '@/lib/beat-pricing'
 import { getLegacyBeatFileType } from '@/lib/legacy-beat-files'
 import { PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
+import { getPublicAudioFormats } from '@/lib/public-license-summary'
 
 /**
  * Lazy finalization: auto-finalize expired auctions that the daily cron
@@ -386,6 +387,7 @@ export async function GET() {
           duration: (pb.beat as any).duration || null,
           coverImage: (pb.beat as any).coverImage || null,
           audioUrl: streamUrl,
+          audioFormats: getPublicAudioFormats(pb.beat),
           plays: (pb.beat as any).plays || 0,
           producer: pb.beat.producer,
           saleMode,
