@@ -8,66 +8,56 @@ import { getPublicLiveAuctionWhere, PUBLIC_BEAT_WHERE } from '@/lib/public-catal
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.318marketplace.com'
 
-  // Static pages
+  // Pages publiques et canoniques, sans date de modification artificielle.
   const staticPages = [
-    { url: siteUrl, lastModified: new Date(), changeFrequency: 'daily' as const, priority: 1.0 },
+    { url: siteUrl, changeFrequency: 'daily' as const, priority: 1.0 },
     {
       url: `${siteUrl}/marketplace`,
-      lastModified: new Date(),
       changeFrequency: 'hourly' as const,
       priority: 0.9,
     },
     {
       url: `${siteUrl}/selection-semaine`,
-      lastModified: new Date(),
       changeFrequency: 'daily' as const,
       priority: 0.8,
     },
     {
-      url: `${siteUrl}/search`,
-      lastModified: new Date(),
+      url: `${siteUrl}/nouveautes`,
       changeFrequency: 'daily' as const,
       priority: 0.8,
     },
     {
       url: `${siteUrl}/producers`,
-      lastModified: new Date(),
       changeFrequency: 'daily' as const,
       priority: 0.8,
     },
     {
       url: `${siteUrl}/playlists`,
-      lastModified: new Date(),
       changeFrequency: 'daily' as const,
       priority: 0.6,
     },
     {
       url: `${siteUrl}/stats`,
-      lastModified: new Date(),
       changeFrequency: 'daily' as const,
       priority: 0.5,
     },
     {
       url: `${siteUrl}/faq`,
-      lastModified: new Date(),
       changeFrequency: 'monthly' as const,
       priority: 0.4,
     },
     {
       url: `${siteUrl}/mentions-legales`,
-      lastModified: new Date(),
       changeFrequency: 'yearly' as const,
       priority: 0.2,
     },
     {
       url: `${siteUrl}/cgv`,
-      lastModified: new Date(),
       changeFrequency: 'yearly' as const,
       priority: 0.2,
     },
     {
       url: `${siteUrl}/confidentialite`,
-      lastModified: new Date(),
       changeFrequency: 'yearly' as const,
       priority: 0.2,
     },
