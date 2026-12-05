@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Breadcrumbs from '@/components/ui/Breadcrumbs'
+import AudioSeekBar from '@/components/audio/AudioSeekBar'
 import {
   ArrowLeft, Play, Pause, SkipForward, SkipBack, Music, Globe, Lock,
   Trash2, Share2, Loader2, Gavel, ListMusic, ShoppingCart
@@ -44,7 +45,8 @@ export default function PlaylistClient({ playlistId }: PlaylistClientProps) {
   const [loading, setLoading] = useState(true)
   const [currentTrack, setCurrentTrack] = useState<number>(-1)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [progress, setProgress] = useState(0)
+  const [elapsed, setElapsed] = useState(0)
+  const [duration, setDuration] = useState(0)
   const [audioError, setAudioError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -76,10 +78,16 @@ export default function PlaylistClient({ playlistId }: PlaylistClientProps) {
     }
 
     setAudioError(null)
-    audioRef.current.pause()
-    audioRef.current.src = beat.audioUrl
-    audioRef.current.load()
-    setCurrentTrack(index)
+    if (currentTrack !== index) {
+      audioRef.current.pause()
+      setElapsed(0)
+      setDuration(0)
+      audioRef.current.src = beat.audioUrl
+      audioRef.current.load()
+      setCurrentTrack(index)
+    } else if (audioRef.current.ended) {
+      audioRef.current.currentTime = 0
+    }
 
     try {
       await audioRef.current.play()
@@ -134,7 +142,8 @@ export default function PlaylistClient({ playlistId }: PlaylistClientProps) {
     if (!audio) return
 
     const updateProgress = () => {
-      if (audio.duration) setProgress((audio.currentTime / audio.duration) * 100)
+      setElapsed(audio.currentTime)
+      setDuration(Number.isFinite(audio.duration) ? audio.duration : 0)
     }
     const handleEnded = () => {
       setIsPlaying(false)
@@ -147,12 +156,17 @@ export default function PlaylistClient({ playlistId }: PlaylistClientProps) {
       setAudioError("Impossible de lire cet extrait pour le moment. Réessaie dans quelques secondes.")
     }
 
+    audio.addEventListener('loadedmetadata', updateProgress)
+    audio.addEventListener('durationchange', updateProgress)
     audio.addEventListener('timeupdate', updateProgress)
+    updateProgress()
     audio.addEventListener('ended', handleEnded)
     audio.addEventListener('pause', handlePause)
     audio.addEventListener('play', handlePlay)
     audio.addEventListener('error', handleError)
     return () => {
+      audio.removeEventListener('loadedmetadata', updateProgress)
+      audio.removeEventListener('durationchange', updateProgress)
       audio.removeEventListener('timeupdate', updateProgress)
       audio.removeEventListener('ended', handleEnded)
       audio.removeEventListener('pause', handlePause)
@@ -376,9 +390,17 @@ export default function PlaylistClient({ playlistId }: PlaylistClientProps) {
       {/* Player bar */}
       {currentBeat && (
         <div className="fixed bottom-0 left-0 right-0 z-50 glass border-t border-[#1e1e2e]">
-          {/* Progress bar */}
-          <div className="h-1 bg-[#1e1e2e]">
-            <div className="h-full bg-red-500 transition-all" style={{ width: `${progress}%` }} />
+          <div className="mx-auto max-w-5xl px-4">
+            <AudioSeekBar
+              time={elapsed}
+              duration={audioError ? 0 : duration}
+              onSeek={(seconds) => {
+                const audio = audioRef.current
+                if (!audio || !Number.isFinite(audio.duration)) return
+                audio.currentTime = seconds
+                setElapsed(seconds)
+              }}
+            />
           </div>
 
           <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-4">
@@ -399,22 +421,23 @@ export default function PlaylistClient({ playlistId }: PlaylistClientProps) {
 
             {/* Controls */}
             <div className="flex items-center gap-3">
-              <button onClick={prevTrack} className="p-2 hover:bg-white/5 rounded-lg transition-colors">
+              <button onClick={prevTrack} aria-label="Extrait précédent" className="p-2 hover:bg-white/5 rounded-lg transition-colors">
                 <SkipBack size={18} className="text-gray-400" />
               </button>
               <button
                 onClick={() => playTrack(currentTrack)}
+                aria-label={isPlaying ? "Mettre en pause" : "Reprendre la lecture"}
                 className="w-10 h-10 rounded-full flex items-center justify-center transition-transform hover:scale-110"
                 style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
               >
                 {isPlaying ? <Pause size={18} fill="white" className="text-white" /> : <Play size={18} fill="white" className="text-white" />}
               </button>
-              <button onClick={nextTrack} className="p-2 hover:bg-white/5 rounded-lg transition-colors">
+              <button onClick={nextTrack} aria-label="Extrait suivant" className="p-2 hover:bg-white/5 rounded-lg transition-colors">
                 <SkipForward size={18} className="text-gray-400" />
               </button>
             </div>
 
-            <div className="w-20" />
+            <div className="hidden w-20 sm:block" />
           </div>
         </div>
       )}

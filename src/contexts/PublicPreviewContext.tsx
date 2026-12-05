@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { usePathname } from 'next/navigation'
 import { Headphones, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react'
 import { useTranslation } from '@/i18n/LanguageContext'
+import AudioSeekBar from '@/components/audio/AudioSeekBar'
 import { configurePlaybackAudioSession } from '@/lib/audio/session'
 
 export interface PreviewTrack {
@@ -32,9 +33,6 @@ const PreviewContext = createContext<PreviewContextValue>({
 })
 
 const previewRoutes = new Set(['/', '/marketplace', '/nouveautes', '/selection-semaine'])
-const formatTime = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
-
 export function PublicPreviewProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { t } = useTranslation()
@@ -146,6 +144,9 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
         onLoadedMetadata={({ currentTarget }) =>
           setDuration(Number.isFinite(currentTarget.duration) ? currentTarget.duration : 0)
         }
+        onDurationChange={({ currentTarget }) =>
+          setDuration(Number.isFinite(currentTarget.duration) ? currentTarget.duration : 0)
+        }
       />
       {track && previewRoutes.has(pathname) && <div aria-hidden="true" className="h-32 sm:h-24" />}
       {track && previewRoutes.has(pathname) && (
@@ -213,26 +214,19 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
               {t('preview.error')}
             </p>
           ) : (
-            duration > 0 && (
-              <div className="flex items-center gap-2 text-[10px] tabular-nums text-[#b8afa6] sm:col-span-2">
-                <span>{formatTime(time)}</span>
-                <input
-                  aria-label={t('preview.position')}
-                  className="min-w-0 flex-1 accent-red-500"
-                  type="range"
-                  min={0}
-                  max={duration}
-                  step={0.1}
-                  value={Math.min(time, duration)}
-                  onChange={(event) => {
-                    const nextTime = Number(event.currentTarget.value)
-                    if (audioRef.current) audioRef.current.currentTime = nextTime
-                    setTime(nextTime)
-                  }}
-                />
-                <span>{formatTime(duration)}</span>
-              </div>
-            )
+            <div className="sm:col-span-2">
+              <AudioSeekBar
+                label={t('preview.position')}
+                time={time}
+                duration={duration}
+                onSeek={(seconds) => {
+                  const audio = audioRef.current
+                  if (!audio || !Number.isFinite(audio.duration)) return
+                  audio.currentTime = seconds
+                  setTime(seconds)
+                }}
+              />
+            </div>
           )}
         </aside>
       )}
