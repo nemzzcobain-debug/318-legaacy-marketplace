@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import { Play, Pause, Volume2, VolumeX, SkipBack, Loader2 } from 'lucide-react'
 import { configurePlaybackAudioSession } from '@/lib/audio/session'
+import AudioSeekBar from './AudioSeekBar'
 
 interface AudioPlayerProps {
   src: string
@@ -281,57 +282,50 @@ export default function AudioPlayer({
     else setInternalPlaying(!internalPlaying)
   }
 
-  const seekToClientX = (clientX: number) => {
-    const canvas = canvasRef.current
+  const seek = (seconds: number) => {
     const buffer = audioBufferRef.current
-    if (!canvas || !buffer) return
-    const rect = canvas.getBoundingClientRect()
-    const progress = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
-    const newOffset = progress * buffer.duration
-    offsetRef.current = newOffset
-    setCurrentTime(newOffset)
+    if (!buffer || !Number.isFinite(seconds)) return
+    const next = Math.min(buffer.duration, Math.max(0, seconds))
+    offsetRef.current = next
+    setCurrentTime(next)
+    if (isPlaying && !isSeekingRef.current) startFrom(next)
   }
 
-  const handleSeekStart = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (audioError || !audioBufferRef.current || !e.isPrimary) return
-    e.preventDefault()
+  const beginScrub = () => {
+    if (!audioBufferRef.current || audioError) return
     isSeekingRef.current = true
-    e.currentTarget.setPointerCapture(e.pointerId)
-    if (isPlaying) stopSource()
-    seekToClientX(e.clientX)
-  }
-
-  const handleSeekMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!isSeekingRef.current || !e.isPrimary) return
-    e.preventDefault()
-    seekToClientX(e.clientX)
-  }
-
-  const handleSeekEnd = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!isSeekingRef.current || !e.isPrimary) return
-    e.preventDefault()
-    seekToClientX(e.clientX)
-    isSeekingRef.current = false
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId)
+    if (isPlaying) {
+      const ctx = audioContextRef.current
+      if (ctx && sourceNodeRef.current) offsetRef.current = ctx.currentTime - startedAtCtxTimeRef.current
+      stopSource()
     }
+  }
+
+  const endScrub = () => {
+    if (!isSeekingRef.current) return
+    isSeekingRef.current = false
     if (isPlaying) startFrom(offsetRef.current)
   }
 
+  const progressBar = (
+    <AudioSeekBar
+      time={currentTime}
+      duration={audioError ? 0 : duration}
+      accentColor={accentColor}
+      onSeek={seek}
+      onScrubStart={beginScrub}
+      onScrubEnd={endScrub}
+    />
+  )
+
   const restart = () => {
+    if (!audioBufferRef.current || audioError) return
     offsetRef.current = 0
     setCurrentTime(0)
     if (isPlaying) {
       stopSource()
       startFrom(0)
     }
-  }
-
-  const formatTime = (t: number) => {
-    if (!t || isNaN(t) || !isFinite(t)) return '0:00'
-    const m = Math.floor(t / 60)
-    const s = Math.floor(t % 60)
-    return `${m}:${s.toString().padStart(2, '0')}`
   }
 
   // Compact mode (for cards & upload preview)
@@ -355,24 +349,9 @@ export default function AudioPlayer({
               <Play size={14} className="text-black ml-0.5" />
             )}
           </button>
-          <canvas
-            ref={canvasRef}
-            className="flex-1 h-8 cursor-pointer touch-none select-none"
-            onPointerDown={handleSeekStart}
-            onPointerMove={handleSeekMove}
-            onPointerUp={handleSeekEnd}
-            onPointerCancel={handleSeekEnd}
-            style={{ width: '100%' }}
-            role="slider"
-            aria-label="Barre de progression audio"
-            aria-valuemin={0}
-            aria-valuemax={duration}
-            aria-valuenow={currentTime}
-          />
-          <span className="text-[10px] text-gray-400 flex-shrink-0 w-8 text-right">
-            {audioError ? 'ERR' : formatTime(duration - currentTime)}
-          </span>
+          <canvas ref={canvasRef} className="h-8 min-w-0 flex-1" aria-hidden="true" />
         </div>
+        {progressBar}
         {audioError && (
           <p className="text-[10px] text-red-400 mt-1">Impossible de lire ce fichier audio</p>
         )}
@@ -404,19 +383,8 @@ export default function AudioPlayer({
       )}
 
       <div className="px-4 py-2">
-        <canvas
-          ref={canvasRef}
-          className="w-full h-16 cursor-pointer touch-none select-none rounded-lg"
-          onPointerDown={handleSeekStart}
-          onPointerMove={handleSeekMove}
-          onPointerUp={handleSeekEnd}
-          onPointerCancel={handleSeekEnd}
-          role="slider"
-          aria-label="Barre de progression audio"
-          aria-valuemin={0}
-          aria-valuemax={duration}
-          aria-valuenow={currentTime}
-        />
+        <canvas ref={canvasRef} className="h-16 w-full rounded-lg" aria-hidden="true" />
+        {progressBar}
       </div>
 
       <div className="flex items-center justify-between px-4 pb-4">
@@ -444,10 +412,6 @@ export default function AudioPlayer({
               <Play size={18} className="text-black ml-0.5" />
             )}
           </button>
-        </div>
-
-        <div className="text-xs text-gray-400">
-          {formatTime(currentTime)} / {formatTime(duration)}
         </div>
 
         <div className="flex items-center gap-2">
