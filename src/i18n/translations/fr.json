@@ -16,7 +16,9 @@
     "upload": "Upload",
     "admin": "Panneau administrateur",
     "openMenu": "Ouvrir le menu",
-    "closeMenu": "Fermer le menu"
+    "closeMenu": "Fermer le menu",
+    "auctionLots": "Enchères",
+    "directBuy": "Achat direct"
   },
   "hero": {
     "badge": "Première plateforme d'enchères de beats en France",
@@ -29,7 +31,20 @@
     "ctaSecondary": "Créer un compte",
     "liveAuctions": "enchères live",
     "producers": "producteurs",
-    "bidsPlaced": "enchères placées"
+    "bidsPlaced": "enchères placées",
+    "auctionHouse": "La maison de ventes des beats",
+    "editorialSubtitle": "Des instrumentales sélectionnées, proposées par des beatmakers vérifiés. Écoute les lots et retrouve la licence de chaque beat avant de miser.",
+    "meetProducers": "Découvrir les beatmakers",
+    "auctionRoom": "La salle des ventes",
+    "bidBase": "Mise de base actuelle",
+    "closes": "Clôture (Paris)",
+    "viewLot": "Voir le lot",
+    "loadingRoom": "Chargement de la salle",
+    "roomUnavailable": "La salle ne répond pas pour le moment",
+    "waitingTitle": "Pas de vente en cours",
+    "waitingBody": "Les lots et leur heure de clôture s’afficheront ici à l’ouverture des enchères. En attendant, découvre comment se passe une vente.",
+    "roomInfo": "Retrouve les étapes et les règles de la vente dans le guide.",
+    "rules": "Comment ça marche"
   },
   "liveAuctions": {
     "live": "En direct",
@@ -73,12 +88,12 @@
   "howItWorks": {
     "title": "Comment ça marche",
     "subtitle": "En 3 étapes simples, tu peux remporter le beat de tes rêves",
-    "step1Title": "Crée ton compte",
-    "step1Desc": "Inscris-toi gratuitement en 30 secondes et accède à toutes les enchères de la plateforme.",
+    "step1Title": "Explore et écoute",
+    "step1Desc": "Parcours les lots et écoute les extraits avant de créer un compte.",
     "step2Title": "Place ton enchère",
-    "step2Desc": "Écoute les beats, vérifie la licence définie par le beatmaker et enchéris en temps réel.",
+    "step2Desc": "Vérifie la licence et le montant à payer si tu gagnes, puis connecte-toi pour enchérir.",
     "step3Title": "Télécharge ton beat",
-    "step3Desc": "Tu as gagné ? Paye en ligne et reçois tes fichiers audio instantanément."
+    "step3Desc": "Si ta mise gagne, règle en ligne et récupère les fichiers prévus par ta licence."
   },
   "why318": {
     "title": "Pourquoi 318 LEGAACY",
@@ -152,5 +167,16 @@
     "producerNotice": "En tant que beatmaker, ton compte sera en attente de validation par l'équipe 318 LEGAACY avant de pouvoir mettre des beats en vente.",
     "letsGo": "C'est parti",
     "artistName": "Ton nom d'artiste"
+  },
+  "preview": {
+    "label": "Lecteur d’extraits",
+    "play": "Reprendre la lecture",
+    "listen": "Écouter l’extrait",
+    "pause": "Mettre en pause",
+    "close": "Fermer le lecteur",
+    "prev": "Extrait précédent",
+    "next": "Extrait suivant",
+    "position": "Position dans l’extrait",
+    "error": "Impossible de lire cet extrait. Réessaie dans un instant."
   }
 }

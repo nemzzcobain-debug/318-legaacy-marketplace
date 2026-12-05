@@ -7,8 +7,12 @@ export const dynamic = 'force-dynamic'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { withoutPrivateAuctionFiles } from '@/lib/public-beat-files'
 import { logger } from '@/lib/logger'
+import {
+  getPublicLiveAuctionWhere,
+  PUBLIC_AUCTION_VISIBILITY_WHERE,
+  PUBLIC_BEAT_WHERE,
+} from '@/lib/public-catalog'
 import {
   parsePagination,
   parseAuctionSort,
@@ -56,15 +60,25 @@ export async function GET(req: NextRequest) {
     if (mood) beatWhere.mood = { equals: mood, mode: 'insensitive' }
     if (producerId) beatWhere.producerId = producerId
 
-    // Build auction filter
+    const now = new Date()
+    const liveAuctions = getPublicLiveAuctionWhere(now)
+    const visibility =
+      status === 'active'
+        ? liveAuctions
+        : status === 'ending_soon'
+          ? { AND: [liveAuctions, buildStatusFilter(status)] }
+          : { AND: [PUBLIC_AUCTION_VISIBILITY_WHERE, buildStatusFilter(status)] }
     const auctionWhere: Prisma.AuctionWhereInput = {
-      beat: beatWhere,
-      ...buildStatusFilter(status),
-      ...buildBpmFilter(bpmMin, bpmMax),
-      ...buildPriceFilter(priceMin, priceMax),
+      // Keep beat conditions separate: spreading the BPM filter overwrites the
+      // genre, text, key, mood and producer filters under the same beat key.
+      AND: [
+        visibility,
+        { beat: beatWhere },
+        buildBpmFilter(bpmMin, bpmMax),
+        buildPriceFilter(priceMin, priceMax),
+        ...(licenseType ? [{ licenseType }] : []),
+      ],
     }
-
-    if (licenseType) auctionWhere.licenseType = licenseType
 
     // Parse sort
     const orderBy = parseAuctionSort(sort)
@@ -72,9 +86,25 @@ export async function GET(req: NextRequest) {
     const [auctions, total] = await Promise.all([
       prisma.auction.findMany({
         where: auctionWhere,
-        include: {
+        select: {
+          id: true,
+          currentBid: true,
+          startPrice: true,
+          totalBids: true,
+          status: true,
+          endTime: true,
+          licenseType: true,
           beat: {
-            include: {
+            select: {
+              id: true,
+              title: true,
+              genre: true,
+              bpm: true,
+              key: true,
+              mood: true,
+              audioUrl: true,
+              coverImage: true,
+              tags: true,
               producer: {
                 select: {
                   id: true,
@@ -97,20 +127,41 @@ export async function GET(req: NextRequest) {
       prisma.auction.count({ where: auctionWhere }),
     ])
 
-    // Get available filter options for the sidebar
+    // Only show facet options that exist among publicly visible lots in this view.
+    const facetWhere: Prisma.BeatWhereInput = {
+      AND: [PUBLIC_BEAT_WHERE, { auctions: { some: visibility } }],
+    }
     const [genres, keys, moods] = await Promise.all([
-      prisma.beat.groupBy({ by: ['genre'], _count: true, orderBy: { _count: { genre: 'desc' } }, take: 50 }),
-      prisma.beat.groupBy({ by: ['key'], where: { key: { not: null } }, _count: true, orderBy: { _count: { key: 'desc' } }, take: 50 }),
-      prisma.beat.groupBy({ by: ['mood'], where: { mood: { not: null } }, _count: true, orderBy: { _count: { mood: 'desc' } }, take: 50 }),
+      prisma.beat.groupBy({
+        by: ['genre'],
+        where: facetWhere,
+        _count: true,
+        orderBy: { _count: { genre: 'desc' } },
+        take: 50,
+      }),
+      prisma.beat.groupBy({
+        by: ['key'],
+        where: { AND: [facetWhere, { key: { not: null } }] },
+        _count: true,
+        orderBy: { _count: { key: 'desc' } },
+        take: 50,
+      }),
+      prisma.beat.groupBy({
+        by: ['mood'],
+        where: { AND: [facetWhere, { mood: { not: null } }] },
+        _count: true,
+        orderBy: { _count: { mood: 'desc' } },
+        take: 50,
+      }),
     ])
 
     return NextResponse.json({
-      auctions: auctions.map(withoutPrivateAuctionFiles),
+      auctions,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       filters: {
-        genres: genres.map(g => ({ name: g.genre, count: g._count })),
-        keys: keys.map(k => ({ name: k.key!, count: k._count })),
-        moods: moods.map(m => ({ name: m.mood!, count: m._count })),
+        genres: genres.map((g) => ({ name: g.genre, count: g._count })),
+        keys: keys.map((k) => ({ name: k.key!, count: k._count })),
+        moods: moods.map((m) => ({ name: m.mood!, count: m._count })),
       },
     })
   } catch (error) {

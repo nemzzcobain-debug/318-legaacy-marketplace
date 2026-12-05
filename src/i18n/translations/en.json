@@ -16,7 +16,9 @@
     "upload": "Upload",
     "admin": "Admin Panel",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "auctionLots": "Auctions",
+    "directBuy": "Buy now"
   },
   "hero": {
     "badge": "The first beat auction platform in France",
@@ -29,7 +31,20 @@
     "ctaSecondary": "Create an account",
     "liveAuctions": "live auctions",
     "producers": "producers",
-    "bidsPlaced": "bids placed"
+    "bidsPlaced": "bids placed",
+    "auctionHouse": "The beat auction house",
+    "editorialSubtitle": "Curated instrumentals from verified beatmakers. Listen to the lots and review each beat’s license before you bid.",
+    "meetProducers": "Meet the beatmakers",
+    "auctionRoom": "The auction room",
+    "bidBase": "Current base bid",
+    "closes": "Closes (Paris time)",
+    "viewLot": "View lot",
+    "loadingRoom": "Loading the auction room",
+    "roomUnavailable": "The auction room is temporarily unavailable",
+    "waitingTitle": "No live auctions",
+    "waitingBody": "Lots and their closing times will appear here when bidding opens. In the meantime, see how an auction works.",
+    "roomInfo": "Find the steps and bidding rules in the guide.",
+    "rules": "How it works"
   },
   "liveAuctions": {
     "live": "Live",
@@ -73,12 +88,12 @@
   "howItWorks": {
     "title": "How it works",
     "subtitle": "In 3 simple steps, win the beat of your dreams",
-    "step1Title": "Create your account",
-    "step1Desc": "Sign up for free in 30 seconds and access all auctions on the platform.",
+    "step1Title": "Explore and listen",
+    "step1Desc": "Browse lots and listen to previews before you create an account.",
     "step2Title": "Place your bid",
-    "step2Desc": "Listen to beats, check the license selected by the producer, and bid in real time.",
+    "step2Desc": "Check the license and what you’ll pay if you win, then sign in to bid.",
     "step3Title": "Download your beat",
-    "step3Desc": "You won? Pay online and get your audio files instantly."
+    "step3Desc": "If your bid wins, pay online and download the files included in your license."
   },
   "why318": {
     "title": "Why 318 LEGAACY",
@@ -152,5 +167,16 @@
     "producerNotice": "As a beatmaker, your account will need to be validated by the 318 LEGAACY team before you can sell beats.",
     "letsGo": "Let's go",
     "artistName": "Your artist name"
+  },
+  "preview": {
+    "label": "Preview player",
+    "play": "Resume playback",
+    "listen": "Listen to the preview",
+    "pause": "Pause playback",
+    "close": "Close player",
+    "prev": "Previous preview",
+    "next": "Next preview",
+    "position": "Preview position",
+    "error": "This preview couldn’t be played. Try again in a moment."
   }
 }

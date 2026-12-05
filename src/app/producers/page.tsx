@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useSession } from 'next-auth/react'
 import Header from '@/components/layout/Header'
 import {
   Shield,
   Star,
-  BarChart3,
   Award,
   Zap,
   Music,
@@ -31,7 +31,6 @@ interface Producer {
   avatar?: string
   producerBio?: string
   rating: number
-  totalSales: number
   _count?: { beats: number }
 }
 
@@ -166,7 +165,8 @@ export default function ProducersPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher un producteur..."
+            aria-label="Rechercher un producteur"
+            placeholder="Rechercher un producteur…"
             className="w-full pl-11 pr-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4850]"
           />
         </div>
@@ -181,6 +181,10 @@ export default function ProducersPage() {
               />
             ))}
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl border border-white/10 p-8 text-center text-sm text-gray-400">
+            {search ? 'Aucun producteur ne correspond à cette recherche.' : 'Aucun producteur à découvrir pour le moment.'}
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {filtered.map((producer) => (
@@ -189,8 +193,18 @@ export default function ProducersPage() {
                 key={producer.id}
                 className="reveal card-lift bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5 text-center hover:border-[#e11d4830] hover:shadow-xl hover:shadow-red-950/20 cursor-pointer block"
               >
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#667eea] to-[#764ba2] flex items-center justify-center text-2xl font-extrabold text-white mx-auto mb-3 border-2 border-[#e11d48]">
-                  {producer.avatar || producer.name[0]}
+                <div className="w-16 h-16 overflow-hidden rounded-full bg-red-950 flex items-center justify-center text-2xl font-extrabold text-white mx-auto mb-3 border-2 border-[#e11d48]">
+                  {producer.avatar ? (
+                    <Image
+                      src={producer.avatar}
+                      alt=""
+                      width={64}
+                      height={64}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    producer.name[0]?.toUpperCase()
+                  )}
                 </div>
 
                 <h3 className="text-base font-bold text-white flex items-center justify-center gap-1.5">
@@ -205,10 +219,15 @@ export default function ProducersPage() {
 
                 <div className="flex justify-center gap-4 mt-3 text-xs text-gray-500">
                   <span className="flex items-center gap-1">
-                    <Star size={11} /> {producer.rating.toFixed(1)}
+                    {producer.rating > 0 ? (
+                      <><Star size={11} aria-hidden="true" /> {producer.rating.toFixed(1)} / 5</>
+                    ) : (
+                      'Pas encore d’avis'
+                    )}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Music size={11} /> {producer._count?.beats || 0}
+                    <Music size={11} aria-hidden="true" /> {producer._count?.beats ?? 0}{' '}
+                    {(producer._count?.beats ?? 0) > 1 ? 'beats publics' : 'beat public'}
                   </span>
                 </div>
               </Link>

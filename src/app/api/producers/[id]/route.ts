@@ -1,13 +1,14 @@
 export const dynamic = 'force-dynamic'
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { getPublicLiveAuctionWhere, PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
 
 // GET — Récupérer le profil public d'un producteur
 export async function GET(
-  req: NextRequest,
+  _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -15,6 +16,10 @@ export async function GET(
     const session = await getServerSession(authOptions)
     const canPreviewPrivateProfile =
       session?.user?.role === 'ADMIN' || session?.user?.id === id
+    const visibleBeatWhere = canPreviewPrivateProfile
+      ? { status: { in: ['ACTIVE', 'DRAFT', 'PENDING', 'REJECTED'] } }
+      : PUBLIC_BEAT_WHERE
+    const liveAuctionsWhere = getPublicLiveAuctionWhere()
     const producer = await prisma.user.findUnique({
       where: { id },
       select: {
@@ -29,11 +34,7 @@ export async function GET(
         rating: true,
         createdAt: true,
         beats: {
-          where: {
-            status: canPreviewPrivateProfile
-              ? { in: ['ACTIVE', 'DRAFT', 'PENDING', 'REJECTED'] }
-              : 'ACTIVE',
-          },
+          where: visibleBeatWhere,
           orderBy: { createdAt: 'desc' },
           select: {
             id: true,
@@ -49,7 +50,7 @@ export async function GET(
             createdAt: true,
             _count: { select: { likes: true } },
             auctions: {
-              where: { status: { in: ['ACTIVE', 'ENDING_SOON', 'SCHEDULED'] } },
+              where: liveAuctionsWhere,
               select: {
                 id: true,
                 status: true,
@@ -62,12 +63,6 @@ export async function GET(
               take: 1,
               orderBy: { createdAt: 'desc' },
             },
-          },
-        },
-        _count: {
-          select: {
-            beats: true,
-            wonAuctions: true,
           },
         },
       },
@@ -85,66 +80,52 @@ export async function GET(
       return NextResponse.json({ error: 'Producteur non trouve' }, { status: 404 })
     }
 
-    // Stats supplementaires
-    const totalAuctions = await prisma.auction.count({
-      where: { beat: { producerId: id } },
-    })
-
-    const completedAuctions = await prisma.auction.count({
-      where: {
-        beat: { producerId: id },
-        status: 'COMPLETED',
-      },
-    })
-
-    const totalPlays = await prisma.beat.aggregate({
-      where: { producerId: id },
-      _sum: { plays: true },
-    })
-
-    const totalLikes = await prisma.like.count({
-      where: { beat: { producerId: id } },
-    })
+    // Derive catalogue metrics from the same rows the visitor can actually see.
+    const { totalPlays, totalLikes } = producer.beats.reduce(
+      (totals, beat) => ({
+        totalPlays: totals.totalPlays + beat.plays,
+        totalLikes: totals.totalLikes + beat._count.likes,
+      }),
+      { totalPlays: 0, totalLikes: 0 }
+    )
+    const totalAuctions = producer.beats.filter((beat) => beat.auctions.length > 0).length
 
     let totalFollowers = 0
     try {
-      totalFollowers = await prisma.follow.count({
-        where: { followingId: id },
-      })
+      totalFollowers = await prisma.follow.count({ where: { followingId: id } })
     } catch {}
 
-    // Only fetch revenue if viewing own profile
-    let stats: any = {
-      totalBeats: producer._count.beats,
+    // Keep sale figures private: owner/administrator only. Revenue is owner-only.
+    const privateStats: { completedAuctions?: number; totalRevenue?: number } = {}
+    if (canPreviewPrivateProfile) {
+      privateStats.completedAuctions = await prisma.auction.count({
+        where: { beat: { producerId: id }, status: 'COMPLETED' },
+      })
+    }
+
+    if (session?.user?.id === id) {
+      const revenue = await prisma.auction.aggregate({
+        where: { beat: { producerId: id }, status: 'COMPLETED' },
+        _sum: { producerPayout: true },
+      })
+      privateStats.totalRevenue = revenue._sum.producerPayout || 0
+    }
+
+    const stats = {
+      totalBeats: producer.beats.length,
       totalAuctions,
-      totalPlays: totalPlays._sum.plays || 0,
+      totalPlays,
       totalLikes,
       totalFollowers,
       memberSince: producer.createdAt,
-    }
-
-    // Nombre de ventes : visible uniquement par le producteur lui-même ou l'admin.
-    if (session?.user?.id === id || session?.user?.role === 'ADMIN') {
-      stats.completedAuctions = completedAuctions
-    }
-
-    // Only include revenue data if the requesting user IS the producer
-    if (session?.user?.id === id) {
-      const revenue = await prisma.auction.aggregate({
-        where: {
-          beat: { producerId: id },
-          status: 'COMPLETED',
-        },
-        _sum: { producerPayout: true },
-      })
-      stats.totalRevenue = revenue._sum.producerPayout || 0
+      ...privateStats,
     }
 
     return NextResponse.json({
       ...producer,
       stats,
     })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Erreur profil producteur:', error)
     return NextResponse.json(
       { error: 'Erreur serveur' },

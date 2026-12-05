@@ -38,6 +38,13 @@ import ReportButton from '@/components/ui/ReportButton'
 import WatchlistButton from '@/components/ui/WatchlistButton'
 import AddToPlaylistButton from '@/components/playlist/AddToPlaylistButton'
 import SimilarBeats from '@/components/auction/SimilarBeats'
+import { toPublicLicenseType } from '@/lib/beat-pricing'
+import { calculateFinalPrice, LICENSE_MULTIPLIERS } from '@/lib/auction-price'
+import {
+  getLicensedAudioFormats,
+  PUBLIC_LICENSE_RIGHTS,
+  type PublicAudioFormat,
+} from '@/lib/public-license-summary'
 
 interface BidItem {
   id: string
@@ -100,31 +107,25 @@ interface AuctionDetail {
     }
   }
   bids: BidItem[]
+  audioFormats: PublicAudioFormat[]
 }
 
-const LICENSE_INFO: Record<
-  string,
-  { name: string; color: string; multiplier: number; rights: string }
-> = {
+const LICENSE_INFO: Record<string, { name: string; color: string }> = {
   BASIC: {
     name: 'Basique',
     color: '#8a8a9a',
-    multiplier: 1,
-    rights: "MP3 uniquement · jusqu'à 5 000 écoutes",
   },
   PREMIUM: {
     name: 'Premium',
     color: '#e11d48',
-    multiplier: 2.5,
-    rights: "MP3 + WAV · jusqu'à 100 000 écoutes",
   },
   EXCLUSIVE: {
     name: 'Exclusive',
     color: '#ff0033',
-    multiplier: 10,
-    rights: 'MP3 + WAV + stems · droits exclusifs',
   },
 }
+
+const formatEuro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
 
@@ -212,7 +213,6 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
   const [auction, setAuction] = useState<AuctionDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [bidAmount, setBidAmount] = useState('')
-  const selectedLicense = auction?.licenseType || 'BASIC'
   const [bidding, setBidding] = useState(false)
   const [bidError, setBidError] = useState('')
   const [bidNotice, setBidNotice] = useState('')
@@ -482,10 +482,21 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
 
   const { beat } = auction
   const producer = beat.producer
-  const license = LICENSE_INFO[selectedLicense]
-  const finalPrice = parseFloat(bidAmount || '0') * license.multiplier
+  const licenseType = toPublicLicenseType(auction.licenseType)
+  const license = licenseType ? LICENSE_INFO[licenseType] : null
+  const formats = auction.audioFormats ?? []
+  const files = getLicensedAudioFormats(formats, auction.licenseType)
+  const parsedBid = Number.parseFloat(bidAmount)
+  const minimumBid = auction.currentBid + auction.bidIncrement
+  const multiplier =
+    LICENSE_MULTIPLIERS[auction.licenseType as keyof typeof LICENSE_MULTIPLIERS] || 1
+  const finalPrice =
+    Number.isFinite(parsedBid) && parsedBid >= minimumBid
+      ? calculateFinalPrice(parsedBid, auction.licenseType)
+      : null
   const isActive = auction.status === 'ACTIVE' || auction.status === 'ENDING_SOON'
   const isEndingSoon = auction.status === 'ENDING_SOON'
+  const isScheduled = auction.status === 'SCHEDULED'
   let parsedTags: string[] = []
   try {
     parsedTags = JSON.parse(beat.tags || '[]')
@@ -598,9 +609,7 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                         <Shield size={13} className="text-red-500" />
                       )}
                     </span>
-                    <span className="block text-[11px] text-zinc-600">
-                      Beatmaker vérifié
-                    </span>
+                    <span className="block text-[11px] text-zinc-600">Beatmaker vérifié</span>
                   </div>
                 </Link>
 
@@ -710,19 +719,21 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
                   Vente aux enchères
                 </span>
-                <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                  <Wifi size={10} className="text-emerald-400" />
-                  <span className="text-[9px] font-black uppercase tracking-wide text-emerald-400">
-                    En direct
-                  </span>
-                </div>
+                {isActive && (
+                  <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                    <Wifi size={10} className="text-emerald-400" />
+                    <span className="text-[9px] font-black uppercase tracking-wide text-emerald-400">
+                      En direct
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Timer */}
               <div
                 className={`mb-3 flex items-center justify-between rounded-2xl border p-3.5 ${
-                  isEndingCritical(realtimeState.timeLeft)
+                  isActive && isEndingCritical(realtimeState.timeLeft)
                     ? 'animate-pulse border-red-500/40 bg-red-600/10'
                     : 'border-white/10 bg-black/20'
                 }`}
@@ -731,7 +742,7 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.05]">
                     <Clock size={14} />
                   </span>
-                  {isActive ? 'Temps restant' : 'Terminée'}
+                  {isActive ? 'Temps restant' : isScheduled ? 'Ouverture prévue' : 'Terminée'}
                 </span>
                 {isActive && (
                   <span
@@ -742,58 +753,88 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                     {formatTimeLeft(realtimeState.timeLeft)}
                   </span>
                 )}
+                {isScheduled && (
+                  <time
+                    dateTime={auction.startTime}
+                    className="text-right text-xs font-semibold text-white"
+                  >
+                    {new Date(auction.startTime).toLocaleString('fr-FR', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                      timeZone: 'Europe/Paris',
+                    })}{' '}
+                    (Paris)
+                  </time>
+                )}
               </div>
 
               {/* Current Bid */}
               <div className="mb-4 rounded-2xl border border-red-500/15 bg-[radial-gradient(circle_at_50%_0%,rgba(225,29,72,0.16),transparent_70%)] px-4 py-5 text-center">
                 <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">
-                  Enchère actuelle
+                  {isScheduled ? 'Prix de départ (base)' : 'Mise actuelle (base)'}
                 </p>
                 <p className="text-4xl font-black tracking-tight text-white sm:text-5xl">
-                  {auction.currentBid}
-                  <span className="ml-1.5 text-base font-bold text-red-400">EUR</span>
+                  {formatEuro(isScheduled ? auction.startPrice : auction.currentBid)}
                 </p>
-                <p className="mt-2 text-[11px] text-zinc-500">
-                  {auction.totalBids} enchère{auction.totalBids !== 1 ? 's' : ''} • Prix de départ{' '}
-                  {auction.startPrice} EUR
-                </p>
+                {!isScheduled && (
+                  <p className="mt-2 text-[11px] text-zinc-500">
+                    {auction.totalBids} enchère{auction.totalBids !== 1 ? 's' : ''} · Prix de départ{' '}
+                    {formatEuro(auction.startPrice)}
+                  </p>
+                )}
               </div>
 
-              {/* License Info + Bid Amount */}
+              {/* The license is visible even before bidding opens. */}
+              {licenseType && license && (
+                <div className="mb-4 flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-3.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
+                    <Shield size={17} />
+                  </span>
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-red-400">
+                      Licence fixée par le beatmaker
+                    </p>
+                    <p className="mt-1 text-sm font-black text-white">Licence {license.name}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                      {PUBLIC_LICENSE_RIGHTS[licenseType]}
+                    </p>
+                    {files.length > 0 ? (
+                      <p className="mt-1 text-xs text-zinc-300">
+                        Fichiers inclus : {files.join(' + ')}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-amber-300">Fichiers inclus non renseignés</p>
+                    )}
+                    {licenseType === 'EXCLUSIVE' && (
+                      <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                        Les licences non exclusives déjà accordées restent valables.
+                      </p>
+                    )}
+                    <Link
+                      href="/faq?section=licenses"
+                      className="mt-2 inline-block text-xs text-red-300 underline underline-offset-2"
+                    >
+                      Comprendre les licences
+                    </Link>
+                    <p className="mt-2 border-t border-red-500/10 pt-2 text-[10px] leading-4 text-zinc-400">
+                      318 LEGAACY perçoit 5 % de la seule part des revenus nets d&apos;édition
+                      revenant au producteur/compositeur. Les parts de l&apos;artiste et des autres
+                      auteurs ne sont pas touchées.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {isActive && (
                 <>
-                  {/* Licence définie par le beatmaker */}
-                  <div className="mb-4 flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-3.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
-                      <Shield size={17} />
-                    </span>
-                    <div>
-                      <p className="text-[9px] font-black uppercase tracking-[0.14em] text-red-400">
-                        Licence fixée avant ton enchère
-                      </p>
-                      <p className="mt-1 text-xs font-black text-white">
-                        Licence {license.name}
-                      </p>
-                      <p className="mt-0.5 text-[10px] leading-4 text-zinc-500">{license.rights}</p>
-                      <p className="mt-1 text-[9px] leading-4 text-zinc-600">
-                        Elle est définie par le beatmaker et ne change pas après ta mise.
-                      </p>
-                      <p className="mt-2 border-t border-red-500/10 pt-2 text-[9px] leading-4 text-zinc-500">
-                        318 LEGAACY perçoit 5 % de la seule part des revenus nets d&apos;édition
-                        revenant au producteur/compositeur. Les parts de l&apos;artiste et des autres
-                        auteurs ne sont pas touchées.
-                      </p>
-                    </div>
-                  </div>
-
                   {/* Bid Amount */}
                   <div className="mb-4">
                     <div className="mb-2 flex items-end justify-between gap-3">
                       <label htmlFor="bid-amount" className="text-xs font-bold text-zinc-300">
-                        Ton enchère
+                        Ta mise de base
                       </label>
-                      <span className="text-[10px] text-zinc-600">
-                        Minimum {auction.currentBid + auction.bidIncrement} EUR
+                      <span id="bid-minimum" className="text-xs text-zinc-300">
+                        Mise minimale : {formatEuro(minimumBid)}
                       </span>
                     </div>
                     <div className="relative">
@@ -802,15 +843,36 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                         type="number"
                         value={bidAmount}
                         onChange={(e) => setBidAmount(e.target.value)}
-                        min={auction.currentBid + auction.bidIncrement}
+                        min={minimumBid}
                         step="0.01"
-                        aria-label="Montant de ton enchère"
+                        aria-describedby="bid-minimum bid-total"
                         className="w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3.5 pr-14 text-xl font-black text-white outline-none transition placeholder:text-zinc-700 focus:border-red-500/70 focus:ring-4 focus:ring-red-500/10"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-500">
                         EUR
                       </span>
                     </div>
+                  </div>
+
+                  <div
+                    id="bid-total"
+                    aria-live="polite"
+                    className="mb-4 rounded-xl border border-red-500/20 bg-red-500/[0.06] p-3"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-xs font-semibold text-zinc-200">
+                        À payer si tu gagnes
+                      </span>
+                      <strong className="text-lg text-white">
+                        {finalPrice !== null ? formatEuro(finalPrice) : '—'}
+                      </strong>
+                    </div>
+                    {multiplier !== 1 && (
+                      <p className="mt-1 text-xs text-zinc-300">
+                        Mise de base × {multiplier.toLocaleString('fr-FR')} pour la licence de ce
+                        lot.
+                      </p>
+                    )}
                   </div>
 
                   {/* Anti-snipe info */}
@@ -871,7 +933,9 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                       ? 'Enchère en cours...'
                       : !session && !showGuestBidForm
                         ? `Enchérir en tant qu'invité`
-                        : `Enchérir à ${bidAmount} EUR`}
+                        : finalPrice !== null
+                          ? `Placer ma mise · ${formatEuro(finalPrice)} si je gagne`
+                          : 'Placer ma mise'}
                   </button>
 
                   {/* Buy Now Button */}
@@ -904,7 +968,9 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                             )}
                           </button>
                           <p className="text-[10px] text-gray-500 text-center mt-2">
-                            Achetez ce beat maintenant sans attendre la fin de l&apos;enchère
+                            Achat immédiat sans attendre la fin de l&apos;enchère · Licence
+                            Exclusive
+                            {formats.length ? ` · ${formats.join(' + ')}` : ''}
                           </p>
                         </>
                       ) : (
@@ -955,6 +1021,7 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
               )}
 
               {!isActive &&
+                !isScheduled &&
                 (() => {
                   const userId = session?.user?.id ?? null
                   const isWinner = userId && auction.winnerId === userId
@@ -965,9 +1032,11 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                     : auction.bids[0]
                       ? getBidderName(auction.bids[0])
                       : null
-                  const winLicense = auction.winningLicense
-                    ? LICENSE_INFO[auction.winningLicense]
-                    : null
+                  const winType = auction.winningLicense
+                    ? toPublicLicenseType(auction.winningLicense)
+                    : licenseType
+                  const winLicense = winType ? LICENSE_INFO[winType] : null
+                  const winFiles = winType ? getLicensedAudioFormats(formats, winType) : []
 
                   return (
                     <div className="py-4 space-y-4">
@@ -1051,7 +1120,8 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                             <div className="flex items-center justify-between text-sm">
                               <span className="text-gray-500">Licence</span>
                               <span className="font-bold" style={{ color: winLicense.color }}>
-                                {winLicense.name} — {winLicense.rights}
+                                {winLicense.name}
+                                {winFiles.length ? ` · ${winFiles.join(' + ')}` : ''}
                               </span>
                             </div>
                           )}

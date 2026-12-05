@@ -1,19 +1,23 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
+import Header from '@/components/layout/Header'
+import { usePublicPreview } from '@/contexts/PublicPreviewContext'
+import {
+  type PublicAudioFormat,
+  getLicensedAudioFormats,
+  PUBLIC_LICENSE_RIGHTS,
+} from '@/lib/public-license-summary'
 import {
   Music,
   Play,
   Pause,
-  SkipForward,
-  SkipBack,
   Loader2,
   ShoppingCart,
-  Check,
   AlertCircle,
   Sparkles,
   Crown,
@@ -22,8 +26,6 @@ import {
   Clock,
   SlidersHorizontal,
   X,
-  ChevronDown,
-  ArrowLeft,
 } from 'lucide-react'
 
 interface Beat {
@@ -36,6 +38,7 @@ interface Beat {
   duration: number | null
   coverImage: string | null
   audioUrl: string | null
+  audioFormats: PublicAudioFormat[]
   plays: number
   saleMode: 'AUCTION' | 'LEASING'
   producer: {
@@ -50,37 +53,10 @@ interface Beat {
 }
 
 const BPM_PRESETS = [
-  { label: 'Slow', range: '60-90', min: 60, max: 90 },
-  { label: 'Medium', range: '90-120', min: 90, max: 120 },
-  { label: 'Fast', range: '120-150', min: 120, max: 150 },
-  { label: 'Rapide+', range: '150+', min: 150, max: 999 },
-]
-
-const MUSICAL_KEYS = [
-  'C',
-  'C#',
-  'D',
-  'D#',
-  'E',
-  'F',
-  'F#',
-  'G',
-  'G#',
-  'A',
-  'A#',
-  'B',
-  'Cm',
-  'C#m',
-  'Dm',
-  'D#m',
-  'Em',
-  'Fm',
-  'F#m',
-  'Gm',
-  'G#m',
-  'Am',
-  'A#m',
-  'Bm',
+  { label: 'Lent', range: '60-90', min: 60, max: 90 },
+  { label: 'Modéré', range: '90-120', min: 90, max: 120 },
+  { label: 'Rapide', range: '120-150', min: 120, max: 150 },
+  { label: 'Très rapide', range: '150+', min: 150, max: 999 },
 ]
 
 const LICENSES = [
@@ -93,13 +69,6 @@ const LICENSES = [
     bg: 'bg-gray-500/10',
     text: 'text-gray-400',
     multiplier: 1,
-    rights: 'MP3 uniquement - 5000 streams - Non-commercial',
-    features: [
-      'Format MP3 uniquement',
-      '5 000 streams max',
-      'Usage non-commercial',
-      'Credit obligatoire',
-    ],
   },
   {
     id: 'PREMIUM',
@@ -110,8 +79,6 @@ const LICENSES = [
     bg: 'bg-[#e11d48]/10',
     text: 'text-[#e11d48]',
     multiplier: 2.5,
-    rights: 'WAV + MP3 - 50K streams - Commercial',
-    features: ['Format WAV + MP3', '50 000 streams max', 'Usage commercial', 'Credit obligatoire'],
   },
   {
     id: 'EXCLUSIVE',
@@ -122,10 +89,8 @@ const LICENSES = [
     bg: 'bg-amber-500/10',
     text: 'text-amber-400',
     multiplier: 10,
-    rights: 'WAV + Stems - Illimité - Droits complets',
-    features: ['WAV + Stems + MP3', 'Streams illimites', 'Droits complets', 'Pas de credit requis'],
   },
-]
+] as const
 
 interface NouveautesClientProps {
   preselectedBeatId: string | null
@@ -134,20 +99,17 @@ interface NouveautesClientProps {
 export default function NouveautesClient({ preselectedBeatId }: NouveautesClientProps) {
   const { data: session } = useSession()
   const router = useRouter()
-  const audioRef = useRef<HTMLAudioElement>(null)
+  const { playingId, togglePlay } = usePublicPreview()
   const beatRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
   const [beats, setBeats] = useState<Beat[]>([])
   const [loading, setLoading] = useState(true)
-  const [currentTrack, setCurrentTrack] = useState<number>(-1)
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [progress, setProgress] = useState(0)
+  const [loadError, setLoadError] = useState(false)
 
   // Purchase state
   const [selectedBeat, setSelectedBeat] = useState<string | null>(null)
-  const [selectedLicense, setSelectedLicense] = useState<string>('BASIC')
+  const [selectedLicense, setSelectedLicense] = useState<(typeof LICENSES)[number]['id']>('BASIC')
   const [purchasing, setPurchasing] = useState(false)
-  const [purchaseSuccess, setPurchaseSuccess] = useState<string | null>(null)
   const [purchaseError, setPurchaseError] = useState<string | null>(null)
 
   // Guest checkout state
@@ -172,7 +134,19 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
   })
 
   // Available keys from current beats (for dynamic filter)
-  const availableKeys = [...new Set(beats.map((b) => b.key).filter(Boolean))] as string[]
+  const availableKeys = [...new Set(beats.flatMap((beat) => (beat.key ? [beat.key] : [])))].sort()
+  const playable = filteredBeats.flatMap((beat) =>
+    beat.audioUrl
+      ? [
+          {
+            id: beat.id,
+            url: beat.audioUrl,
+            title: beat.title,
+            producer: beat.producer.displayName || beat.producer.name,
+          },
+        ]
+      : []
+  )
 
   const activeFilterCount = (bpmPreset ? 1 : 0) + (selectedKey ? 1 : 0)
 
@@ -203,84 +177,19 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
   }, [preselectedBeatId, beats])
 
   async function fetchNouveautes() {
+    setLoading(true)
+    setLoadError(false)
     try {
       const res = await fetch('/api/nouveautes')
-      if (res.ok) {
-        const data = await res.json()
-        setBeats(data.beats || [])
-      }
-    } catch (err) {
-      console.error('Erreur chargement nouveautés:', err)
+      if (!res.ok) throw new Error('Erreur chargement des achats directs')
+      const data = await res.json()
+      setBeats(data.beats || [])
+    } catch {
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
   }
-
-  // Audio player functions — uses index in the beats[] array
-  function playTrack(beatIndex: number) {
-    if (!audioRef.current) return
-    const beat = beats[beatIndex]
-    if (!beat) return
-    if (!beat.audioUrl) {
-      console.warn("Pas d'audio disponible pour ce beat:", beat.title)
-      return
-    }
-
-    if (currentTrack === beatIndex && isPlaying) {
-      audioRef.current.pause()
-      setIsPlaying(false)
-      return
-    }
-
-    // Stop current playback first
-    audioRef.current.pause()
-    audioRef.current.currentTime = 0
-
-    audioRef.current.src = beat.audioUrl
-    audioRef.current.load()
-
-    const playPromise = audioRef.current.play()
-    if (playPromise !== undefined) {
-      playPromise.catch((err) => {
-        console.error(
-          'Erreur lecture audio:',
-          err.message,
-          'URL:',
-          beat.audioUrl?.substring(0, 100)
-        )
-        setIsPlaying(false)
-      })
-    }
-    setCurrentTrack(beatIndex)
-    setIsPlaying(true)
-  }
-
-  function nextTrack() {
-    const next = currentTrack + 1 < beats.length ? currentTrack + 1 : 0
-    playTrack(next)
-  }
-
-  function prevTrack() {
-    const prev = currentTrack - 1 >= 0 ? currentTrack - 1 : beats.length - 1
-    playTrack(prev)
-  }
-
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
-
-    const updateProgress = () => {
-      if (audio.duration) setProgress((audio.currentTime / audio.duration) * 100)
-    }
-    const handleEnded = () => nextTrack()
-
-    audio.addEventListener('timeupdate', updateProgress)
-    audio.addEventListener('ended', handleEnded)
-    return () => {
-      audio.removeEventListener('timeupdate', updateProgress)
-      audio.removeEventListener('ended', handleEnded)
-    }
-  }, [currentTrack, beats])
 
   // Purchase
   async function handlePurchase(beatId: string) {
@@ -341,7 +250,6 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
     return `${m}:${s.toString().padStart(2, '0')}`
   }
 
-  const currentBeat = currentTrack >= 0 ? beats[currentTrack] : null
   const currentLicenseInfo = LICENSES.find((l) => l.id === selectedLicense)!
   const selectedBeatData = beats.find((beat) => beat.id === selectedBeat)
 
@@ -364,180 +272,204 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
     if (firstAvailable) setSelectedLicense(firstAvailable.id)
   }, [selectedBeatData, selectedLicense])
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-red-500" size={40} />
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-screen pb-32">
-      <audio ref={audioRef} preload="none" />
-
-      {/* Hero Header */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-red-900/30 via-[#0a0a0f]/80 to-[#0a0a0f]" />
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-5" />
-        <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors mb-6 group"
-          >
-            <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-            Retour a l&apos;accueil
-          </Link>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#e11d48] to-[#ff0033] flex items-center justify-center">
-              <Sparkles size={24} className="text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-black text-white">Nouveautes</h1>
-              <p className="text-sm text-gray-400">Beats disponibles à l&apos;achat direct</p>
-            </div>
-          </div>
-          <p className="text-gray-500 text-sm max-w-2xl">
-            Retrouve les beats proposés directement en leasing et les instrumentales restées
-            disponibles après enchère. Un beat en leasing peut être acheté en Basic MP3 ou Premium
-            WAV, sans exclusivité.
-          </p>
-        </div>
+      <Header />
+      <div className="mx-auto max-w-6xl px-4 pb-4 pt-5 sm:pt-8">
+        <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">
+          Beats en achat direct
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400 sm:text-base">
+          Écoute les beats disponibles sans enchère et consulte les licences proposées pour chacun.
+        </p>
       </div>
 
       {/* Filter Bar */}
-      <div className="max-w-6xl mx-auto px-4 mt-4">
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Toggle filters button */}
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${
-              activeFilterCount > 0
-                ? 'border-[#e11d48] text-[#e11d48] bg-[#e11d48]/10'
-                : 'border-[#1e1e2e] text-gray-400 hover:text-white hover:border-[#333]'
-            }`}
-          >
-            <SlidersHorizontal size={14} />
-            Filtres
-            {activeFilterCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-[#e11d48] text-white text-[10px] flex items-center justify-center font-bold">
-                {activeFilterCount}
+      {!loading && !loadError && beats.length > 0 && (
+        <div className="max-w-6xl mx-auto px-4 mt-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Toggle filters button */}
+            <button
+              aria-expanded={showFilters}
+              aria-controls="direct-filters"
+              onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${
+                activeFilterCount > 0
+                  ? 'border-[#e11d48] text-[#e11d48] bg-[#e11d48]/10'
+                  : 'border-[#1e1e2e] text-gray-400 hover:text-white hover:border-[#333]'
+              }`}
+            >
+              <SlidersHorizontal size={14} />
+              Filtres
+              {activeFilterCount > 0 && (
+                <span className="w-5 h-5 rounded-full bg-[#e11d48] text-white text-[10px] flex items-center justify-center font-bold">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            {/* Active filter pills */}
+            {bpmPreset && (
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1e1e2e] text-xs font-semibold text-white">
+                {bpmPreset} ({BPM_PRESETS.find((p) => p.label === bpmPreset)?.range})
+                <button
+                  aria-label="Retirer le BPM"
+                  onClick={() => setBpmPreset(null)}
+                  className="hover:text-red-400 transition"
+                >
+                  <X size={12} />
+                </button>
               </span>
             )}
-          </button>
-
-          {/* Active filter pills */}
-          {bpmPreset && (
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1e1e2e] text-xs font-semibold text-white">
-              {bpmPreset} ({BPM_PRESETS.find((p) => p.label === bpmPreset)?.range})
-              <button onClick={() => setBpmPreset(null)} className="hover:text-red-400 transition">
-                <X size={12} />
-              </button>
-            </span>
-          )}
-          {selectedKey && (
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1e1e2e] text-xs font-semibold text-white">
-              Tonalité: {selectedKey}
+            {selectedKey && (
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1e1e2e] text-xs font-semibold text-white">
+                Tonalité: {selectedKey}
+                <button
+                  aria-label="Retirer la tonalité"
+                  onClick={() => setSelectedKey(null)}
+                  className="hover:text-red-400 transition"
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            )}
+            {activeFilterCount > 0 && (
               <button
-                onClick={() => setSelectedKey(null)}
-                className="hover:text-red-400 transition"
+                onClick={clearFilters}
+                className="text-xs text-gray-500 hover:text-red-400 underline underline-offset-2 transition"
               >
-                <X size={12} />
+                Effacer tout
               </button>
-            </span>
-          )}
-          {activeFilterCount > 0 && (
-            <button
-              onClick={clearFilters}
-              className="text-xs text-gray-500 hover:text-red-400 underline underline-offset-2 transition"
+            )}
+          </div>
+
+          {/* Expanded Filters Panel */}
+          {showFilters && (
+            <div
+              id="direct-filters"
+              className="mt-3 p-4 rounded-2xl bg-[#13131a] border border-[#1e1e2e] space-y-4"
             >
-              Effacer tout
-            </button>
+              {/* BPM */}
+              <div>
+                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+                  BPM
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {BPM_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      aria-pressed={bpmPreset === preset.label}
+                      onClick={() => setBpmPreset(bpmPreset === preset.label ? null : preset.label)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                        bpmPreset === preset.label
+                          ? 'border-[#e11d48] text-[#e11d48] bg-[#e11d48]/10'
+                          : 'border-[#1e1e2e] text-gray-500 hover:text-white hover:border-[#333]'
+                      }`}
+                    >
+                      {preset.label} <span className="text-gray-600 ml-1">{preset.range}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tonalite / Key */}
+              {availableKeys.length > 0 && (
+                <div>
+                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+                    Tonalité
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableKeys.map((k) => (
+                      <button
+                        key={k}
+                        aria-pressed={selectedKey === k}
+                        onClick={() => setSelectedKey(selectedKey === k ? null : k)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                          selectedKey === k
+                            ? 'border-[#e11d48] text-[#e11d48] bg-[#e11d48]/10'
+                            : 'border-[#1e1e2e] text-gray-500 hover:text-white hover:border-[#333]'
+                        }`}
+                      >
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
+      )}
 
-        {/* Expanded Filters Panel */}
-        {showFilters && (
-          <div className="mt-3 p-4 rounded-2xl bg-[#13131a] border border-[#1e1e2e] space-y-4">
-            {/* BPM */}
-            <div>
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">BPM</h4>
-              <div className="flex flex-wrap gap-2">
-                {BPM_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    onClick={() => setBpmPreset(bpmPreset === preset.label ? null : preset.label)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-                      bpmPreset === preset.label
-                        ? 'border-[#e11d48] text-[#e11d48] bg-[#e11d48]/10'
-                        : 'border-[#1e1e2e] text-gray-500 hover:text-white hover:border-[#333]'
-                    }`}
-                  >
-                    {preset.label} <span className="text-gray-600 ml-1">{preset.range}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Tonalite / Key */}
-            <div>
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
-                Tonalite
-              </h4>
-              <div className="flex flex-wrap gap-1.5">
-                {(availableKeys.length > 0 ? availableKeys.sort() : MUSICAL_KEYS).map((k) => (
-                  <button
-                    key={k}
-                    onClick={() => setSelectedKey(selectedKey === k ? null : k)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
-                      selectedKey === k
-                        ? 'border-[#e11d48] text-[#e11d48] bg-[#e11d48]/10'
-                        : 'border-[#1e1e2e] text-gray-500 hover:text-white hover:border-[#333]'
-                    }`}
-                  >
-                    {k}
-                  </button>
-                ))}
-              </div>
-            </div>
+      <div className="mx-auto max-w-6xl px-4 pt-3">
+        {loading ? (
+          <div role="status" className="flex items-center justify-center gap-3 py-16 text-zinc-400">
+            <Loader2 className="animate-spin text-red-500" size={20} aria-hidden="true" />
+            Chargement des beats…
           </div>
-        )}
-      </div>
-
-      <div className="max-w-6xl mx-auto px-4">
-        {filteredBeats.length === 0 && beats.length > 0 ? (
-          <div className="text-center py-20">
-            <SlidersHorizontal size={48} className="mx-auto mb-4 text-gray-700" />
-            <h3 className="text-lg font-bold text-white mb-2">
-              Aucun beat ne correspond a tes filtres
-            </h3>
-            <p className="text-sm text-gray-500 mb-6">
-              Essaie d&apos;ajuster le BPM ou la tonalite
-            </p>
+        ) : loadError ? (
+          <div
+            role="alert"
+            className="rounded-3xl border border-white/10 bg-white/[0.02] px-5 py-12 text-center sm:py-16"
+          >
+            <AlertCircle size={26} className="mx-auto mb-4 text-zinc-400" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-white">
+              Impossible de charger les achats directs
+            </h2>
+            <p className="mt-1 text-sm text-zinc-400">Réessaie dans un instant.</p>
             <button
-              onClick={clearFilters}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-black"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              onClick={fetchNouveautes}
+              className="mt-5 min-h-11 rounded-xl border border-white/20 px-4 text-sm font-bold text-white hover:bg-white/10"
             >
-              Effacer les filtres
+              Réessayer
             </button>
           </div>
-        ) : beats.length === 0 ? (
-          <div className="text-center py-20">
-            <Music size={48} className="mx-auto mb-4 text-gray-700" />
-            <h3 className="text-lg font-bold text-white mb-2">
-              Aucun beat disponible pour le moment
-            </h3>
-            <p className="text-sm text-gray-500 mb-6">
-              Les beats invendus aux enchères apparaîtront ici automatiquement
+        ) : filteredBeats.length === 0 ? (
+          <div className="rounded-3xl border border-white/10 bg-white/[0.02] px-5 py-12 text-center sm:py-16">
+            {beats.length > 0 ? (
+              <SlidersHorizontal
+                size={26}
+                className="mx-auto mb-4 text-zinc-400"
+                aria-hidden="true"
+              />
+            ) : (
+              <Music size={26} className="mx-auto mb-4 text-zinc-400" aria-hidden="true" />
+            )}
+            <h2 className="text-lg font-bold text-white">
+              {beats.length > 0
+                ? 'Aucun beat ne correspond à tes filtres'
+                : 'Pas de beat en achat direct pour le moment'}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-400">
+              {beats.length > 0
+                ? 'Ajuste le BPM ou la tonalité, ou réaffiche tous les beats.'
+                : 'En attendant les prochaines mises en vente, découvre les beatmakers vérifiés par 318 LEGAACY.'}
             </p>
-            <Link
-              href="/marketplace"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-black"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-            >
-              Voir les enchères
-            </Link>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {beats.length > 0 ? (
+                <button
+                  onClick={clearFilters}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-4 text-sm font-bold text-white hover:bg-white/10"
+                >
+                  Effacer les filtres
+                </button>
+              ) : (
+                <>
+                  <Link
+                    href="/producers"
+                    className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-bold text-zinc-950 hover:bg-zinc-200"
+                  >
+                    Découvrir les beatmakers
+                  </Link>
+                  <Link
+                    href="/marketplace"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-4 text-sm font-bold text-white hover:bg-white/10"
+                  >
+                    Voir les enchères
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
@@ -554,7 +486,8 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
               </div>
 
               {filteredBeats.map((beat) => {
-                const index = beats.findIndex((b) => b.id === beat.id)
+                const isPlaying = playingId === beat.id
+                const producer = beat.producer.displayName || beat.producer.name
                 return (
                   <div
                     key={beat.id}
@@ -564,57 +497,67 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
                     className={`group flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${
                       selectedBeat === beat.id
                         ? 'border-[#e11d48] bg-[#e11d48]/5'
-                        : currentTrack === index
+                        : isPlaying
                           ? 'border-[#1e1e2e] bg-white/[0.02]'
                           : 'border-transparent hover:border-[#1e1e2e] hover:bg-white/[0.01]'
                     }`}
                     onClick={() => setSelectedBeat(selectedBeat === beat.id ? null : beat.id)}
                   >
                     {/* Play Button / Cover */}
-                    <div
-                      className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        playTrack(index)
-                      }}
-                    >
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
                       {beat.coverImage ? (
                         <Image
                           src={beat.coverImage}
-                          alt={beat.title}
+                          alt=""
                           fill
+                          sizes="48px"
                           className="object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#1a1a2e] to-[#0a0a0f] flex items-center justify-center">
-                          <Music size={16} className="text-gray-600" />
+                        <div className="flex h-full w-full items-center justify-center bg-zinc-900">
+                          <Music size={16} className="text-zinc-400" aria-hidden="true" />
                         </div>
                       )}
-                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        {currentTrack === index && isPlaying ? (
-                          <Pause size={16} className="text-white" />
-                        ) : (
-                          <Play size={16} className="text-white ml-0.5" />
-                        )}
-                      </div>
-                      {/* Playing indicator */}
-                      {currentTrack === index && isPlaying && (
-                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#e11d48]">
-                          <div className="h-full bg-white/50" style={{ width: `${progress}%` }} />
-                        </div>
+                      {beat.audioUrl && (
+                        <button
+                          type="button"
+                          aria-label={
+                            isPlaying ? `Mettre ${beat.title} en pause` : `Écouter ${beat.title}`
+                          }
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            if (beat.audioUrl)
+                              togglePlay(beat.id, beat.audioUrl, beat.title, producer, playable)
+                          }}
+                          className="absolute inset-0 flex items-center justify-center bg-black/55 text-white focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white group-hover:bg-black/70"
+                        >
+                          {isPlaying ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
+                        </button>
                       )}
                     </div>
 
                     {/* Beat Info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-white truncate">{beat.title}</span>
+                        <button
+                          type="button"
+                          aria-label={`Voir les licences de ${beat.title}`}
+                          aria-expanded={selectedBeat === beat.id}
+                          aria-controls="direct-licenses"
+                          className="truncate text-left text-sm font-bold text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setSelectedBeat(selectedBeat === beat.id ? null : beat.id)
+                          }}
+                        >
+                          {beat.title}
+                        </button>
                         {beat.saleMode === 'LEASING' && (
                           <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-400">
                             Leasing
                           </span>
                         )}
-                        {currentTrack === index && isPlaying && (
+                        {isPlaying && (
                           <Volume2 size={12} className="text-[#e11d48] shrink-0 animate-pulse" />
                         )}
                       </div>
@@ -659,7 +602,10 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
             <div className="lg:col-span-1">
               <div className="sticky top-4 space-y-4">
                 {/* License Cards */}
-                <div className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-5">
+                <div
+                  id="direct-licenses"
+                  className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-5"
+                >
                   <h3 className="text-sm font-bold text-white mb-4">Choisis ta licence</h3>
 
                   <div className="space-y-3">
@@ -674,6 +620,9 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
                             license.id as keyof Beat['licenseAvailability']
                           ]
                         : true
+                      const audioFormats = selectedBeatData
+                        ? getLicensedAudioFormats(selectedBeatData.audioFormats ?? [], license.id)
+                        : []
                       const isConfigured = selectedBeatData
                         ? selectedBeatData.licensePrices[
                             license.id as keyof Beat['licensePrices']
@@ -684,6 +633,7 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
                         <button
                           key={license.id}
                           onClick={() => setSelectedLicense(license.id)}
+                          aria-pressed={isSelected}
                           disabled={!isAvailable}
                           className={`w-full p-4 rounded-xl border text-left transition-all ${
                             !isAvailable
@@ -710,32 +660,28 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
                                   <span className={`text-sm font-bold ${license.text}`}>
                                     {price} EUR
                                   </span>
-                                ) : (
-                                  <span className="text-[10px] font-bold text-gray-600">
+                                ) : selectedBeatData ? (
+                                  <span className="text-[10px] font-bold text-gray-500">
                                     Indisponible
                                   </span>
-                                )}
+                                ) : null}
                               </div>
                               <span className="text-[10px] text-gray-500">
-                                {isConfigured
-                                  ? 'Prix fixé par le beatmaker'
-                                  : `Tarif standard x${license.multiplier}`}
+                                {isAvailable && selectedBeatData
+                                  ? isConfigured
+                                    ? 'Prix fixé par le beatmaker'
+                                    : 'Tarif standard'
+                                  : null}
                               </span>
                             </div>
                           </div>
-                          <div className="space-y-1 ml-11">
-                            {license.features.map((feat, i) => (
-                              <div
-                                key={i}
-                                className="flex items-center gap-1.5 text-[11px] text-gray-500"
-                              >
-                                <Check
-                                  size={10}
-                                  className={isSelected ? license.text : 'text-gray-600'}
-                                />
-                                {feat}
-                              </div>
-                            ))}
+                          <div className="ml-11 space-y-1 text-[11px] leading-4 text-zinc-400">
+                            {isAvailable && audioFormats.length > 0 && (
+                              <p className="font-semibold text-zinc-300">
+                                {audioFormats.join(' + ')}
+                              </p>
+                            )}
+                            <p>{PUBLIC_LICENSE_RIGHTS[license.id]}</p>
                           </div>
                         </button>
                       )
@@ -824,40 +770,31 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
                             </div>
                           )}
 
-                          {purchaseSuccess === selectedBeat ? (
-                            <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-green-500/10 border border-green-500/30">
-                              <Check size={16} className="text-green-400" />
-                              <span className="text-sm font-bold text-green-400">
-                                Redirection vers le paiement...
-                              </span>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => handlePurchase(selectedBeat)}
-                              disabled={purchasing || !licenseAvailable}
-                              className="w-full py-3 rounded-xl font-bold text-sm text-black flex items-center justify-center gap-2 transition disabled:opacity-50"
-                              style={{
-                                background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)',
-                              }}
-                            >
-                              {purchasing ? (
-                                <>
-                                  <Loader2 size={16} className="animate-spin" /> Traitement...
-                                </>
-                              ) : !licenseAvailable ? (
-                                <>Licence indisponible</>
-                              ) : !session?.user && !showGuestForm ? (
-                                <>
-                                  <ShoppingCart size={16} /> Acheter en tant qu&apos;invite -{' '}
-                                  {finalPrice} EUR
-                                </>
-                              ) : (
-                                <>
-                                  <ShoppingCart size={16} /> Acheter - {finalPrice} EUR
-                                </>
-                              )}
-                            </button>
-                          )}
+                          <button
+                            onClick={() => handlePurchase(selectedBeat)}
+                            disabled={purchasing || !licenseAvailable}
+                            className="w-full py-3 rounded-xl font-bold text-sm text-black flex items-center justify-center gap-2 transition disabled:opacity-50"
+                            style={{
+                              background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)',
+                            }}
+                          >
+                            {purchasing ? (
+                              <>
+                                <Loader2 size={16} className="animate-spin" /> Traitement...
+                              </>
+                            ) : !licenseAvailable ? (
+                              <>Licence indisponible</>
+                            ) : !session?.user && !showGuestForm ? (
+                              <>
+                                <ShoppingCart size={16} /> Acheter en tant qu&apos;invite -{' '}
+                                {finalPrice} EUR
+                              </>
+                            ) : (
+                              <>
+                                <ShoppingCart size={16} /> Acheter - {finalPrice} EUR
+                              </>
+                            )}
+                          </button>
                         </>
                       )
                     })()}
@@ -877,68 +814,6 @@ export default function NouveautesClient({ preselectedBeatId }: NouveautesClient
           </div>
         )}
       </div>
-
-      {/* Bottom Audio Player */}
-      {currentBeat && (
-        <div className="fixed bottom-0 left-0 right-0 bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-[#1e1e2e] z-50">
-          <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
-            {/* Track Info */}
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0">
-                {currentBeat.coverImage ? (
-                  <Image
-                    src={currentBeat.coverImage}
-                    alt=""
-                    width={40}
-                    height={40}
-                    className="object-cover w-full h-full"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-[#1a1a2e] flex items-center justify-center">
-                    <Music size={14} className="text-gray-600" />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-white truncate">{currentBeat.title}</div>
-                <div className="text-xs text-gray-500">
-                  {currentBeat.producer.displayName || currentBeat.producer.name}
-                </div>
-              </div>
-            </div>
-
-            {/* Controls */}
-            <div className="flex items-center gap-3">
-              <button onClick={prevTrack} className="text-gray-400 hover:text-white transition">
-                <SkipBack size={18} />
-              </button>
-              <button
-                onClick={() => playTrack(currentTrack)}
-                className="w-10 h-10 rounded-full bg-white flex items-center justify-center"
-              >
-                {isPlaying ? (
-                  <Pause size={18} className="text-black" />
-                ) : (
-                  <Play size={18} className="text-black ml-0.5" />
-                )}
-              </button>
-              <button onClick={nextTrack} className="text-gray-400 hover:text-white transition">
-                <SkipForward size={18} />
-              </button>
-            </div>
-
-            {/* Progress */}
-            <div className="hidden sm:block flex-1 max-w-xs">
-              <div className="w-full h-1 bg-[#1e1e2e] rounded-full">
-                <div
-                  className="h-full bg-[#e11d48] rounded-full transition-all"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

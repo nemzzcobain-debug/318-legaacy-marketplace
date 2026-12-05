@@ -11,5 +11,10 @@
       "path": "/api/monitoring/check",
       "schedule": "*/10 * * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "brouillon-318-refonte-20261205": false
+    }
+  }
 }

@@ -9,6 +9,7 @@ import { authOptions } from '@/lib/auth'
 import { createAuctionSchema } from '@/lib/validations'
 import { logger } from '@/lib/logger'
 import { withoutPrivateAuctionFiles } from '@/lib/public-beat-files'
+import { combinePublicAuctionWhere, getPublicLiveAuctionWhere } from '@/lib/public-catalog'
 import {
   parsePagination,
   parseAuctionSort,
@@ -20,7 +21,7 @@ import {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
-    const status = searchParams.get('status') || 'ACTIVE'
+    const status = (searchParams.get('status') || 'active').toLowerCase()
     const genre = searchParams.get('genre')
     const sort = searchParams.get('sort') || 'ending_soon'
 
@@ -28,10 +29,10 @@ export async function GET(request: Request) {
     const { page, limit, skip } = parsePagination(searchParams)
 
     // Build where clause with proper typing
-    const where: Prisma.AuctionWhereInput = {
-      ...buildStatusFilter(status),
-      ...buildGenreFilter(genre),
-    }
+    const where: Prisma.AuctionWhereInput =
+      status === 'active'
+        ? { AND: [getPublicLiveAuctionWhere(), buildGenreFilter(genre)] }
+        : combinePublicAuctionWhere(buildStatusFilter(status), buildGenreFilter(genre))
 
     // Parse sort
     const orderBy = parseAuctionSort(sort)
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
                   displayName: true,
                   avatar: true,
                   rating: true,
-                          producerStatus: true,
+                  producerStatus: true,
                 },
               },
               _count: {
