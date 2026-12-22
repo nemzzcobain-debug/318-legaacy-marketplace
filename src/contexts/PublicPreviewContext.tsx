@@ -32,6 +32,13 @@ const PreviewContext = createContext<PreviewContextValue>({
   stop: () => {},
 })
 
+// Séparé du contexte principal : change plusieurs fois par seconde.
+const PreviewProgressContext = createContext<{
+  trackId: string | null
+  ratio: number
+  seek: (ratio: number) => void
+}>({ trackId: null, ratio: 0, seek: () => {} })
+
 const previewRoutes = new Set(['/', '/marketplace', '/nouveautes', '/selection-semaine'])
 export function PublicPreviewProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -112,6 +119,15 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
     () => ({ playingId, togglePlay, stop }),
     [playingId, togglePlay, stop]
   )
+  const seek = useCallback((ratio: number) => {
+    const audio = audioRef.current
+    if (!audio || !Number.isFinite(audio.duration)) return
+    audio.currentTime = Math.min(1, Math.max(0, ratio)) * audio.duration
+    setTime(audio.currentTime)
+  }, [])
+  const trackId = track?.id ?? null
+  const ratio = duration > 0 ? time / duration : 0
+  const progressValue = useMemo(() => ({ trackId, ratio, seek }), [trackId, ratio, seek])
   const index = track ? queue.findIndex(({ id }) => id === track.id) : -1
   const queueItem = (offset: number) => {
     const item = queue[index + offset]
@@ -120,7 +136,9 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
 
   return (
     <PreviewContext.Provider value={contextValue}>
-      {children}
+      <PreviewProgressContext.Provider value={progressValue}>
+        {children}
+      </PreviewProgressContext.Provider>
       <audio
         ref={audioRef}
         preload="metadata"
@@ -234,4 +252,5 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
   )
 }
 
+export const usePreviewProgress = () => useContext(PreviewProgressContext)
 export const usePublicPreview = () => useContext(PreviewContext)

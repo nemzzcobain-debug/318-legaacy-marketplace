@@ -105,7 +105,7 @@ function BPMLogo({ size = 48, pulse = false }: { size?: number; pulse?: boolean 
 }
 
 // ─── Main Chatbot Component ───
-export default function BPMChatbot() {
+export default function BPMChatbot({ initialOpen = false }: { initialOpen?: boolean }) {
   const pathname = usePathname()
   const hideOnMobile = pathname === '/' || [
     '/login',
@@ -118,7 +118,7 @@ export default function BPMChatbot() {
     '/auction',
     '/marketplace',
   ].some((route) => pathname.startsWith(route))
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(initialOpen)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [isTyping, setIsTyping] = useState(false)

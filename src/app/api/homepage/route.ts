@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { parseSupabaseUrl, getStreamUrl } from '@/lib/supabase'
-import { getLowestConfiguredPrice } from '@/lib/beat-pricing'
+import { getConfiguredLicensePrices, getLowestConfiguredPrice } from '@/lib/beat-pricing'
 import {
   getPublicFeaturedBeatWhere,
   getPublicLiveAuctionWhere,
@@ -32,7 +32,7 @@ async function getNouveautesPreview() {
         },
       },
       orderBy: { addedAt: 'desc' },
-      take: 4,
+      take: 12,
       include: {
         beat: {
           include: {
@@ -64,6 +64,7 @@ async function getNouveautesPreview() {
         bpm: (pb.beat as any).bpm || 140,
         coverImage: (pb.beat as any).coverImage || null,
         audioUrl: streamUrl,
+        key: pb.beat.key,
         producer: pb.beat.producer.displayName || pb.beat.producer.name,
         price:
           // Prix affiché = prix facturé par l'API d'achat (base startPrice).
@@ -229,6 +230,7 @@ export async function GET() {
             coverImage: b.coverImage,
             audioUrl: streamUrl,
             directPrice: getLowestConfiguredPrice(b),
+            licensePrices: getConfiguredLicensePrices(b),
             producer: {
               id: b.producer.id,
               name: b.producer.displayName || b.producer.name,

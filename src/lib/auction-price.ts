@@ -1,5 +1,13 @@
 /**
- * Multiplicateurs de licence
+ * Enchère : le gagnant paie exactement ce qu'il a misé, quelle que soit la licence.
+ */
+export function getAuctionPrice(bidAmount: number): number {
+  return Math.round(bidAmount * 100) / 100
+}
+
+/**
+ * Multiplicateurs des anciens beats en achat direct sans prix configuré.
+ * Ne jamais les appliquer à une enchère.
  */
 export const LICENSE_MULTIPLIERS = {
   BASIC: 1,

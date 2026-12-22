@@ -39,7 +39,7 @@ import WatchlistButton from '@/components/ui/WatchlistButton'
 import AddToPlaylistButton from '@/components/playlist/AddToPlaylistButton'
 import SimilarBeats from '@/components/auction/SimilarBeats'
 import { toPublicLicenseType } from '@/lib/beat-pricing'
-import { calculateFinalPrice, LICENSE_MULTIPLIERS } from '@/lib/auction-price'
+import { getAuctionPrice } from '@/lib/auction-price'
 import {
   getLicensedAudioFormats,
   PUBLIC_LICENSE_RIGHTS,
@@ -488,11 +488,9 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
   const files = getLicensedAudioFormats(formats, auction.licenseType)
   const parsedBid = Number.parseFloat(bidAmount)
   const minimumBid = auction.currentBid + auction.bidIncrement
-  const multiplier =
-    LICENSE_MULTIPLIERS[auction.licenseType as keyof typeof LICENSE_MULTIPLIERS] || 1
   const finalPrice =
     Number.isFinite(parsedBid) && parsedBid >= minimumBid
-      ? calculateFinalPrice(parsedBid, auction.licenseType)
+      ? getAuctionPrice(parsedBid)
       : null
   const isActive = auction.status === 'ACTIVE' || auction.status === 'ENDING_SOON'
   const isEndingSoon = auction.status === 'ENDING_SOON'
@@ -831,7 +829,7 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                   <div className="mb-4">
                     <div className="mb-2 flex items-end justify-between gap-3">
                       <label htmlFor="bid-amount" className="text-xs font-bold text-zinc-300">
-                        Ta mise de base
+                        Ta mise
                       </label>
                       <span id="bid-minimum" className="text-xs text-zinc-300">
                         Mise minimale : {formatEuro(minimumBid)}
@@ -867,12 +865,6 @@ export default function AuctionClient({ auctionId }: AuctionClientProps) {
                         {finalPrice !== null ? formatEuro(finalPrice) : '—'}
                       </strong>
                     </div>
-                    {multiplier !== 1 && (
-                      <p className="mt-1 text-xs text-zinc-300">
-                        Mise de base × {multiplier.toLocaleString('fr-FR')} pour la licence de ce
-                        lot.
-                      </p>
-                    )}
                   </div>
 
                   {/* Anti-snipe info */}

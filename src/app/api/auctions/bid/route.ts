@@ -5,7 +5,7 @@ import { getServerSession } from 'next-auth'
 import { prisma } from '@/lib/prisma'
 import { authOptions } from '@/lib/auth'
 import { placeBidSchema } from '@/lib/validations'
-import { calculateFinalPrice } from '@/lib/stripe'
+import { getAuctionPrice } from '@/lib/auction-price'
 import { sendOutbidEmail, sendAdminNewBidEmail } from '@/lib/emails/resend'
 import { sendPushToUser } from '@/lib/web-push'
 import { randomBytes } from 'crypto'
@@ -142,8 +142,8 @@ export async function POST(request: Request) {
       )
     }
 
-    // Calculer le prix final avec le multiplicateur de licence
-    const finalAmount = calculateFinalPrice(amount, licenseType)
+    // Le gagnant paie sa mise, sans multiplicateur de licence.
+    const finalAmount = getAuctionPrice(amount)
 
     // Creer l'enchère dans une transaction avec re-validation
     const result = await prisma.$transaction(async (tx) => {

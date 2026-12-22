@@ -2,18 +2,8 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { Sparkles, Loader2, RefreshCw, Check, X, Wand2 } from 'lucide-react'
-
-const STYLES = [
-  { id: 'abstract', label: 'Abstract', emoji: '🎨' },
-  { id: 'dark', label: 'Dark', emoji: '🌑' },
-  { id: 'neon', label: 'Neon', emoji: '💜' },
-  { id: 'minimal', label: 'Minimal', emoji: '⬜' },
-  { id: 'vintage', label: 'Vintage', emoji: '📼' },
-  { id: 'futuristic', label: 'Futuristic', emoji: '🚀' },
-  { id: 'street', label: 'Street', emoji: '🏙️' },
-  { id: 'nature', label: 'Nature', emoji: '🌿' },
-] as const
+import { Loader2, X } from 'lucide-react'
+import { COVER_STYLES } from '@/lib/cover-styles'
 
 interface CoverGeneratorProps {
   onSelect: (imageUrl: string) => void
@@ -22,10 +12,9 @@ interface CoverGeneratorProps {
 
 export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorProps) {
   const [prompt, setPrompt] = useState('')
-  const [style, setStyle] = useState<string>('abstract')
+  const [style, setStyle] = useState<string>(COVER_STYLES[0].id)
   const [generating, setGenerating] = useState(false)
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null)
-  const [supabaseUrl, setSupabaseUrl] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   const handleGenerate = async () => {
@@ -37,7 +26,6 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
     setGenerating(true)
     setError('')
     setGeneratedUrl(null)
-    setSupabaseUrl(null)
 
     try {
       const res = await fetch('/api/ai/generate-cover', {
@@ -54,10 +42,6 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
       }
 
       setGeneratedUrl(data.imageUrl)
-      // Utiliser l'URL Supabase (permanente) si disponible, sinon fallback sur l'URL DALL-E
-      if (data.supabaseUrl) {
-        setSupabaseUrl(data.supabaseUrl)
-      }
     } catch {
       setError('Erreur de connexion')
     } finally {
@@ -66,30 +50,23 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
   }
 
   const handleUse = () => {
-    // Priorité à l'URL Supabase (permanente), fallback sur l'URL DALL-E
-    const urlToUse = supabaseUrl || generatedUrl
-    if (urlToUse) {
-      onSelect(urlToUse)
-    }
+    if (generatedUrl) onSelect(generatedUrl)
   }
 
   return (
     <div className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-5 space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center">
-            <Wand2 size={16} className="text-purple-400" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-white">Générateur de Cover IA</h3>
-            <p className="text-[10px] text-gray-500">Propulsé par DALL·E 3</p>
-          </div>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h3 className="font-bold text-white">Créer une pochette avec l&apos;IA</h3>
+          <p className="mt-0.5 text-sm text-gray-400">
+            Décris une scène ou un objet précis. Pour écrire un titre, mets-le entre guillemets.
+          </p>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          className="text-gray-500 hover:text-white transition"
+          aria-label="Fermer"
+          className="text-gray-400 transition hover:text-white"
         >
           <X size={18} />
         </button>
@@ -97,36 +74,36 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
 
       {/* Prompt Input */}
       <div>
-        <label className="text-xs font-semibold text-gray-400 mb-1.5 block">Décris ta cover</label>
+        <label className="text-sm font-semibold text-gray-300 mb-1.5 block">Ta description</label>
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Ex: un loup solitaire dans une forêt sombre avec de la brume violette..."
+          placeholder="Ex : une cabine téléphonique vide à Barbès, la nuit, sous la pluie"
           rows={2}
           maxLength={500}
           disabled={generating}
-          className="w-full bg-[#0a0a0a] border border-[#1e1e2e] rounded-xl px-3 py-2.5 text-white placeholder-gray-600 text-sm outline-none focus:border-purple-500/40 transition resize-none disabled:opacity-50"
+          className="w-full bg-[#0a0a0a] border border-[#1e1e2e] rounded-xl px-3 py-2.5 text-white placeholder-gray-600 text-sm outline-none focus:border-white/40 transition resize-none disabled:opacity-50"
         />
         <div className="text-right text-[10px] text-gray-600 mt-0.5">{prompt.length}/500</div>
       </div>
 
       {/* Style Selection */}
       <div>
-        <label className="text-xs font-semibold text-gray-400 mb-1.5 block">Style visuel</label>
+        <label className="text-sm font-semibold text-gray-300 mb-1.5 block">Style</label>
         <div className="flex flex-wrap gap-1.5">
-          {STYLES.map((s) => (
+          {COVER_STYLES.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => setStyle(s.id)}
               disabled={generating}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+              className={`px-3 py-2 rounded-lg text-sm font-semibold border transition ${
                 style === s.id
-                  ? 'text-purple-300 bg-purple-500/15 border-purple-500/30'
+                  ? 'text-black bg-white border-white'
                   : 'text-gray-400 bg-white/[0.02] border-[#1e1e2e] hover:text-white hover:border-white/10'
               } disabled:opacity-50`}
             >
-              {s.emoji} {s.label}
+              {s.label}
             </button>
           ))}
         </div>
@@ -137,29 +114,23 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
         type="button"
         onClick={handleGenerate}
         disabled={generating || !prompt.trim()}
-        className="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.01] bg-gradient-to-r from-purple-600 to-pink-600 text-white"
+        className="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-white text-black hover:bg-gray-200"
       >
         {generating ? (
           <>
             <Loader2 size={16} className="animate-spin" />
-            Génération en cours... (~15s)
+            Création en cours, jusqu&apos;à une minute
           </>
         ) : generatedUrl ? (
-          <>
-            <RefreshCw size={16} />
-            Regénérer
-          </>
+          'Essayer une autre version'
         ) : (
-          <>
-            <Sparkles size={16} />
-            Générer la cover
-          </>
+          'Créer la pochette'
         )}
       </button>
 
       {/* Error */}
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-xs">
+        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm" role="alert">
           {error}
         </div>
       )}
@@ -170,23 +141,19 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
           <div className="relative rounded-xl overflow-hidden border border-[#1e1e2e]">
             <Image
               src={generatedUrl}
-              alt="Cover générée par IA"
+              alt="Pochette créée avec l'IA"
               width={512}
               height={512}
               className="w-full aspect-square object-cover"
               unoptimized
             />
-            <div className="absolute top-2 right-2 px-2 py-1 rounded-md bg-black/70 backdrop-blur-sm">
-              <span className="text-[10px] text-purple-300 font-semibold">IA</span>
-            </div>
           </div>
           <button
             type="button"
             onClick={handleUse}
-            className="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.01] bg-gradient-to-r from-green-600 to-emerald-600 text-white"
+            className="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-red-600 text-white hover:bg-red-500"
           >
-            <Check size={16} />
-            Utiliser cette cover
+            Utiliser cette pochette
           </button>
         </div>
       )}
