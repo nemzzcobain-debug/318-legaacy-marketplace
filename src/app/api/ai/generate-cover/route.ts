@@ -1,9 +1,16 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
 import { createClient } from '@supabase/supabase-js'
 import OpenAI from 'openai'
+import { COVER_STYLES } from '@/lib/cover-styles'
+
+// DALL·E 3 a été arrêté par OpenAI le 12 mai 2026.
+// Modèle modifiable sans redéployer de code si OpenAI le remplace à nouveau.
+const COVER_MODEL = process.env.COVER_IMAGE_MODEL || 'gpt-image-2.6-sunburst'
+
+// Une génération peut prendre plus d'une minute.
+export const maxDuration = 180
 
 // Init lazy : évite crash au build si OPENAI_API_KEY manque
 function getOpenAI() {
@@ -38,20 +45,14 @@ setInterval(() => {
   }
 }, 60_000)
 
-// Styles visuels prédéfinis pour les covers de beats
-const STYLE_PROMPTS: Record<string, string> = {
-  abstract:
-    'abstract digital art, fluid shapes, vibrant gradients, modern aesthetic, geometric patterns',
-  dark: 'dark moody atmosphere, shadows, cinematic lighting, noir style, dramatic contrast',
-  neon: 'neon lights, cyberpunk aesthetic, glowing colors, night city vibes, electric atmosphere',
-  minimal: 'minimalist design, clean lines, simple shapes, elegant composition, negative space',
-  vintage: 'vintage retro style, film grain, warm tones, 90s hip-hop aesthetic, old school vibe',
-  futuristic: 'futuristic sci-fi aesthetic, holographic, chrome, space theme, advanced technology',
-  street: 'urban street art style, graffiti, concrete textures, raw city aesthetic, gritty',
-  nature: 'nature elements, organic textures, earth tones, forest or ocean atmosphere, ethereal',
+// Une génération ratée ne doit pas consommer le quota du beatmaker.
+function refundAiQuota(userId: string) {
+  const entry = aiUsageMap.get(userId)
+  if (entry && entry.count > 0) entry.count--
 }
 
 export async function POST(request: Request) {
+  let chargedUserId: string | null = null
   try {
     const session = await getServerSession(authOptions)
     if (!session?.user) {
@@ -60,15 +61,6 @@ export async function POST(request: Request) {
 
     if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json({ error: 'Service de génération non configuré' }, { status: 503 })
-    }
-
-    // SECURITY FIX H7: Vérifier le quota AI
-    const quota = checkAiQuota(session.user.id!)
-    if (!quota.allowed) {
-      return NextResponse.json(
-        { error: `Limite de ${AI_DAILY_LIMIT} générations par jour atteinte. Réessayez demain.` },
-        { status: 429 }
-      )
     }
 
     const { prompt, style } = await request.json()
@@ -87,71 +79,64 @@ export async function POST(request: Request) {
       )
     }
 
-    // Construire le prompt final
-    const stylePrompt = style && STYLE_PROMPTS[style] ? STYLE_PROMPTS[style] : ''
-    const fullPrompt = `Album cover art for a music beat: ${prompt.trim()}. ${stylePrompt}. Square format, high quality, professional music artwork, no text, no letters, no words, no watermark.`
-
-    const openai = getOpenAI()
-    if (!openai)
+    // SECURITY FIX H7: Vérifier le quota AI
+    const quota = checkAiQuota(session.user.id!)
+    if (!quota.allowed) {
       return NextResponse.json(
-        { error: 'Génération de cover AI indisponible (OPENAI_API_KEY manquante)' },
-        { status: 503 }
+        { error: `Limite de ${AI_DAILY_LIMIT} générations par jour atteinte. Réessayez demain.` },
+        { status: 429 }
       )
+    }
+    chargedUserId = session.user.id!
+
+    const stylePrompt = COVER_STYLES.find((s) => s.id === style)?.prompt ?? ''
+    const fullPrompt = [
+      `Square cover artwork for a rap instrumental. Subject: ${prompt.trim()}.`,
+      stylePrompt,
+      'One clear focal point, strong composition that stays readable at 60 pixels wide.',
+      'It must look photographed, printed or made by hand by a graphic designer: real materials, real light, imperfections.',
+      'Avoid glossy 3D shapes, purple and blue neon gradients, floating particles, symmetrical digital abstractions and mockups of a record sleeve.',
+      'Only include text if the subject asks for it between quotes. No watermark, no brand logo, no real person, no existing character.',
+    ]
+      .filter(Boolean)
+      .join(' ')
+
+    const openai = getOpenAI()!
     const response = await openai.images.generate({
-      model: 'dall-e-3',
+      model: COVER_MODEL,
       prompt: fullPrompt,
       n: 1,
       size: '1024x1024',
-      quality: 'standard',
+      quality: 'medium',
+      output_format: 'webp',
+      output_compression: 88,
     })
 
-    const imageUrl = response.data?.[0]?.url
+    const image = response.data?.[0]?.b64_json
+    if (!image) throw new Error('Réponse sans image')
 
-    if (!imageUrl) {
-      return NextResponse.json({ error: 'Erreur lors de la génération' }, { status: 500 })
-    }
-
-    // Télécharger l'image DALL-E côté serveur et l'uploader vers Supabase
-    // (les URLs DALL-E sont temporaires et bloquées par CORS côté client)
-    let supabaseUrl: string | null = null
-    try {
-      const user = await prisma.user.findUnique({
-        where: { email: session.user?.email || '' },
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    )
+    const fileName = `${session.user.id}/${Date.now()}-cover-ai.webp`
+    const { error: uploadError } = await supabase.storage
+      .from('covers')
+      .upload(fileName, Buffer.from(image, 'base64'), {
+        contentType: 'image/webp',
+        upsert: false,
       })
+    if (uploadError) throw uploadError
 
-      if (user) {
-        const imgRes = await fetch(imageUrl)
-        const imgBuffer = Buffer.from(await imgRes.arrayBuffer())
-
-        const supabase = createClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          process.env.SUPABASE_SERVICE_ROLE_KEY!,
-          { auth: { autoRefreshToken: false, persistSession: false } }
-        )
-
-        const fileName = `${user.id}/${Date.now()}-cover-ai.png`
-        const { error: uploadError } = await supabase.storage
-          .from('covers')
-          .upload(fileName, imgBuffer, {
-            contentType: 'image/png',
-            upsert: false,
-          })
-
-        if (!uploadError) {
-          const { data: publicData } = supabase.storage.from('covers').getPublicUrl(fileName)
-          supabaseUrl = publicData.publicUrl
-        }
-      }
-    } catch (e) {
-      console.error('Supabase cover upload error:', e)
-    }
+    const { data: publicData } = supabase.storage.from('covers').getPublicUrl(fileName)
 
     return NextResponse.json({
-      imageUrl,
-      supabaseUrl,
+      imageUrl: publicData.publicUrl,
       remainingGenerations: quota.remaining,
     })
   } catch (error: unknown) {
+    if (chargedUserId) refundAiQuota(chargedUserId)
     console.error('AI cover generation error:', error)
 
     // Gérer les erreurs spécifiques d'OpenAI
@@ -166,6 +151,19 @@ export async function POST(request: Request) {
           error: 'Le contenu demandé ne peut pas être généré. Essaie une autre description.',
         },
         { status: 400 }
+      )
+    }
+
+    // 403 : organisation OpenAI non vérifiée. 404 : modèle retiré.
+    if (
+      error &&
+      typeof error === 'object' &&
+      'status' in error &&
+      [401, 403, 404].includes((error as { status: number }).status)
+    ) {
+      return NextResponse.json(
+        { error: 'Le générateur est indisponible pour le moment. Ajoute ta propre image.' },
+        { status: 503 }
       )
     }
 

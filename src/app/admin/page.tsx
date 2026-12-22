@@ -1086,9 +1086,18 @@ export default function AdminPage() {
             </h1>
             <p className="text-gray-400 text-sm">Panneau d&apos;administration</p>
           </div>
-          <a href="/" className="text-gray-400 hover:text-white transition text-sm">
-            ← Retour au site
-          </a>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/admin/live"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#e11d48] px-4 py-2 text-sm font-bold text-white hover:bg-[#be123c]"
+            >
+              <span className="live-dot h-2 w-2 rounded-full bg-white" />
+              Enchère live TikTok
+            </Link>
+            <a href="/" className="text-gray-400 hover:text-white transition text-sm">
+              ← Retour au site
+            </a>
+          </div>
         </div>
       </div>
 

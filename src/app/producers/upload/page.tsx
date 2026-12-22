@@ -1127,20 +1127,20 @@ export default function UploadBeatPage() {
                     <ImageIcon size={20} className="text-[#e11d48]" />
                   </div>
                   <div className="text-left">
-                    <p className="text-white text-sm font-semibold">Ajouter une cover</p>
+                    <p className="text-white text-sm font-semibold">Mettre mon image</p>
                     <p className="text-gray-500 text-xs">JPG, PNG, max 5 MB</p>
                   </div>
                 </div>
                 <div
                   onClick={() => setShowAiGenerator(true)}
-                  className="border-2 border-dashed border-purple-500/20 rounded-2xl p-6 text-center cursor-pointer hover:border-purple-500/40 transition group inline-flex items-center gap-3"
+                  className="border-2 border-dashed border-[#1e1e2e] rounded-2xl p-6 text-center cursor-pointer hover:border-[#e11d4840] transition group inline-flex items-center gap-3"
                 >
-                  <div className="w-12 h-12 rounded-lg bg-purple-500/10 flex items-center justify-center group-hover:scale-110 transition">
-                    <Wand2 size={20} className="text-purple-400" />
+                  <div className="w-12 h-12 rounded-lg bg-[#e11d4810] flex items-center justify-center group-hover:scale-110 transition">
+                    <Wand2 size={20} className="text-[#e11d48]" />
                   </div>
                   <div className="text-left">
-                    <p className="text-purple-300 text-sm font-semibold">Générer avec l&apos;IA</p>
-                    <p className="text-gray-500 text-xs">DALL·E 3 — cover unique</p>
+                    <p className="text-white text-sm font-semibold">Créer avec l&apos;IA</p>
+                    <p className="text-gray-500 text-xs">Photo, collage, affiche…</p>
                   </div>
                 </div>
               </div>
@@ -1165,7 +1165,7 @@ export default function UploadBeatPage() {
                   unoptimized={!!aiCoverUrl}
                 />
                 {aiCoverUrl && (
-                  <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-purple-600/80 backdrop-blur-sm">
+                  <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm">
                     <span className="text-[9px] text-white font-bold">IA</span>
                   </div>
                 )}
@@ -1189,6 +1189,10 @@ export default function UploadBeatPage() {
               onChange={handleCoverSelect}
               className="hidden"
             />
+            <p className="mt-2 text-sm text-gray-400">
+              Utilise une image qui t&apos;appartient : pas de capture de clip, de film, d&apos;anime
+              ou de post Instagram.
+            </p>
           </div>
 
           {/* Title */}

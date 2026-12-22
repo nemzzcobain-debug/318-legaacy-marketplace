@@ -318,3 +318,23 @@ body {
   }
   .animate-spin { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
 }
+
+/* ─── Écran d'enchère en live (/live/[id]) ─── */
+@keyframes live-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes live-banner-in {
+  0% { opacity: 0; translate: 0 18px; scale: 0.92; }
+  12% { opacity: 1; translate: 0 0; scale: 1.04; }
+  18% { scale: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes live-price-pop {
+  0% { scale: 1; color: #fff; }
+  30% { scale: 1.12; color: #ff4d6d; }
+  100% { scale: 1; color: #fff; }
+}
+@keyframes live-critical { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.live-dot { animation: live-dot 1.2s ease-in-out infinite; }
+.live-banner { animation: live-banner-in 4.5s var(--ease-out-expo) both; }
+.live-price { transform-origin: left bottom; animation: live-price-pop 700ms var(--ease-out-expo); }
+.live-critical { animation: live-critical 1s ease-in-out infinite; }

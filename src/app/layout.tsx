@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Geist, Inter, Sofia_Sans_Extra_Condensed } from 'next/font/google'
 import './globals.css'
+import './318.css'
 import Providers from '@/components/Providers'
 import LazyBPMChatbot from '@/components/ui/LazyBPMChatbot'
 import { WebsiteJsonLd, OrganizationJsonLd } from '@/components/seo/JsonLd'
@@ -10,6 +11,12 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
 const inter = Inter({ subsets: ['latin'] })
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
+const display = Sofia_Sans_Extra_Condensed({
+  subsets: ['latin'],
+  weight: '900',
+  variable: '--font-318',
+})
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.318marketplace.com'
 
@@ -122,7 +129,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <WebsiteJsonLd siteUrl={siteUrl} />
         <OrganizationJsonLd siteUrl={siteUrl} />
       </head>
-      <body className={inter.className}>
+      <body className={`${inter.className} ${geist.variable} ${display.variable}`}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-red-600 focus:text-white focus:rounded"

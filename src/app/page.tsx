@@ -1,40 +1,18 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { useSession } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
-import Link from 'next/link'
-import {
-  Gavel,
-  Users,
-  Music,
-  Clock,
-  ArrowRight,
-  Zap,
-  Flame,
-  Play,
-  Pause,
-  Disc,
-  Award,
-  ChevronRight,
-  Star,
-  UserPlus,
-  Timer,
-  BadgeCheck,
-  CircleDollarSign,
-  Smartphone,
-  ListMusic,
-  Globe,
-  Loader2,
-  CheckCircle2,
-} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import Header from '@/components/layout/Header'
-import CountdownTimer from '@/components/ui/CountdownTimer'
+import HomeBidForm, { type BidUpdate } from '@/components/auction/HomeBidForm'
+import BeatSleeve, { seedOf } from '@/components/ui/BeatSleeve'
+import WatchlistButton from '@/components/ui/WatchlistButton'
+import { usePreviewProgress, usePublicPreview } from '@/contexts/PublicPreviewContext'
 import { useTranslation } from '@/i18n/LanguageContext'
-import { usePublicPreview } from '@/contexts/PublicPreviewContext'
-import { calculateFinalPrice } from '@/lib/auction-price'
-import { getLicenseDetails } from '@/lib/licenses'
+import { cleanBeatTitle } from '@/lib/beat-title'
+import type { PublicLicenseType } from '@/lib/licenses'
 
 interface LiveAuction {
   id: string
@@ -42,9 +20,9 @@ interface LiveAuction {
   startPrice: number
   bidIncrement?: number
   totalBids: number
-  status: string
   endTime: string
   licenseType: string
+  bids?: { user?: { name?: string | null } | null }[]
   beat: {
     id: string
     title: string
@@ -53,12 +31,7 @@ interface LiveAuction {
     key: string | null
     audioUrl: string
     coverImage: string | null
-    producer: {
-      id: string
-      name: string
-      displayName: string | null
-      avatar: string | null
-    }
+    producer: { id: string; name: string; displayName: string | null; avatar: string | null }
   }
 }
 
@@ -70,1553 +43,838 @@ interface FeaturedBeat {
   key: string | null
   coverImage: string | null
   audioUrl: string
-  directPrice: number | null
-  producer: {
-    id: string
-    name: string
-    avatar: string | null
-  }
-  auction: {
-    id: string
-    currentBid: number
-    startPrice: number
-    buyNowPrice: number | null
-    status: string
-    endTime: string
-    totalBids: number
-    licenseType: string
-  } | null
+  licensePrices: Record<PublicLicenseType, number | null>
+  producer: { id: string; name: string; avatar: string | null }
+  auction: { id: string } | null
+}
+
+interface DirectBeat {
+  id: string
+  title: string
+  genre: string
+  bpm: number
+  key: string | null
+  coverImage: string | null
+  audioUrl: string
+  producer: string
+  price: number
+}
+
+interface Maker {
+  id: string
+  name: string
+  avatar: string | null
+  totalBeats: number
 }
 
 interface HomepageData {
-  stats: {
-    totalBeats: number
-    totalAuctions: number
-    totalProducers: number
-    totalBids: number
-    totalCompleted: number
-    totalRevenue: number
-  }
-  featuredProducers: {
-    id: string
-    name: string
-    avatar: string | null
-    bio: string | null
-    totalSales: number
-    totalBeats: number
-    totalFollowers: number
-  }[]
-  topGenres: { name: string; count: number }[]
+  featuredProducers: Maker[]
   featuredBeats: FeaturedBeat[]
-  nouveautesBeats: {
-    id: string
-    title: string
-    genre: string
-    bpm: number
-    coverImage: string | null
-    audioUrl: string
-    producer: string
-    price: number
-  }[]
+  nouveautesBeats: DirectBeat[]
 }
 
-// ─── Floating Particle ───
-function FloatingParticles() {
-  const particles = [
-    { left: 8, top: 18, duration: 12, delay: 0 },
-    { left: 21, top: 67, duration: 15, delay: 2 },
-    { left: 36, top: 31, duration: 10, delay: 1 },
-    { left: 52, top: 74, duration: 17, delay: 4 },
-    { left: 66, top: 22, duration: 13, delay: 3 },
-    { left: 78, top: 58, duration: 18, delay: 1 },
-    { left: 89, top: 34, duration: 11, delay: 5 },
-    { left: 95, top: 82, duration: 16, delay: 2 },
-  ]
+interface Track {
+  id: string
+  url: string
+  title: string
+  producer: string
+}
 
+const POLL_MS = 15_000
+const LICENSES: { type: PublicLicenseType; fr: [string, string]; en: [string, string] }[] = [
+  {
+    type: 'BASIC',
+    fr: ['Basique', 'MP3, jusqu’à 5 000 écoutes'],
+    en: ['Basic', 'MP3, up to 5,000 streams'],
+  },
+  {
+    type: 'PREMIUM',
+    fr: ['Premium', 'MP3 et WAV, jusqu’à 100 000 écoutes'],
+    en: ['Premium', 'MP3 and WAV, up to 100,000 streams'],
+  },
+  {
+    type: 'EXCLUSIVE',
+    fr: ['Exclusive', 'MP3, WAV, stems et droits exclusifs'],
+    en: ['Exclusive', 'MP3, WAV, stems and exclusive rights'],
+  },
+]
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+function formatLeft(milliseconds: number, fr: boolean): string {
+  const total = Math.max(0, Math.floor(milliseconds / 1000))
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const clock = `${pad(minutes)}:${pad(total % 60)}`
+  if (days) return `${days}${fr ? ' j' : ' d'} ${hours}:${clock}`
+  return hours ? `${hours}:${clock}` : clock
+}
+
+/** « Sylvain » devient « Sy*** » : on ne montre jamais le nom d'un enchérisseur. */
+const maskName = (name?: string | null) => (name?.trim() ? `${name.trim().slice(0, 2)}***` : null)
+
+function PlayIcon({ playing }: { playing: boolean }) {
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      {particles.map((particle, i) => (
-        <div
-          key={i}
-          className="absolute w-1 h-1 rounded-full bg-red-500/20"
-          style={{
-            left: `${particle.left}%`,
-            top: `${particle.top}%`,
-            animation: `float-particle ${particle.duration}s ease-in-out infinite`,
-            animationDelay: `${particle.delay}s`,
-          }}
-        />
-      ))}
-    </div>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'} />
+    </svg>
   )
 }
 
-// ─── Waveform Visual ───
-function WaveformVisual({ active }: { active: boolean }) {
-  return (
-    <div className="flex items-end gap-[2px] h-4">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div
-          key={i}
-          className={`w-[3px] rounded-full transition-all ${active ? 'bg-red-500' : 'bg-gray-700'}`}
-          style={{
-            height: active ? `${8 + Math.random() * 12}px` : '4px',
-            animation: active ? `waveform 0.8s ease-in-out infinite ${i * 0.1}s` : 'none',
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-
-interface QuickBidFormProps {
-  auction: LiveAuction
-  sessionStatus: 'loading' | 'authenticated' | 'unauthenticated'
-  onLogin: () => void
-  onBidPlaced: (
-    auctionId: string,
-    update: { currentBid: number; totalBids: number; endTime?: string }
-  ) => void
-  onRefresh: (auctionId: string) => Promise<LiveAuction | null>
-}
-
-// Formulaire compact utilisé sur l'accueil pour miser sans quitter la page.
-function QuickBidForm({
-  auction,
-  sessionStatus,
-  onLogin,
-  onBidPlaced,
-  onRefresh,
-}: QuickBidFormProps) {
-  const increment = auction.bidIncrement || 5
-  const minimumBid = auction.currentBid + increment
-  const [amount, setAmount] = useState(String(minimumBid))
-  const [confirming, setConfirming] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
-  const submissionRef = useRef(false)
-
-  useEffect(() => {
-    setAmount(String(minimumBid))
-  }, [minimumBid])
-
-  const prepareBid = () => {
-    setError('')
-    setSuccess('')
-
-    const parsedAmount = Number.parseFloat(amount)
-    if (!Number.isFinite(parsedAmount)) {
-      setError('Entre un montant valide.')
-      return
-    }
-    if (parsedAmount < minimumBid) {
-      setAmount(String(minimumBid))
-      setError(`La mise minimale est de ${minimumBid} EUR.`)
-      return
-    }
-
-    setConfirming(true)
-  }
-
-  const submitBid = async () => {
-    const parsedAmount = Number.parseFloat(amount)
-    if (!Number.isFinite(parsedAmount) || submissionRef.current) return
-
-    submissionRef.current = true
-    setSubmitting(true)
-    setError('')
-    setSuccess('')
-
-    try {
-      const response = await fetch(`/api/auctions/bid?auctionId=${auction.id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: parsedAmount }),
-      })
-      const data = await response.json().catch(() => null)
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          setConfirming(false)
-          setError('Ta session a expiré. Reconnecte-toi pour enchérir.')
-          return
-        }
-
-        if (data?.code === 'BID_TOO_LOW' && Number.isFinite(Number(data.minimumBid))) {
-          const newMinimum = Number(data.minimumBid)
-          setAmount(String(newMinimum))
-          setConfirming(false)
-          setError(`Une autre mise vient de passer. Nouveau minimum : ${newMinimum} EUR.`)
-          await onRefresh(auction.id)
-          return
-        }
-
-        if (data?.code === 'AUCTION_CHANGED') {
-          const refreshedAuction = await onRefresh(auction.id)
-          if (refreshedAuction) {
-            setAmount(
-              String(refreshedAuction.currentBid + (refreshedAuction.bidIncrement || increment))
-            )
-          }
-          setConfirming(false)
-          setError("L'enchère vient d'être mise à jour. Vérifie le nouveau minimum.")
-          return
-        }
-
-        setConfirming(false)
-        setError(data?.error || "Impossible de placer l'enchère.")
-        return
-      }
-
-      const confirmedAmount = Number(data?.auction?.currentBid ?? parsedAmount)
-      const confirmedBidCount = Number(data?.auction?.totalBids ?? auction.totalBids + 1)
-
-      onBidPlaced(auction.id, {
-        currentBid: confirmedAmount,
-        totalBids: confirmedBidCount,
-        endTime: data?.auction?.endTime,
-      })
-      setAmount(String(confirmedAmount + increment))
-      setConfirming(false)
-      setSuccess(`Mise de ${parsedAmount} EUR enregistrée !`)
-      setTimeout(() => setSuccess(''), 5000)
-    } catch {
-      // En cas de coupure après l'envoi, on relit l'enchère avant d'afficher
-      // une erreur afin d'éviter qu'un utilisateur mise deux fois.
-      const refreshedAuction = await onRefresh(auction.id)
-      if (refreshedAuction?.currentBid === parsedAmount) {
-        setAmount(
-          String(refreshedAuction.currentBid + (refreshedAuction.bidIncrement || increment))
-        )
-        setConfirming(false)
-        setSuccess(`Mise de ${parsedAmount} EUR enregistrée !`)
-        setTimeout(() => setSuccess(''), 5000)
-      } else {
-        setConfirming(false)
-        setError("La réponse n'a pas pu être confirmée. Vérifie le prix avant de réessayer.")
-      }
-    } finally {
-      submissionRef.current = false
-      setSubmitting(false)
-    }
-  }
-
-  if (sessionStatus === 'loading') {
-    return (
-      <div
-        data-quick-bid
-        className="mt-4 flex h-11 items-center justify-center rounded-xl border border-white/5 bg-black/20 lg:mt-0 lg:w-[300px]"
-      >
-        <Loader2 size={15} className="animate-spin text-gray-600" />
-      </div>
-    )
-  }
-
-  if (sessionStatus !== 'authenticated') {
-    return (
-      <button
-        data-quick-bid
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation()
-          onLogin()
-        }}
-        className="mt-4 w-full rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-xs font-black text-red-400 transition hover:bg-red-500/10 lg:mt-0 lg:w-[300px]"
-      >
-        Se connecter pour enchérir
-      </button>
-    )
-  }
-
+/** Repère de lecture : un clic déplace la lecture. Le clavier passe par le lecteur du bas. */
+function Wave({ id, bars, onStart }: { id: string; bars: number; onStart: () => void }) {
+  const { trackId, ratio, seek } = usePreviewProgress()
+  const heights = useMemo(() => {
+    let seed = seedOf(id)
+    return Array.from({ length: bars }, (_, index) => {
+      seed = (seed * 9301 + 49297) % 233280
+      const shape = 40 + 30 * Math.abs(Math.sin(index * 0.07))
+      return Math.round(12 + Math.abs(Math.sin(index * 0.31 + (seed % 7))) * shape + (seed % 20))
+    })
+  }, [id, bars])
+  const active = trackId === id
   return (
     <div
-      data-quick-bid
-      onClick={(event) => event.stopPropagation()}
-      className="mt-4 rounded-2xl border border-white/[0.08] bg-black/25 p-3 lg:mt-0 lg:w-[300px]"
+      className="mw"
+      aria-hidden="true"
+      onClick={(event) => {
+        event.stopPropagation()
+        if (!active) return onStart()
+        const box = event.currentTarget.getBoundingClientRect()
+        seek((event.clientX - box.left) / box.width)
+      }}
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-[9px] font-black uppercase tracking-[0.14em] text-gray-600">
-          Mise rapide
-        </span>
-        <span className="text-[10px] font-bold text-gray-500">Min. {minimumBid} EUR</span>
-      </div>
-
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1">
-          <input
-            type="number"
-            inputMode="decimal"
-            min={minimumBid}
-            step={increment}
-            value={amount}
-            onChange={(event) => {
-              setAmount(event.target.value)
-              setConfirming(false)
-              setError('')
-            }}
-            aria-label={`Montant de la mise pour ${auction.beat.title}`}
-            className="h-11 w-full rounded-xl border border-white/10 bg-[#09090c] px-3 pr-10 text-sm font-black text-white outline-none transition focus:border-red-500/50 focus:ring-2 focus:ring-red-500/10"
-          />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-600">
-            EUR
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={prepareBid}
-          disabled={submitting}
-          className="h-11 shrink-0 rounded-xl bg-gradient-to-r from-[#f20d46] to-[#c70b35] px-4 text-xs font-black text-white shadow-lg shadow-red-950/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Enchérir
-        </button>
-      </div>
-
-      {amount.trim() && Number.isFinite(Number(amount)) && Number(amount) >= minimumBid && (
-        <p className="mt-2 text-xs font-semibold text-gray-300">
-          À payer si tu gagnes :{' '}
-          {calculateFinalPrice(Number(amount), auction.licenseType).toLocaleString('fr-FR', {
-            style: 'currency',
-            currency: 'EUR',
-          })}
-          {' · '}
-          {getLicenseDetails(auction.licenseType).label}
-        </p>
-      )}
-
-      {confirming && (
-        <div className="mt-2 rounded-xl border border-red-500/20 bg-red-500/[0.07] p-2.5">
-          <p className="text-center text-[11px] font-bold text-gray-300">
-            Confirmer la mise de base de <span className="text-white">{amount} EUR</span> ?
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              disabled={submitting}
-              className="rounded-lg border border-white/10 px-2 py-2 text-[10px] font-bold text-gray-500 transition hover:text-white"
-            >
-              Modifier
-            </button>
-            <button
-              type="button"
-              onClick={submitBid}
-              disabled={submitting}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-red-500 px-2 py-2 text-[10px] font-black text-white transition hover:bg-red-400 disabled:opacity-60"
-            >
-              {submitting ? <Loader2 size={12} className="animate-spin" /> : <Gavel size={12} />}
-              Confirmer
-            </button>
-          </div>
-        </div>
-      )}
-
-      {error && <p className="mt-2 text-[10px] font-semibold leading-4 text-red-400">{error}</p>}
-      {success && (
-        <p className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-emerald-400">
-          <CheckCircle2 size={12} />
-          {success}
-        </p>
-      )}
+      {heights.map((height, index) => (
+        <i
+          key={index}
+          className={active && index / bars < ratio ? 'on' : undefined}
+          style={{ height: `${height}%` }}
+        />
+      ))}
     </div>
+  )
+}
+
+function makerFace(maker: Maker, sizes: string) {
+  return (
+    <span className="art" aria-hidden="true">
+      {maker.avatar ? (
+        <Image src={maker.avatar} alt="" fill sizes={sizes} />
+      ) : (
+        <span className="ini">{maker.name.trim().charAt(0)}</span>
+      )}
+    </span>
   )
 }
 
 export default function Home() {
   const router = useRouter()
-  const { status: sessionStatus } = useSession()
-  const [auctions, setAuctions] = useState<LiveAuction[]>([])
-  const [homepage, setHomepage] = useState<HomepageData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [auctionsError, setAuctionsError] = useState(false)
+  const { data: session, status } = useSession()
+  const { locale } = useTranslation()
   const { playingId, togglePlay } = usePublicPreview()
-  const { t, locale } = useTranslation()
+  const [auctions, setAuctions] = useState<LiveAuction[] | null>(null)
+  const [auctionsError, setAuctionsError] = useState(false)
+  const [homepage, setHomepage] = useState<HomepageData | null>(null)
+  const [homepageError, setHomepageError] = useState(false)
+  const [now, setNow] = useState(0)
+  const [genre, setGenre] = useState('')
+  const [maxBpm, setMaxBpm] = useState<number | null>(null)
+  const [sort, setSort] = useState('new')
+  const [shownMaker, setShownMaker] = useState(0)
+  // Une mise vient d'être posée : une réponse plus ancienne ne doit pas l'effacer.
+  const latestBid = useRef(new Map<string, number>())
 
-  const fetchLiveAuctions = useCallback(async () => {
+  const fr = locale === 'fr'
+  const l = (french: string, english: string) => (fr ? french : english)
+  const money = useCallback(
+    (amount: number) =>
+      new Intl.NumberFormat(fr ? 'fr-FR' : 'en-IE', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+      }).format(amount),
+    [fr]
+  )
+
+  const fetchAuctions = useCallback(async () => {
     const response = await fetch('/api/auctions?status=active&limit=6&sort=most_bids')
     if (!response.ok) throw new Error('Impossible de charger les enchères')
     const data = await response.json()
-    const nextAuctions: LiveAuction[] = Array.isArray(data.auctions) ? data.auctions : []
-    setAuctions(nextAuctions)
+    const next: LiveAuction[] = (Array.isArray(data.auctions) ? data.auctions : []).map(
+      (auction: LiveAuction) => ({
+        ...auction,
+        currentBid: Math.max(
+          auction.currentBid || auction.startPrice,
+          latestBid.current.get(auction.id) ?? 0
+        ),
+      })
+    )
+    // L'ordre reste stable pendant la visite : le lot en tête ne saute pas sous le doigt.
+    setAuctions((previous) => {
+      const rank = new Map((previous ?? []).map(({ id }, index) => [id, index]))
+      return [...next].sort((a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99))
+    })
     setAuctionsError(false)
-    return nextAuctions
+    return next
   }, [])
 
   const refreshAuction = useCallback(
     async (auctionId: string) => {
       try {
-        const nextAuctions = await fetchLiveAuctions()
-        return nextAuctions.find((auction) => auction.id === auctionId) || null
+        return (await fetchAuctions()).find(({ id }) => id === auctionId) ?? null
       } catch {
         return null
       }
     },
-    [fetchLiveAuctions]
+    [fetchAuctions]
   )
 
-  const updateAuctionAfterBid = useCallback(
-    (auctionId: string, update: { currentBid: number; totalBids: number; endTime?: string }) => {
-      setAuctions((currentAuctions) =>
-        currentAuctions.map((auction) =>
+  const bidPlaced = useCallback((auctionId: string, update: BidUpdate) => {
+    latestBid.current.set(auctionId, update.currentBid)
+    setAuctions(
+      (list) =>
+        list?.map((auction) =>
           auction.id === auctionId
             ? {
                 ...auction,
                 currentBid: update.currentBid,
                 totalBids: update.totalBids,
                 endTime: update.endTime || auction.endTime,
+                bids: undefined,
               }
             : auction
-        )
-      )
-    },
-    []
-  )
+        ) ?? list
+    )
+  }, [])
+
+  const loadHomepage = useCallback(async () => {
+    try {
+      const response = await fetch('/api/homepage')
+      if (!response.ok) throw new Error()
+      const data = await response.json()
+      setHomepage({
+        featuredProducers: data.featuredProducers ?? [],
+        featuredBeats: data.featuredBeats ?? [],
+        nouveautesBeats: data.nouveautesBeats ?? [],
+      })
+      setHomepageError(false)
+    } catch {
+      setHomepageError(true)
+    }
+  }, [])
 
   useEffect(() => {
-    void fetchLiveAuctions()
-      .catch(() => setAuctionsError(true))
-      .finally(() => setLoading(false))
-    void fetch('/api/homepage')
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (data?.stats) setHomepage(data)
-      })
-      .catch(() => {})
-  }, [fetchLiveAuctions])
+    setNow(Date.now())
+    const load = () => void fetchAuctions().catch(() => setAuctionsError(true))
+    load()
+    void loadHomepage()
+    const clock = setInterval(() => setNow(Date.now()), 1000)
+    const poll = setInterval(() => {
+      if (!document.hidden) load()
+    }, POLL_MS)
+    return () => {
+      clearInterval(clock)
+      clearInterval(poll)
+    }
+  }, [fetchAuctions, loadHomepage])
 
-  const heroAuction = auctions[0]
-  const directBeats = homepage?.nouveautesBeats ?? []
-  const formatPrice = (amount: number) =>
-    new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-IE', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(amount)
+  const directBeats = useMemo(() => homepage?.nouveautesBeats ?? [], [homepage])
+  const genres = useMemo(() => [...new Set(directBeats.map((beat) => beat.genre))], [directBeats])
+  const bpms = directBeats.map((beat) => beat.bpm)
+  const [lowBpm, highBpm] = [Math.min(...bpms, 200), Math.max(...bpms, 60)]
+  const visibleBeats = directBeats
+    .filter((beat) => (!genre || beat.genre === genre) && beat.bpm <= (maxBpm ?? highBpm))
+    .sort((a, b) =>
+      sort === 'asc'
+        ? a.price - b.price
+        : sort === 'desc'
+          ? b.price - a.price
+          : sort === 'bpm'
+            ? a.bpm - b.bpm
+            : 0
+    )
 
-  const licenseColors: Record<string, string> = {
-    EXCLUSIVE: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-    PREMIUM: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-    BASIC: 'bg-red-500/20 text-red-400 border-red-500/30',
+  const hero = auctions?.[0]
+  const others = auctions?.slice(1) ?? []
+  const week = homepage?.featuredBeats[0]
+  const makers = homepage?.featuredProducers ?? []
+  const shown = makers[shownMaker] ?? makers[0]
+  const role = (session?.user as { role?: string } | undefined)?.role
+  const sellHref = role === 'PRODUCER' || role === 'ADMIN' ? '/producers/upload' : '/register'
+
+  const auctionInfo = (auction: LiveAuction) => {
+    const producer = auction.beat.producer.displayName || auction.beat.producer.name
+    const left = new Date(auction.endTime).getTime() - now
+    const bidder = maskName(auction.bids?.[0]?.user?.name)
+    const count = auction.totalBids
+    const activity = count
+      ? `${bidder ? l(`Dernière mise de ${bidder}, `, `Last bid by ${bidder}, `) : ''}${count} ${l(count > 1 ? 'mises' : 'mise', count > 1 ? 'bids' : 'bid')}, ${l('départ à', 'started at')} ${money(auction.startPrice)}`
+      : l('Aucune mise pour le moment', 'No bids yet')
+    return {
+      producer,
+      title: cleanBeatTitle(auction.beat.title, producer),
+      ended: left <= 0,
+      time: left > 0 ? formatLeft(left, fr) : l('Terminée', 'Ended'),
+      activity,
+    }
+  }
+  const auctionTracks: Track[] = (auctions ?? [])
+    .filter(({ beat }) => beat.audioUrl)
+    .map((auction) => {
+      const { title, producer } = auctionInfo(auction)
+      return { id: auction.beat.id, url: auction.beat.audioUrl, title, producer }
+    })
+  const directTracks: Track[] = visibleBeats
+    .filter((beat) => beat.audioUrl)
+    .map((beat) => ({
+      id: beat.id,
+      url: beat.audioUrl,
+      title: cleanBeatTitle(beat.title, beat.producer),
+      producer: beat.producer,
+    }))
+  const play = (tracks: Track[], id: string) => {
+    const track = tracks.find((item) => item.id === id)
+    if (track) togglePlay(track.id, track.url, track.title, track.producer, tracks)
+  }
+  const playLabel = (id: string, title: string) =>
+    `${playingId === id ? l('Mettre en pause', 'Pause') : l('Écouter', 'Play')} ${title}`
+  const meta = (beat: { genre: string; bpm: number; key?: string | null }) =>
+    [beat.genre, `${beat.bpm} BPM`, beat.key].filter(Boolean).join(', ')
+  const bidProps = {
+    signedIn: status === 'authenticated',
+    fr,
+    money,
+    onLogin: () => router.push('/login'),
+    onBidPlaced: bidPlaced,
+    onRefresh: refreshAuction,
   }
 
-  return (
-    <div className="min-h-screen bg-[#0a0a0a]">
-      <Header />
-      {/* Audio via Web Audio API — pas d'element <audio> nécessaire */}
-
-      <main id="main-content" className="home-render-optimized">
-        <section className="relative border-b border-[var(--border-primary)] bg-[var(--bg-primary)] px-4 py-10 sm:px-6 sm:py-16">
-          <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
-            <div className="min-w-0">
-              <div className="mb-5 flex items-center gap-3">
-                <Image
-                  src="/logo-318-marketplace.png"
-                  width={52}
-                  height={52}
-                  priority
-                  alt=""
-                  className="rounded-full"
-                />
-                <p className="text-[11px] font-bold uppercase tracking-[0.23em] text-[var(--text-secondary)]">
-                  {t('hero.auctionHouse')}
-                </p>
-              </div>
-              <h1 className="text-[clamp(2.35rem,6.1vw,4.6rem)] font-black leading-[0.98] tracking-[-0.065em] text-[var(--text-primary)]">
-                {t('hero.title1')} {t('hero.title2')}
-                <br />
-                {t('hero.title3')} {t('hero.title4')}
-              </h1>
-              <p className="mt-5 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                {t('hero.editorialSubtitle')}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/marketplace"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#c91731] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#a91228]"
-                >
-                  {t('hero.cta')} <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/producers"
-                  className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                >
-                  {t('hero.meetProducers')}
-                </Link>
-              </div>
+  const renderHero = (auction: LiveAuction) => {
+    const { title, producer, ended, time, activity } = auctionInfo(auction)
+    const { beat } = auction
+    return (
+      <article className="lot">
+        <div className="pic">
+          <div className="mb">
+            <span>{l('Aux enchères maintenant', 'Up for auction now')}</span>
+            <span className="num">
+              <b>{money(auction.currentBid)}</b>
+              {time}
+            </span>
+          </div>
+          <BeatSleeve
+            id={beat.id}
+            title={title}
+            bpm={beat.bpm}
+            image={beat.coverImage}
+            sizes="(max-width: 680px) 100vw, 45vw"
+            priority
+          />
+        </div>
+        <div className="inf">
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', minHeight: 32 }}>
+              <span className="nl">{l('Aux enchères maintenant', 'Up for auction now')}</span>
+              <WatchlistButton auctionId={auction.id} size="md" />
             </div>
-
-            <div className="relative grid overflow-hidden rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-5 sm:p-7">
-              <div className="flex items-center justify-between gap-4 border-b border-[var(--border-primary)] pb-4">
-                <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--text-secondary)]">
-                  {t('hero.auctionRoom')}
-                </span>
-                {heroAuction && (
-                  <span className="text-xs font-bold text-[#e9304d]">{t('liveAuctions.live')}</span>
-                )}
-              </div>
-              {heroAuction ? (
-                <>
-                  <div className="flex min-w-0 items-center gap-4 py-5">
-                    <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)]">
-                      {heroAuction.beat.coverImage ? (
-                        <Image
-                          src={heroAuction.beat.coverImage}
-                          alt=""
-                          fill
-                          sizes="80px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <Disc
-                          className="text-[var(--text-secondary)]"
-                          size={27}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-[var(--text-secondary)]">
-                        {heroAuction.beat.genre} · {heroAuction.beat.bpm} BPM
-                      </p>
-                      <h2 className="mt-1 truncate text-2xl font-black tracking-tight">
-                        {heroAuction.beat.title}
-                      </h2>
-                      <Link
-                        href={`/producer/${heroAuction.beat.producer.id}`}
-                        className="block truncate text-sm text-[var(--text-secondary)] hover:underline"
-                      >
-                        {heroAuction.beat.producer.displayName || heroAuction.beat.producer.name}
-                      </Link>
-                    </div>
-                  </div>
-                  <dl className="grid grid-cols-2 gap-3 border-y border-[var(--border-primary)] py-3 text-sm">
-                    <div>
-                      <dt className="text-xs text-[var(--text-secondary)]">{t('hero.bidBase')}</dt>
-                      <dd className="mt-0.5 font-bold tabular-nums text-[#e9304d]">
-                        {formatPrice(heroAuction.currentBid || heroAuction.startPrice)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-[var(--text-secondary)]">{t('hero.closes')}</dt>
-                      <dd className="mt-0.5 font-semibold">
-                        <time dateTime={heroAuction.endTime}>
-                          {new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                            timeZone: 'Europe/Paris',
-                          }).format(new Date(heroAuction.endTime))}
-                        </time>
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    {heroAuction.beat.audioUrl && (
-                      <button
-                        type="button"
-                        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--bg-secondary)] px-3 text-sm font-bold hover:underline"
-                        onClick={() =>
-                          togglePlay(
-                            heroAuction.beat.id,
-                            heroAuction.beat.audioUrl,
-                            heroAuction.beat.title,
-                            heroAuction.beat.producer.displayName || heroAuction.beat.producer.name
-                          )
-                        }
-                      >
-                        {playingId === heroAuction.beat.id ? (
-                          <Pause size={16} aria-hidden="true" />
-                        ) : (
-                          <Play size={16} aria-hidden="true" />
-                        )}
-                        {t(playingId === heroAuction.beat.id ? 'preview.pause' : 'preview.listen')}
-                      </button>
-                    )}
-                    <Link
-                      href={`/auction/${heroAuction.id}`}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold hover:underline"
-                    >
-                      {t('hero.viewLot')} <ArrowRight size={15} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </>
-              ) : (
-                <div className="py-6 sm:py-8">
-                  <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-primary)] text-[var(--text-secondary)]">
-                    <Gavel size={19} aria-hidden="true" />
-                  </div>
-                  <h2 className="text-xl font-black tracking-tight sm:text-2xl">
-                    {t(
-                      loading
-                        ? 'hero.loadingRoom'
-                        : auctionsError
-                          ? 'hero.roomUnavailable'
-                          : 'hero.waitingTitle'
-                    )}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {t(loading || auctionsError ? 'hero.roomInfo' : 'hero.waitingBody')}
-                  </p>
-                  <Link
-                    href="/faq"
-                    className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold hover:underline"
-                  >
-                    {t('hero.rules')} <ArrowRight size={15} aria-hidden="true" />
-                  </Link>
-                </div>
-              )}
+            <h2>
+              <Link className="tl" href={`/auction/${auction.id}`}>
+                {title}
+              </Link>
+            </h2>
+            <p>
+              <Link className="txt" href={`/producer/${beat.producer.id}`}>
+                {producer}
+              </Link>
+              <span className="dim">, {meta(beat)}</span>
+            </p>
+          </div>
+          {beat.audioUrl && (
+            <div className="wv">
+              <button
+                type="button"
+                className="pb"
+                onClick={() => play(auctionTracks, beat.id)}
+                aria-label={playLabel(beat.id, title)}
+              >
+                <PlayIcon playing={playingId === beat.id} />
+              </button>
+              <Wave id={beat.id} bars={110} onStart={() => play(auctionTracks, beat.id)} />
+            </div>
+          )}
+          <div className="pr">
+            <div className="p">
+              <span key={auction.currentBid} className="up" style={{ display: 'inline-block' }}>
+                {money(auction.currentBid)}
+              </span>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <span className="dim">{l('Temps restant', 'Time left')}</span>
+              <div className="t">{time}</div>
             </div>
           </div>
+          <div>
+            <p style={{ marginBottom: 12 }}>{activity}</p>
+            <HomeBidForm key={auction.id} auction={auction} ended={ended} detailed {...bidProps} />
+          </div>
+        </div>
+      </article>
+    )
+  }
+
+  const licenses = week
+    ? LICENSES.flatMap((license) => {
+        const price = week.licensePrices?.[license.type]
+        return price ? [{ ...license, price }] : []
+      })
+    : []
+  const weekTitle = week ? cleanBeatTitle(week.title, week.producer.name) : ''
+  const weekHref = week?.auction ? `/auction/${week.auction.id}` : `/beat/${week?.id}`
+  const weekTrack: Track[] = week?.audioUrl
+    ? [{ id: week.id, url: week.audioUrl, title: weekTitle, producer: week.producer.name }]
+    : []
+
+  return (
+    <div className="s3 page">
+      <Header />
+      <main id="main-content">
+        <section className="top">
+          <h1 className="w">
+            {(fr
+              ? ['Enchéris.', 'Remporte.', 'Crée ton hit.']
+              : ['Bid.', 'Win.', 'Make your hit.']
+            ).map((part) => (
+              <span className="l" key={part}>
+                <span>{part} </span>
+              </span>
+            ))}
+          </h1>
+          {hero ? (
+            renderHero(hero)
+          ) : auctions === null && !auctionsError ? (
+            <div className="wait" role="status">
+              <span className="sr-only">{l('Chargement des enchères', 'Loading auctions')}</span>
+            </div>
+          ) : (
+            <div className="w">
+              <div className="void" style={{ padding: '44px 0' }}>
+                <h2 style={{ fontSize: 'clamp(44px, 6vw, 96px)', marginBottom: 14 }}>
+                  {auctionsError
+                    ? l('Enchères indisponibles', 'Auctions unavailable')
+                    : l('Prochaine vente bientôt', 'Next sale soon')}
+                </h2>
+                <p>
+                  {auctionsError
+                    ? l(
+                        'La connexion n’a pas abouti. Réessaie dans un instant.',
+                        'The connection failed. Try again in a moment.'
+                      )
+                    : l(
+                        'Aucun beat n’est aux enchères pour le moment. Suis un beatmaker pour être prévenu de ses sorties.',
+                        'No beat is up for auction right now. Follow a beatmaker to hear about new releases.'
+                      )}
+                </p>
+                {auctionsError ? (
+                  <button type="button" className="btn f" onClick={() => void refreshAuction('')}>
+                    {l('Réessayer', 'Try again')}
+                  </button>
+                ) : (
+                  <Link className="btn f" href="/producers">
+                    {l('Choisir un beatmaker', 'Pick a beatmaker')}
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
         </section>
 
-        {/* ═══════════ LIVE AUCTIONS ═══════════ */}
-        {auctions.length > 0 && (
-          <section className="px-4 py-12 md:py-16">
-            <div className="max-w-6xl mx-auto">
-              <div className="flex items-center justify-between mb-6 md:mb-10">
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
-                    </span>
-                    <span className="text-sm font-bold text-red-500 uppercase tracking-wider">
-                      {t('liveAuctions.live')}
-                    </span>
-                  </div>
-                  <h2 className="text-3xl md:text-4xl font-black text-white">
-                    {t('liveAuctions.title')}
-                  </h2>
-                </div>
-                <Link
-                  href="/marketplace"
-                  className="text-sm font-bold text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors"
-                >
-                  {t('liveAuctions.viewAll')} <ArrowRight size={14} />
-                </Link>
-              </div>
-
-              <div className="overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0d0d10] shadow-2xl shadow-black/30">
-                <div className="hidden grid-cols-[76px_minmax(180px,1fr)_105px_95px_135px_300px] items-center gap-4 border-b border-white/[0.08] bg-white/[0.025] px-4 py-3 text-[9px] font-black uppercase tracking-[0.15em] text-gray-600 lg:grid">
-                  <span>Lot</span>
-                  <span>Instrumentale</span>
-                  <span>Prix actuel</span>
-                  <span>Mises</span>
-                  <span>Fin de vente</span>
-                  <span>Votre enchère</span>
-                </div>
-
-                {auctions.map((auction, index) => (
-                  <div
-                    key={auction.id}
-                    onClick={(e) => {
-                      // Les contrôles de lecture et de mise restent utilisables
-                      // sans ouvrir automatiquement la page détaillée.
-                      if ((e.target as HTMLElement).closest('[data-play-btn], [data-quick-bid]')) {
-                        return
-                      }
-                      router.push(`/auction/${auction.id}`)
-                    }}
-                    className="group relative cursor-pointer border-b border-white/[0.07] p-4 transition duration-300 last:border-b-0 hover:bg-white/[0.025] lg:grid lg:grid-cols-[76px_minmax(180px,1fr)_105px_95px_135px_300px] lg:items-center lg:gap-4"
+        {others.length > 0 && (
+          <section className="sec w">
+            <div className="st">
+              <h3>{l('Aussi aux enchères', 'Also up for auction')}</h3>
+              <Link className="txt r" href="/marketplace">
+                {l('Toutes les enchères', 'All auctions')}
+              </Link>
+            </div>
+            {others.map((auction) => {
+              const { title, producer, ended, time, activity } = auctionInfo(auction)
+              const { beat } = auction
+              return (
+                <article className="sr" key={auction.id}>
+                  <button
+                    type="button"
+                    className="pic2"
+                    onClick={() => play(auctionTracks, beat.id)}
+                    aria-label={playLabel(beat.id, title)}
                   >
-                    <div className="flex gap-3 lg:contents">
-                      {/* Cover du lot */}
-                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1a0a2e] via-[#111] to-[#0a0a1a] lg:h-[76px] lg:w-[76px]">
-                        {auction.beat.coverImage && (
-                          <Image
-                            src={auction.beat.coverImage}
-                            alt={auction.beat.title}
-                            fill
-                            sizes="76px"
-                            className="absolute inset-0 object-cover opacity-75 transition duration-500 group-hover:scale-105 group-hover:opacity-90"
-                          />
-                        )}
-                        <div className="absolute inset-0 bg-black/20" />
-                        <span className="absolute left-2 top-2 rounded-md bg-black/65 px-1.5 py-0.5 text-[8px] font-black text-gray-300 backdrop-blur">
-                          #{String(index + 1).padStart(2, '0')}
-                        </span>
-                        <button
-                          data-play-btn
-                          type="button"
-                          disabled={!auction.beat.audioUrl}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            togglePlay(
-                              auction.beat.id,
-                              auction.beat.audioUrl,
-                              auction.beat.title,
-                              auction.beat.producer.displayName || auction.beat.producer.name
-                            )
-                          }}
-                          aria-label={
-                            playingId === auction.beat.id
-                              ? `Mettre ${auction.beat.title} en pause`
-                              : `Écouter ${auction.beat.title}`
-                          }
-                          className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white text-black shadow-xl transition hover:scale-105"
-                        >
-                          {playingId === auction.beat.id ? (
-                            <Pause size={14} fill="currentColor" />
-                          ) : (
-                            <Play size={14} className="ml-0.5" fill="currentColor" />
-                          )}
-                        </button>
-                      </div>
-
-                      {/* Informations principales */}
-                      <div className="min-w-0 self-center">
-                        <div className="flex items-center gap-2">
-                          <h3 className="truncate text-base font-black text-white transition group-hover:text-red-400">
-                            {auction.beat.title}
-                          </h3>
-                          <WaveformVisual active={playingId === auction.beat.id} />
-                        </div>
-                        <p className="mt-1 truncate text-xs font-medium text-gray-500">
-                          {auction.beat.producer.displayName || auction.beat.producer.name}
-                        </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full border border-white/[0.06] bg-white/[0.04] px-2 py-1 text-[9px] font-bold text-gray-500">
-                            {auction.beat.genre}
-                          </span>
-                          <span className="rounded-full border border-white/[0.06] bg-white/[0.04] px-2 py-1 text-[9px] font-bold text-gray-500">
-                            {auction.beat.bpm} BPM
-                          </span>
-                          {auction.beat.key && (
-                            <span className="hidden rounded-full border border-white/[0.06] bg-white/[0.04] px-2 py-1 text-[9px] font-bold text-gray-500 sm:inline-flex">
-                              {auction.beat.key}
-                            </span>
-                          )}
-                          <span
-                            className={`rounded-full border px-2 py-1 text-[9px] font-black ${licenseColors[auction.licenseType] || licenseColors.BASIC}`}
-                          >
-                            Licence {getLicenseDetails(auction.licenseType).label}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-[9px] font-semibold text-gray-600">
-                          {getLicenseDetails(auction.licenseType).shortDescription}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Chiffres de la vente */}
-                    <div className="mt-4 grid grid-cols-3 rounded-2xl border border-white/[0.06] bg-black/20 p-3 lg:contents">
-                      <div>
-                        <span className="text-[8px] font-black uppercase tracking-wider text-gray-600 lg:hidden">
-                          Prix actuel
-                        </span>
-                        <div className="mt-0.5 text-xl font-black text-white lg:mt-0">
-                          {auction.currentBid}
-                          <span className="ml-0.5 text-xs text-red-400">€</span>
-                        </div>
-                        <span className="text-[9px] text-gray-600">
-                          Départ {auction.startPrice}€
-                        </span>
-                      </div>
-
-                      <div className="border-l border-white/[0.06] pl-3 lg:border-0 lg:pl-0">
-                        <span className="text-[8px] font-black uppercase tracking-wider text-gray-600 lg:hidden">
-                          Mises
-                        </span>
-                        <div className="mt-1 flex items-center gap-1 text-sm font-black text-gray-300 lg:mt-0">
-                          <Gavel size={13} className="text-red-400" />
-                          {auction.totalBids}
-                        </div>
-                        <span className="text-[9px] text-gray-600">enchères placées</span>
-                      </div>
-
-                      <div className="border-l border-white/[0.06] pl-3 lg:border-0 lg:pl-0">
-                        <span className="text-[8px] font-black uppercase tracking-wider text-gray-600 lg:hidden">
-                          Fin
-                        </span>
-                        <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-red-500/15 bg-red-500/[0.07] px-2.5 py-1 text-[10px] font-black text-red-300 lg:mt-0">
-                          <Timer size={11} className="text-red-400" />
-                          <CountdownTimer endTime={auction.endTime} size="sm" showIcon={false} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <QuickBidForm
-                      auction={auction}
-                      sessionStatus={sessionStatus}
-                      onLogin={() => router.push('/login?callbackUrl=%2F')}
-                      onBidPlaced={updateAuctionAfterBid}
-                      onRefresh={refreshAuction}
+                    <BeatSleeve
+                      id={beat.id}
+                      title={title}
+                      bpm={beat.bpm}
+                      image={beat.coverImage}
+                      sizes="150px"
                     />
-                  </div>
-                ))}
-              </div>
-
-              {auctions.length > 0 && (
-                <div className="text-center mt-10">
-                  <Link
-                    href="/marketplace"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-red-400 border border-red-500/20 hover:bg-red-500/5 transition-all hover:border-red-500/40"
-                  >
-                    {t('liveAuctions.viewAllBtn')} <ChevronRight size={16} />
-                  </Link>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {/* ═══════════ SELECTION EN VEDETTE ═══════════ */}
-        {Boolean(homepage?.featuredBeats.length) && (
-          <section className="relative overflow-clip border-t border-[#1a1a1a] px-4 py-20">
-            {/* Lueur discrète, cohérente avec la salle des ventes */}
-            <div className="pointer-events-none absolute left-1/2 top-0 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-gradient-radial from-[#E50914]/10 via-transparent to-transparent blur-3xl" />
-
-            <div className="reveal relative z-10 mx-auto max-w-6xl">
-              {/* Header */}
-              <div className="mb-8 max-w-2xl">
-                <div className="mb-3 inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-[#ff4d5f]">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#ff4d5f] shadow-[0_0_12px_rgba(255,77,95,0.8)]" />
-                  {t('weeklySelection.badge')}
-                </div>
-                <h2 className="mb-2 text-3xl font-black text-white md:text-4xl">
-                  {t('weeklySelection.title')}
-                </h2>
-                <p className="max-w-xl text-sm leading-relaxed text-gray-500">
-                  {t('weeklySelection.subtitle')}
-                </p>
-              </div>
-
-              {/* Featured Beats — admin-selected */}
-              {(() => {
-                const featured = homepage?.featuredBeats || []
-
-                return (
-                  <div className="overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0d0d10] shadow-2xl shadow-black/30">
-                    <div className="hidden grid-cols-[76px_minmax(180px,1fr)_105px_95px_135px_180px] items-center gap-4 border-b border-white/[0.08] bg-white/[0.025] px-4 py-3 text-[9px] font-black uppercase tracking-[0.15em] text-gray-600 lg:grid">
-                      <span>Sélection</span>
-                      <span>Instrumentale</span>
-                      <span>Prix</span>
-                      <span>Offre</span>
-                      <span>Disponibilité</span>
-                      <span>Action</span>
-                    </div>
-
-                    {featured.map((currentBeat, beatIndex) => {
-                      const auction = currentBeat.auction
-                      const actionHref = auction
-                        ? `/auction/${auction.id}`
-                        : currentBeat.directPrice
-                          ? `/nouveautes?beat=${currentBeat.id}`
-                          : `/producer/${currentBeat.producer.id}`
-
-                      return (
-                        <div
-                          key={currentBeat.id}
-                          className="group relative border-b border-white/[0.07] p-4 transition duration-300 last:border-b-0 hover:bg-white/[0.025] lg:grid lg:grid-cols-[76px_minmax(180px,1fr)_105px_95px_135px_180px] lg:items-center lg:gap-4"
-                        >
-                          <div className="flex gap-3 lg:contents">
-                            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#1a0a2e] via-[#111] to-[#0a0a1a] lg:h-[76px] lg:w-[76px]">
-                              <Link
-                                href={actionHref}
-                                aria-label={`Voir les détails de ${currentBeat.title}`}
-                                className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400"
-                              >
-                                {currentBeat.coverImage && (
-                                  <Image
-                                    src={currentBeat.coverImage}
-                                    alt={currentBeat.title}
-                                    fill
-                                    sizes="76px"
-                                    className="absolute inset-0 object-cover opacity-75 transition duration-500 group-hover:scale-105 group-hover:opacity-90"
-                                  />
-                                )}
-                                <div className="absolute inset-0 bg-black/20" />
-                                <span className="absolute left-2 top-2 rounded-md bg-black/65 px-1.5 py-0.5 text-[8px] font-black text-gray-300 backdrop-blur">
-                                  #{String(beatIndex + 1).padStart(2, '0')}
-                                </span>
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  togglePlay(
-                                    currentBeat.id,
-                                    currentBeat.audioUrl,
-                                    currentBeat.title,
-                                    currentBeat.producer.name
-                                  )
-                                }
-                                aria-label={
-                                  playingId === currentBeat.id
-                                    ? `Mettre ${currentBeat.title} en pause`
-                                    : `Écouter ${currentBeat.title}`
-                                }
-                                className="absolute bottom-2 right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white text-black shadow-xl transition hover:scale-105"
-                              >
-                                {playingId === currentBeat.id ? (
-                                  <Pause size={14} fill="currentColor" />
-                                ) : (
-                                  <Play size={14} className="ml-0.5" fill="currentColor" />
-                                )}
-                              </button>
-                            </div>
-
-                            <div className="min-w-0 self-center">
-                              <div className="flex items-center gap-2">
-                                <Link
-                                  href={actionHref}
-                                  className="truncate rounded text-base font-black text-white transition hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                                >
-                                  {currentBeat.title}
-                                </Link>
-                                <WaveformVisual active={playingId === currentBeat.id} />
-                              </div>
-                              <Link
-                                href={`/producer/${currentBeat.producer.id}`}
-                                className="mt-1 inline-flex max-w-full items-center gap-1.5 truncate rounded text-xs font-semibold text-gray-400 underline decoration-transparent underline-offset-4 transition hover:text-white hover:decoration-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                                aria-label={`Voir le profil de ${currentBeat.producer.name}`}
-                              >
-                                <span className="truncate">{currentBeat.producer.name}</span>
-                                <BadgeCheck size={12} className="shrink-0 text-red-400" />
-                              </Link>
-                              <Link
-                                href={actionHref}
-                                className="mt-2 flex flex-wrap items-center gap-1.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                                aria-label={`Voir les informations de ${currentBeat.title}`}
-                              >
-                                <span className="rounded-full border border-white/[0.06] bg-white/[0.04] px-2 py-1 text-[9px] font-bold text-gray-500">
-                                  {currentBeat.genre}
-                                </span>
-                                <span className="rounded-full border border-white/[0.06] bg-white/[0.04] px-2 py-1 text-[9px] font-bold text-gray-500">
-                                  {currentBeat.bpm} BPM
-                                </span>
-                                {currentBeat.key && (
-                                  <span className="hidden rounded-full border border-white/[0.06] bg-white/[0.04] px-2 py-1 text-[9px] font-bold text-gray-500 sm:inline-flex">
-                                    {currentBeat.key}
-                                  </span>
-                                )}
-                                {auction && (
-                                  <span
-                                    className={`rounded-full border px-2 py-1 text-[9px] font-black ${licenseColors[auction.licenseType] || licenseColors.BASIC}`}
-                                  >
-                                    Licence {getLicenseDetails(auction.licenseType).label}
-                                  </span>
-                                )}
-                              </Link>
-                              {auction && (
-                                <p className="mt-1.5 text-[9px] font-semibold text-gray-600">
-                                  {getLicenseDetails(auction.licenseType).shortDescription}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="mt-4 grid grid-cols-3 rounded-2xl border border-white/[0.06] bg-black/20 p-3 lg:contents">
-                            <div>
-                              <span className="text-[8px] font-black uppercase tracking-wider text-gray-600 lg:hidden">
-                                Prix
-                              </span>
-                              {auction ? (
-                                <>
-                                  <div className="mt-0.5 text-xl font-black text-white lg:mt-0">
-                                    {auction.currentBid}
-                                    <span className="ml-0.5 text-xs text-red-400">€</span>
-                                  </div>
-                                  <span className="text-[9px] text-gray-600">
-                                    Départ {auction.startPrice}€
-                                  </span>
-                                </>
-                              ) : (
-                                <>
-                                  <div className="mt-0.5 text-xl font-black text-white lg:mt-0">
-                                    {currentBeat.directPrice ? `${currentBeat.directPrice}€` : '—'}
-                                  </div>
-                                  <span className="text-[9px] text-gray-600">
-                                    {currentBeat.directPrice ? 'Achat direct' : 'En attente'}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-
-                            <div className="border-l border-white/[0.06] pl-3 lg:border-0 lg:pl-0">
-                              <span className="text-[8px] font-black uppercase tracking-wider text-gray-600 lg:hidden">
-                                Offre
-                              </span>
-                              {auction ? (
-                                <>
-                                  <div className="mt-1 flex items-center gap-1 text-sm font-black text-gray-300 lg:mt-0">
-                                    <Gavel size={13} className="text-red-400" />
-                                    {auction.totalBids}
-                                  </div>
-                                  <span className="text-[9px] text-gray-600">enchères</span>
-                                </>
-                              ) : (
-                                <>
-                                  <div className="mt-1 flex items-center gap-1 text-sm font-black text-gray-300 lg:mt-0">
-                                    <Music size={13} className="text-red-400" />
-                                    {currentBeat.directPrice ? 'Direct' : 'À venir'}
-                                  </div>
-                                  <span className="text-[9px] text-gray-600">
-                                    {currentBeat.directPrice ? 'prix fixe' : 'sélection'}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-
-                            <div className="border-l border-white/[0.06] pl-3 lg:border-0 lg:pl-0">
-                              <span className="text-[8px] font-black uppercase tracking-wider text-gray-600 lg:hidden">
-                                Disponibilité
-                              </span>
-                              {auction ? (
-                                <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-red-500/15 bg-red-500/[0.07] px-2.5 py-1 text-[10px] font-black text-red-300 lg:mt-0">
-                                  <Timer size={11} className="text-red-400" />
-                                  <CountdownTimer
-                                    endTime={auction.endTime}
-                                    size="sm"
-                                    showIcon={false}
-                                  />
-                                </div>
-                              ) : currentBeat.directPrice ? (
-                                <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/15 bg-emerald-500/[0.07] px-2.5 py-1 text-[10px] font-black text-emerald-300 lg:mt-0">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                                  Disponible
-                                </div>
-                              ) : (
-                                <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-black text-gray-400 lg:mt-0">
-                                  <Clock size={11} />
-                                  Sélectionné
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          <Link
-                            href={actionHref}
-                            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#f43f5e] to-[#dc2626] px-4 py-3 text-center text-xs font-extrabold text-white shadow-lg shadow-red-950/20 transition-all hover:brightness-110 lg:mt-0"
-                          >
-                            {auction
-                              ? 'Placer mon enchère'
-                              : currentBeat.directPrice
-                                ? 'Acheter ce beat'
-                                : 'Voir le beatmaker'}
-                            <ArrowRight size={15} />
-                          </Link>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )
-              })()}
-
-              {(homepage?.featuredBeats || []).length > 0 && (
-                <div className="mt-8 text-center">
-                  <Link
-                    href="/selection-semaine"
-                    className="inline-flex items-center gap-2 rounded-xl border border-red-500/25 bg-red-500/[0.06] px-6 py-3 text-sm font-bold text-red-300 transition hover:border-red-500/50 hover:bg-red-500/10 hover:text-white"
-                  >
-                    Voir tous les beats de la semaine
-                    <ArrowRight size={16} />
-                  </Link>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {directBeats.length > 0 && (
-          <section
-            aria-labelledby="direct-heading"
-            className="border-t border-[var(--border-primary)] px-4 py-12 sm:px-6"
-          >
-            <div className="mx-auto max-w-6xl">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-                <h2 id="direct-heading" className="text-2xl font-black">
-                  {t('nav.directBuy')}
-                </h2>
-                <Link
-                  href="/nouveautes"
-                  className="inline-flex items-center gap-2 text-sm font-semibold hover:underline"
-                >
-                  {t('liveAuctions.viewAll')} <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </div>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {directBeats.map((beat) => (
-                  <li
-                    key={beat.id}
-                    className="flex items-center gap-3 rounded-xl border border-[var(--border-primary)] bg-[var(--bg-card)] p-3"
-                  >
-                    {beat.audioUrl && (
-                      <button
-                        type="button"
-                        aria-label={`${t(playingId === beat.id ? 'preview.pause' : 'preview.listen')} : ${beat.title}`}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border-primary)]"
-                        onClick={() =>
-                          togglePlay(beat.id, beat.audioUrl, beat.title, beat.producer)
-                        }
-                      >
-                        {playingId === beat.id ? (
-                          <Pause size={17} aria-hidden="true" />
-                        ) : (
-                          <Play size={17} aria-hidden="true" />
-                        )}
-                      </button>
-                    )}
-                    <Link href={`/nouveautes?beat=${beat.id}`} className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold">{beat.title}</span>
-                      <span className="block truncate text-xs text-[var(--text-secondary)]">
-                        {beat.producer} · {beat.genre}
-                      </span>
+                    <PlayIcon playing={playingId === beat.id} />
+                  </button>
+                  <div>
+                    <Link
+                      className="tl d n"
+                      style={{ display: 'block' }}
+                      href={`/auction/${auction.id}`}
+                    >
+                      {title}
                     </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        )}
-
-        {/* ═══════════ FEATURED PRODUCERS ═══════════ */}
-        {homepage && homepage.featuredProducers.length > 0 && (
-          <section className="px-4 py-24 border-t border-[#1a1a1a] relative overflow-clip">
-            <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-gradient-radial from-purple-900/10 via-transparent to-transparent rounded-full blur-3xl pointer-events-none" />
-
-            <div className="reveal max-w-6xl mx-auto relative z-10">
-              <div className="flex items-center justify-between mb-10">
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Star size={14} className="text-yellow-400" />
-                    <span className="text-sm font-bold text-yellow-400/80 uppercase tracking-wider">
-                      {t('featuredProducers.badge')}
-                    </span>
+                    <p>
+                      {producer}
+                      <span className="dim">, {meta(beat)}</span>
+                    </p>
+                    <p className="dim">{activity}</p>
                   </div>
-                  <h2 className="text-3xl md:text-4xl font-black text-white">
-                    {t('featuredProducers.title')}
-                  </h2>
-                </div>
-                <Link
-                  href="/producers"
-                  className="text-sm font-bold text-gray-400 hover:text-red-500 flex items-center gap-1 transition-colors"
-                >
-                  {t('featuredProducers.viewAll')} <ArrowRight size={14} />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                {homepage.featuredProducers.map((producer, i) => (
-                  <Link
-                    key={producer.id}
-                    href={`/producer/${producer.id}`}
-                    className="group bg-[#111] border border-[#222] rounded-2xl p-5 text-center hover:border-red-500/30 transition-all hover:-translate-y-2 duration-300"
-                  >
-                    <div className="relative w-16 h-16 mx-auto mb-3">
-                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#667eea] to-[#764ba2] flex items-center justify-center text-2xl font-black text-white group-hover:scale-110 transition-transform duration-300 shadow-lg overflow-hidden">
-                        {producer.avatar ? (
-                          <Image
-                            src={producer.avatar}
-                            alt={producer.name}
-                            width={64}
-                            height={64}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          producer.name[0].toUpperCase()
-                        )}
-                      </div>
-                      {i < 3 && (
-                        <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-yellow-500 flex items-center justify-center">
-                          <Award size={10} className="text-black" />
-                        </div>
-                      )}
-                    </div>
-
-                    <h3 className="text-sm font-extrabold text-white truncate group-hover:text-red-400 transition-colors">
-                      {producer.name}
-                    </h3>
-                    <div className="flex items-center justify-center gap-1 mt-1">
-                      <BadgeCheck size={12} className="text-red-500" />
-                      <span className="text-[10px] text-gray-500">
-                        {t('featuredProducers.verified')}
-                      </span>
-                    </div>
-                    {producer.totalBeats > 0 && (
-                      <div className="flex items-center justify-center gap-3 mt-3 text-[10px] text-gray-500">
-                        <span className="flex items-center gap-0.5">
-                          <Disc size={9} /> {producer.totalBeats}
-                        </span>
-                      </div>
-                    )}
-                  </Link>
-                ))}
-              </div>
-            </div>
+                  <div className="pv">
+                    <div className="v">{money(auction.currentBid)}</div>
+                    <div className="num">{time}</div>
+                  </div>
+                  <HomeBidForm auction={auction} ended={ended} {...bidProps} />
+                  <div className="fav">
+                    <WatchlistButton auctionId={auction.id} />
+                  </div>
+                </article>
+              )
+            })}
           </section>
         )}
 
-        {/* ═══════════ HOW IT WORKS ═══════════ */}
-        <section className="px-4 py-24 border-t border-[#1a1a1a]">
-          <div className="reveal max-w-5xl mx-auto">
-            <div className="text-center mb-14">
-              <h2 className="text-3xl md:text-4xl font-black text-white mb-3">
-                {t('howItWorks.title')}
-              </h2>
-              <p className="text-gray-500 max-w-lg mx-auto">{t('howItWorks.subtitle')}</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                {
-                  step: '01',
-                  icon: <UserPlus size={24} />,
-                  title: t('howItWorks.step1Title'),
-                  desc: t('howItWorks.step1Desc'),
-                  href: '/marketplace',
-                },
-                {
-                  step: '02',
-                  icon: <Gavel size={24} />,
-                  title: t('howItWorks.step2Title'),
-                  desc: t('howItWorks.step2Desc'),
-                  href: '/marketplace',
-                },
-                {
-                  step: '03',
-                  icon: <Music size={24} />,
-                  title: t('howItWorks.step3Title'),
-                  desc: t('howItWorks.step3Desc'),
-                  href: '/faq',
-                },
-              ].map((item) => (
-                <Link
-                  key={item.step}
-                  href={item.href}
-                  className="relative group bg-[#111] rounded-2xl border border-[#222] p-7 hover:border-red-500/20 transition-all hover:-translate-y-1 duration-300 cursor-pointer"
-                >
-                  <span className="text-6xl font-black text-red-500/[0.07] absolute top-4 right-5 select-none">
-                    {item.step}
+        {week && (
+          <section className="sec">
+            <div className="wk">
+              <div className={`big${week.producer.avatar ? '' : ' one'}`}>
+                <BeatSleeve
+                  id={week.id}
+                  title={weekTitle}
+                  bpm={week.bpm}
+                  image={week.coverImage}
+                  sizes="(max-width: 1020px) 50vw, 31vw"
+                />
+                {week.producer.avatar && (
+                  <span className="art">
+                    <Image
+                      src={week.producer.avatar}
+                      alt={week.producer.name}
+                      fill
+                      sizes="(max-width: 1020px) 50vw, 31vw"
+                    />
                   </span>
-                  <div className="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center text-red-500 mb-5 group-hover:scale-110 transition-transform">
-                    {item.icon}
-                  </div>
-                  <h3 className="text-lg font-extrabold text-white mb-2 group-hover:text-red-400 transition-colors">
-                    {item.title}
+                )}
+                {week.audioUrl && (
+                  <button
+                    type="button"
+                    className="pb"
+                    onClick={() => play(weekTrack, week.id)}
+                    aria-label={playLabel(week.id, weekTitle)}
+                  >
+                    <PlayIcon playing={playingId === week.id} />
+                  </button>
+                )}
+              </div>
+              <div className="tx">
+                <div>
+                  <span>{l('Le beat de la semaine', 'Beat of the week')}</span>
+                  <h3>
+                    <Link className="tl" href={weekHref}>
+                      {weekTitle}
+                    </Link>
                   </h3>
-                  <p className="text-sm text-gray-500 leading-relaxed">{item.desc}</p>
-                  <div className="mt-4 flex items-center gap-1 text-xs font-bold text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                    En savoir plus <ArrowRight size={12} />
-                  </div>
-                </Link>
-              ))}
+                  <p>
+                    <Link className="txt" href={`/producer/${week.producer.id}`}>
+                      {week.producer.name}
+                    </Link>
+                    <span className="dim">, {meta(week)}</span>
+                  </p>
+                </div>
+                <div>
+                  {!week.auction && licenses.length > 0 && (
+                    <dl className="lics">
+                      {licenses.map(({ type, price, ...text }) => {
+                        const [name, detail] = fr ? text.fr : text.en
+                        return (
+                          <div key={type}>
+                            <dt>
+                              <b>{name}</b>
+                              <small>{detail}</small>
+                            </dt>
+                            <dd className="num">{money(price)}</dd>
+                          </div>
+                        )
+                      })}
+                    </dl>
+                  )}
+                  <Link className={`btn ${week.auction ? 'b' : 'f'} mt-5`} href={weekHref}>
+                    {week.auction
+                      ? l('Voir l’enchère', 'See the auction')
+                      : l('Choisir une licence', 'Choose a licence')}
+                  </Link>
+                </div>
+              </div>
             </div>
+          </section>
+        )}
 
-            {/* Step connectors */}
-            <div className="hidden md:flex justify-center mt-8 gap-3">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="w-3 h-3 rounded-full bg-red-500/30 border border-red-500/20" />
-                  {i < 2 && (
-                    <div className="w-16 h-[2px] bg-gradient-to-r from-red-500/20 to-red-500/5" />
+        <section className="sec w">
+          <div className="st">
+            <h3>{l('Achat direct', 'Buy now')}</h3>
+            {directBeats.length > 0 && (
+              <>
+                <p className="dim">
+                  {l(
+                    'Prix fixé par le beatmaker. Pas besoin de compte.',
+                    'Price set by the beatmaker. No account needed.'
+                  )}
+                </p>
+                <Link className="txt r" href="/nouveautes">
+                  {l('Tout le catalogue', 'Full catalogue')}
+                </Link>
+              </>
+            )}
+          </div>
+
+          {directBeats.length > 3 && (
+            <div className="fb">
+              <div className="tabs">
+                {['', ...genres].map((name) => (
+                  <button
+                    type="button"
+                    key={name || 'all'}
+                    className={`tb${name === genre ? ' on' : ''}`}
+                    aria-pressed={name === genre}
+                    onClick={() => setGenre(name)}
+                  >
+                    {name || l('Tous', 'All')}
+                  </button>
+                ))}
+              </div>
+              <div className="sp">
+                {highBpm > lowBpm && (
+                  <label>
+                    <span>{l('Jusqu’à', 'Up to')}</span>
+                    <b className="num">{maxBpm ?? highBpm}</b> BPM
+                    <input
+                      type="range"
+                      min={lowBpm}
+                      max={highBpm}
+                      value={maxBpm ?? highBpm}
+                      aria-label={l('BPM maximum', 'Maximum BPM')}
+                      onChange={(event) => setMaxBpm(Number(event.target.value))}
+                    />
+                  </label>
+                )}
+                <select
+                  className="sel"
+                  value={sort}
+                  aria-label={l('Trier', 'Sort')}
+                  onChange={(event) => setSort(event.target.value)}
+                >
+                  <option value="new">{l('Plus récents', 'Newest')}</option>
+                  <option value="asc">{l('Moins chers', 'Lowest price')}</option>
+                  <option value="desc">{l('Plus chers', 'Highest price')}</option>
+                  <option value="bpm">{l('Par BPM', 'By BPM')}</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {visibleBeats.map((beat) => {
+            const title = cleanBeatTitle(beat.title, beat.producer)
+            const href = `/beat/${beat.id}`
+            return (
+              <div
+                className={`row${playingId === beat.id ? ' pl' : ''}`}
+                key={beat.id}
+                onClick={(event) => {
+                  if (!(event.target as HTMLElement).closest('a, button')) {
+                    play(directTracks, beat.id)
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  className="ix"
+                  onClick={() => play(directTracks, beat.id)}
+                  aria-label={playLabel(beat.id, title)}
+                >
+                  <PlayIcon playing={playingId === beat.id} />
+                </button>
+                <BeatSleeve
+                  id={beat.id}
+                  title={title}
+                  bpm={beat.bpm}
+                  image={beat.coverImage}
+                  sizes="64px"
+                />
+                <div className="t">
+                  <b>
+                    <Link className="tl" href={href}>
+                      {title}
+                    </Link>
+                  </b>
+                  <span>{beat.producer}</span>
+                </div>
+                <span className="g dim">{meta(beat)}</span>
+                <Wave id={beat.id} bars={55} onStart={() => play(directTracks, beat.id)} />
+                <div className="q num">
+                  <small>{l('dès', 'from')}</small> {money(beat.price)}
+                </div>
+                <div className="act">
+                  <Link
+                    className="btn s"
+                    href={href}
+                    aria-label={`${l('Acheter', 'Buy')} ${title}`}
+                  >
+                    {l('Acheter', 'Buy')}
+                    <span className="pz num">&nbsp;{money(beat.price)}</span>
+                  </Link>
+                </div>
+              </div>
+            )
+          })}
+
+          {directBeats.length > 0 && visibleBeats.length === 0 && (
+            <div className="void">
+              {l('Aucun beat ne correspond.', 'No beat matches.')}{' '}
+              <button
+                type="button"
+                className="txt"
+                onClick={() => {
+                  setGenre('')
+                  setMaxBpm(null)
+                }}
+              >
+                {l('Réinitialiser les filtres', 'Reset filters')}
+              </button>
+            </div>
+          )}
+          {homepage && directBeats.length === 0 && (
+            <div className="void">
+              <h4>
+                {l('Les prochains beats arrivent bientôt', 'The next beats are on their way')}
+              </h4>
+              <p>
+                {l(
+                  'L’équipe valide chaque prod avant de la mettre en vente.',
+                  'The team checks every beat before it goes on sale.'
+                )}
+              </p>
+            </div>
+          )}
+          {homepageError && !homepage && (
+            <div className="void">
+              {l('Le catalogue n’a pas pu être chargé.', 'The catalogue could not be loaded.')}{' '}
+              <button type="button" className="txt" onClick={() => void loadHomepage()}>
+                {l('Réessayer', 'Try again')}
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="sec w">
+          <div className="st">
+            <h3>{l('Qui fait les prods', 'Who makes the beats')}</h3>
+            <Link className="txt r" href="/producers">
+              {l('Tous les beatmakers', 'All beatmakers')}
+            </Link>
+          </div>
+          <div className="mk">
+            <div>
+              {makers.map((maker, index) => (
+                <div
+                  key={maker.id}
+                  className={`mr${index === shownMaker ? ' on' : ''}`}
+                  onPointerEnter={() => setShownMaker(index)}
+                  onFocus={() => setShownMaker(index)}
+                >
+                  {makerFace(maker, '56px')}
+                  <Link className="d n" href={`/producer/${maker.id}`}>
+                    {maker.name}
+                  </Link>
+                  {maker.totalBeats > 0 && (
+                    <div className="g">
+                      {maker.totalBeats} {maker.totalBeats > 1 ? 'beats' : 'beat'}
+                    </div>
                   )}
                 </div>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════ WHY 318 LEGAACY ═══════════ */}
-        <section className="px-4 py-24 border-t border-[#1a1a1a] relative overflow-clip">
-          <div className="absolute top-20 left-0 w-[300px] h-[300px] bg-gradient-radial from-red-900/5 via-transparent to-transparent rounded-full blur-3xl pointer-events-none" />
-
-          <div className="reveal max-w-5xl mx-auto relative z-10">
-            <div className="text-center mb-14">
-              <h2 className="text-3xl md:text-4xl font-black text-white mb-3">
-                {t('why318.title')}
-              </h2>
-              <p className="text-gray-500 max-w-lg mx-auto">{t('why318.subtitle')}</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {[
-                {
-                  icon: <BadgeCheck size={22} />,
-                  title: t('why318.verifiedProducers'),
-                  desc: t('why318.verifiedProducersDesc'),
-                  color: 'bg-blue-500/10 text-blue-400',
-                  href: '/producers',
-                },
-                {
-                  icon: <Timer size={22} />,
-                  title: t('why318.antiSnipe'),
-                  desc: t('why318.antiSnipeDesc'),
-                  color: 'bg-orange-500/10 text-orange-400',
-                  href: '/marketplace',
-                },
-                {
-                  icon: <Zap size={22} />,
-                  title: t('why318.realtime'),
-                  desc: t('why318.realtimeDesc'),
-                  color: 'bg-purple-500/10 text-purple-400',
-                  href: '/marketplace',
-                },
-                {
-                  icon: <CircleDollarSign size={22} />,
-                  title: t('why318.securePayment'),
-                  desc: t('why318.securePaymentDesc'),
-                  color: 'bg-green-500/10 text-green-400',
-                  href: '/register',
-                },
-                {
-                  icon: <Smartphone size={22} />,
-                  title: t('why318.mobileApp'),
-                  desc: t('why318.mobileAppDesc'),
-                  color: 'bg-cyan-500/10 text-cyan-400',
-                  href: '/register',
-                },
-                {
-                  icon: <ListMusic size={22} />,
-                  title: t('why318.playlists'),
-                  desc: t('why318.playlistsDesc'),
-                  color: 'bg-pink-500/10 text-pink-400',
-                  href: '/playlists',
-                },
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  onClick={() => router.push(item.href)}
-                  className="flex gap-4 bg-[#111] rounded-2xl border border-[#222] p-5 hover:border-red-500/20 transition-all hover:-translate-y-0.5 duration-300 group cursor-pointer"
-                >
-                  <div
-                    className={`w-11 h-11 rounded-xl ${item.color} flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}
-                  >
-                    {item.icon}
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-base font-extrabold text-white mb-1 group-hover:text-red-400 transition-colors">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm text-gray-500 leading-relaxed">{item.desc}</p>
-                  </div>
-                  <ChevronRight
-                    size={16}
-                    className="text-gray-700 group-hover:text-red-500 transition-colors shrink-0 self-center"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════ CTA FINAL ═══════════ */}
-        <section className="px-4 py-24 border-t border-[#1a1a1a] relative overflow-clip">
-          <div className="absolute inset-0 bg-gradient-to-t from-red-900/8 via-transparent to-transparent pointer-events-none" />
-          <FloatingParticles />
-
-          <div className="reveal max-w-3xl mx-auto text-center relative z-10">
-            <div className="inline-flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-full px-4 py-1.5 text-xs font-bold text-red-400 mb-6">
-              <Flame size={12} /> {t('ctaFinal.badge')}
-            </div>
-            <h2 className="text-3xl md:text-5xl font-black text-white mb-5">
-              {t('ctaFinal.title')}
-            </h2>
-            <p className="text-gray-400 mb-10 text-lg max-w-xl mx-auto">{t('ctaFinal.subtitle')}</p>
-            <div className="flex gap-4 flex-wrap justify-center">
-              <Link
-                href="/register"
-                className="group relative px-8 py-4 rounded-2xl font-extrabold text-white text-lg transition-all hover:scale-105 overflow-hidden"
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-red-700 rounded-2xl" />
-                <div className="absolute inset-0 bg-gradient-to-r from-red-500 to-red-600 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                <span className="relative z-10">{t('ctaFinal.cta')}</span>
-              </Link>
-              <Link
-                href="/marketplace"
-                className="px-8 py-4 rounded-2xl font-extrabold text-white text-lg border-2 border-[#2a2a2a] hover:border-red-500/40 transition-all backdrop-blur-sm"
-              >
-                {t('ctaFinal.ctaSecondary')}
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════ FOOTER ═══════════ */}
-        <footer className="border-t border-[#1a1a1a] px-4 py-14">
-          <div className="max-w-5xl mx-auto">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8 mb-10">
-              <div className="flex items-center gap-2.5">
-                <Image
-                  src="/logo-318-marketplace.png"
-                  alt="318 LEGAACY Marketplace"
-                  width={72}
-                  height={72}
-                  className="rounded-lg"
-                  style={{
-                    maskImage: 'radial-gradient(circle, white 40%, transparent 75%)',
-                    WebkitMaskImage: 'radial-gradient(circle, white 40%, transparent 75%)',
-                  }}
-                />
-                <div>
-                  <span className="font-extrabold text-base text-white">318 LEGAACY</span>
-                  <span className="block text-[9px] text-red-500 -mt-0.5 tracking-[3px] font-semibold">
-                    MARKETPLACE
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex gap-8 text-sm">
-                <div className="space-y-2.5">
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-                    {t('footer.platform')}
-                  </h4>
-                  <Link
-                    href="/marketplace"
-                    className="block text-gray-400 hover:text-white transition-colors"
-                  >
-                    {t('footer.marketplace')}
-                  </Link>
-                  <Link
-                    href="/producers"
-                    className="block text-gray-400 hover:text-white transition-colors"
-                  >
-                    {t('footer.producers')}
-                  </Link>
-                  <Link
-                    href="/playlists"
-                    className="block text-gray-400 hover:text-white transition-colors"
-                  >
-                    {t('footer.playlists')}
-                  </Link>
-                </div>
-                <div className="space-y-2.5">
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-                    {t('footer.account')}
-                  </h4>
-                  <Link
-                    href="/register"
-                    className="block text-gray-400 hover:text-white transition-colors"
-                  >
-                    {t('footer.register')}
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="block text-gray-400 hover:text-white transition-colors"
-                  >
-                    {t('footer.login')}
-                  </Link>
-                  <Link
-                    href="/profile/edit"
-                    className="block text-gray-400 hover:text-white transition-colors"
-                  >
-                    {t('footer.profile')}
-                  </Link>
-                </div>
-                <div className="space-y-2.5">
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-                    {t('footer.help')}
-                  </h4>
-                  <Link
-                    href="/faq"
-                    className="block text-gray-400 hover:text-white transition-colors"
-                  >
-                    {t('footer.howItWorks')}
-                  </Link>
-                  <Link
-                    href="/stats"
-                    className="block text-gray-400 hover:text-white transition-colors"
-                  >
-                    {t('footer.statistics')}
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-6 border-t border-[#1a1a1a]">
-              <div className="flex flex-wrap items-center justify-center gap-4 mb-4 text-xs">
-                <Link
-                  href="/mentions-legales"
-                  className="text-gray-500 hover:text-gray-300 transition-colors"
-                >
-                  {t('footer.legalNotice')}
-                </Link>
-                <span className="text-gray-700">|</span>
-                <Link href="/cgv" className="text-gray-500 hover:text-gray-300 transition-colors">
-                  {t('footer.terms')}
-                </Link>
-                <span className="text-gray-700">|</span>
-                <Link
-                  href="/confidentialite"
-                  className="text-gray-500 hover:text-gray-300 transition-colors"
-                >
-                  {t('footer.privacy')}
-                </Link>
-              </div>
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <p className="text-xs text-gray-600">{t('footer.copyright')}</p>
-                <p className="text-xs text-gray-600 flex items-center gap-1">
-                  <Globe size={10} /> {t('footer.tagline')}
+              <div className="jn">
+                <p>
+                  {l(
+                    'Tu fais des prods ? Mets-les aux enchères ici et garde 85 % de chaque vente.',
+                    'You make beats? Auction them here and keep 85% of every sale.'
+                  )}
                 </p>
+                <Link className="btn f" href={sellHref}>
+                  {l('Vendre mes beats', 'Sell my beats')}
+                </Link>
               </div>
             </div>
+            {shown && <div className="ph">{makerFace(shown, '38vw')}</div>}
           </div>
-        </footer>
+        </section>
       </main>
 
-      {/* ═══════════ CSS ANIMATIONS ═══════════ */}
-      <style jsx global>{`
-        @keyframes float-particle {
-          0%,
-          100% {
-            transform: translateY(0) translateX(0);
-            opacity: 0.2;
-          }
-          25% {
-            transform: translateY(-30px) translateX(10px);
-            opacity: 0.5;
-          }
-          50% {
-            transform: translateY(-60px) translateX(-10px);
-            opacity: 0.3;
-          }
-          75% {
-            transform: translateY(-30px) translateX(15px);
-            opacity: 0.4;
-          }
-        }
-        @keyframes waveform {
-          0%,
-          100% {
-            height: 4px;
-          }
-          50% {
-            height: 14px;
-          }
-        }
-        @keyframes gradient-x {
-          0% {
-            background-position: 0% 50%;
-          }
-          50% {
-            background-position: 100% 50%;
-          }
-          100% {
-            background-position: 0% 50%;
-          }
-        }
-        .animate-gradient-x {
-          animation: gradient-x 3s ease infinite;
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        .home-render-optimized > section:not(:first-child),
-        .home-render-optimized > footer {
-          content-visibility: auto;
-          contain-intrinsic-size: auto 720px;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .home-render-optimized *,
-          .home-render-optimized *::before,
-          .home-render-optimized *::after {
-            scroll-behavior: auto !important;
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-          }
-        }
-      `}</style>
+      <footer className="w">
+        <div>
+          <Image
+            className="md"
+            src="/logo-318-marketplace.png"
+            alt="318 LEGAACY"
+            width={180}
+            height={180}
+          />
+        </div>
+        <div>
+          <h6>{l('Plateforme', 'Platform')}</h6>
+          <Link href="/marketplace">{l('Enchères', 'Auctions')}</Link>
+          <Link href="/producers">Beatmakers</Link>
+          <Link href="/playlists">Playlists</Link>
+          <Link href="/stats">{l('Statistiques', 'Statistics')}</Link>
+        </div>
+        <div>
+          <h6>{l('Aide', 'Help')}</h6>
+          <Link href="/faq">{l('Comment ça marche', 'How it works')}</Link>
+          <button
+            type="button"
+            style={{ padding: '4px 0' }}
+            onClick={() => window.dispatchEvent(new Event('open-bpm'))}
+          >
+            {l('Poser une question', 'Ask a question')}
+          </button>
+        </div>
+        <div>
+          <h6>{l('Compte', 'Account')}</h6>
+          {session ? (
+            <>
+              <Link href="/dashboard">{l('Tableau de bord', 'Dashboard')}</Link>
+              <Link href="/profile/edit">{l('Mon profil', 'My profile')}</Link>
+            </>
+          ) : (
+            <>
+              <Link href="/login">{l('Connexion', 'Log in')}</Link>
+              <Link href="/register">{l('Inscription', 'Sign up')}</Link>
+            </>
+          )}
+        </div>
+        <div>
+          <h6>{l('Légal', 'Legal')}</h6>
+          <Link href="/cgv">{l('CGV', 'Terms')}</Link>
+          <Link href="/mentions-legales">{l('Mentions légales', 'Legal notice')}</Link>
+          <Link href="/confidentialite">{l('Confidentialité', 'Privacy')}</Link>
+        </div>
+        <p className="fine">
+          {l(
+            '© 2026 318 LEGAACY Studio. Tous droits réservés.',
+            '© 2026 318 LEGAACY Studio. All rights reserved.'
+          )}
+        </p>
+      </footer>
     </div>
   )
 }

@@ -155,7 +155,7 @@ export default function FAQPage() {
                 <StepCard
                   step={3}
                   title="Enchéris sur tes favoris"
-                  description="Place ta mise de base sur le lot. La licence du lot est la même pour tous les enchérisseurs."
+                  description="Place ta mise sur le lot. La licence du lot est la même pour tous les enchérisseurs."
                   icon={Gavel}
                 />
                 <StepCard
@@ -224,19 +224,19 @@ export default function FAQPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <LicenseCard
                 name="Basique"
-                price="Enchère : mise de base × 1"
+                price="Enchère : tu paies ta mise"
                 color="#3b82f6"
                 features={['MP3', PUBLIC_LICENSE_RIGHTS.BASIC]}
               />
               <LicenseCard
                 name="Premium"
-                price="Enchère : mise de base × 2,5"
+                price="Enchère : tu paies ta mise"
                 color="#f59e0b"
                 features={['MP3 et WAV selon les fichiers disponibles', PUBLIC_LICENSE_RIGHTS.PREMIUM]}
               />
               <LicenseCard
                 name="Exclusive"
-                price="Enchère : mise de base × 10"
+                price="Enchère : tu paies ta mise"
                 color="#a855f7"
                 features={[
                   'MP3, WAV et stems selon les fichiers disponibles',
@@ -249,9 +249,8 @@ export default function FAQPage() {
             <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
               <h3 className="text-sm font-bold text-white mb-2">Quel montant vais-je payer ?</h3>
               <p className="text-xs text-gray-400 leading-relaxed">
-                Pour une mise de base de 50 €, le montant à payer si tu gagnes est de 50 € en
-                Basique, 125 € en Premium ou 500 € en Exclusive, selon la licence fixée sur le lot.
-                La fiche d&apos;enchère affiche le montant à payer avant que tu confirmes ta mise.
+                Aux enchères, tu paies exactement ta mise. Si tu mises 50 € et que tu gagnes, tu
+                paies 50 €, quelle que soit la licence du lot.
                 En achat direct, le prix final de chaque licence disponible est indiqué sur la fiche.
               </p>
             </div>
