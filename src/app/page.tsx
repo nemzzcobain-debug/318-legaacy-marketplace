@@ -8,10 +8,12 @@ import { useSession } from 'next-auth/react'
 import Header from '@/components/layout/Header'
 import HomeBidForm, { type BidUpdate } from '@/components/auction/HomeBidForm'
 import BeatSleeve, { seedOf } from '@/components/ui/BeatSleeve'
+import PlayIcon from '@/components/ui/PlayIcon'
 import WatchlistButton from '@/components/ui/WatchlistButton'
 import { usePreviewProgress, usePublicPreview } from '@/contexts/PublicPreviewContext'
 import { useTranslation } from '@/i18n/LanguageContext'
 import { cleanBeatTitle } from '@/lib/beat-title'
+import { formatTimeLeft } from '@/lib/time-left'
 import type { PublicLicenseType } from '@/lib/licenses'
 
 interface LiveAuction {
@@ -99,28 +101,8 @@ const LICENSES: { type: PublicLicenseType; fr: [string, string]; en: [string, st
   },
 ]
 
-const pad = (value: number) => String(value).padStart(2, '0')
-
-function formatLeft(milliseconds: number, fr: boolean): string {
-  const total = Math.max(0, Math.floor(milliseconds / 1000))
-  const days = Math.floor(total / 86400)
-  const hours = Math.floor((total % 86400) / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const clock = `${pad(minutes)}:${pad(total % 60)}`
-  if (days) return `${days}${fr ? ' j' : ' d'} ${hours}:${clock}`
-  return hours ? `${hours}:${clock}` : clock
-}
-
 /** « Sylvain » devient « Sy*** » : on ne montre jamais le nom d'un enchérisseur. */
 const maskName = (name?: string | null) => (name?.trim() ? `${name.trim().slice(0, 2)}***` : null)
-
-function PlayIcon({ playing }: { playing: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={playing ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'} />
-    </svg>
-  )
-}
 
 /** Repère de lecture : un clic déplace la lecture. Le clavier passe par le lecteur du bas. */
 function Wave({ id, bars, onStart }: { id: string; bars: number; onStart: () => void }) {
@@ -315,7 +297,7 @@ export default function Home() {
       producer,
       title: cleanBeatTitle(auction.beat.title, producer),
       ended: left <= 0,
-      time: left > 0 ? formatLeft(left, fr) : l('Terminée', 'Ended'),
+      time: left > 0 ? formatTimeLeft(left, fr) : l('Terminée', 'Ended'),
       activity,
     }
   }

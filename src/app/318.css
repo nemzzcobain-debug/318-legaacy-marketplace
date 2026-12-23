@@ -1201,3 +1201,133 @@
 .s3 .act .btn {
   text-decoration: none;
 }
+/* page des enchères */
+.s3 .ttl {
+  font-size: clamp(56px, 7.5vw, 130px);
+  display: block;
+  white-space: normal;
+  padding: 30px 0 14px;
+}
+.s3 .lead {
+  max-width: 620px;
+  font-size: 17px;
+  color: var(--t2);
+}
+.s3 .lks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-top: 14px;
+}
+.s3 .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 26px;
+  margin-top: clamp(28px, 4vw, 56px);
+  padding-bottom: 14px;
+}
+.s3 .qf {
+  display: flex;
+  gap: 10px;
+  flex: 1 1 340px;
+  max-width: 560px;
+}
+.s3 .qf input,
+.s3 .fl input {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--ln2);
+  border-radius: 0;
+  height: 48px;
+  width: 100%;
+  min-width: 0;
+  font-size: 17px;
+  outline: 0;
+}
+.s3 .qf input:focus,
+.s3 .fl input:focus {
+  border-color: var(--t1);
+  box-shadow: 0 1px 0 var(--t1);
+}
+.s3 .qf input::placeholder,
+.s3 .fl input::placeholder {
+  color: var(--t2);
+}
+.s3 .bar .r {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  flex-wrap: wrap;
+}
+.s3 .fl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 18px 28px;
+  border-top: 1px solid var(--ln);
+  padding: 20px 0 24px;
+}
+.s3 .fl label,
+.s3 .fl fieldset {
+  display: block;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: var(--t2);
+  font-size: 14px;
+}
+.s3 .fl legend {
+  padding: 0;
+}
+.s3 .fl fieldset > div {
+  display: flex;
+  gap: 12px;
+}
+.s3 .fl .sel {
+  display: block;
+  width: 100%;
+  color: var(--t1);
+  font-size: 16px;
+}
+.s3 .fl input {
+  height: 36px;
+  font-size: 16px;
+  color: var(--t1);
+}
+.s3 .cnt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 6px 0 14px;
+  color: var(--t2);
+}
+.s3 .off {
+  opacity: 0.45;
+}
+.s3 .pgn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-top: 30px;
+}
+.s3 .pgn .btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.s3 .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.s3 .page-end {
+  padding-bottom: clamp(80px, 10vw, 140px);
+}
+/* petit écran : la flèche retour prend la place du sous-titre du logo */
+@media (max-width: 480px) {
+  .s3 .hd.inner .logo span {
+    display: none;
+  }
+}
