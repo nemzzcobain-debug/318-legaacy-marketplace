@@ -8,7 +8,19 @@ import {
   createAuctionPaymentIntent,
   createHeldPaymentIntent,
   isConnectAccountReady,
+  stripe,
 } from '@/lib/stripe'
+import { canReusePayment, toPaymentState } from '@/lib/payment-state'
+
+async function retrievePayment(id: string) {
+  try {
+    return await stripe.paymentIntents.retrieve(id)
+  } catch (error: any) {
+    // Identifiant inconnu de Stripe (ancien test, autre mode) : rien à reprendre.
+    if (error?.code === 'resource_missing') return null
+    throw error
+  }
+}
 
 // POST — Creer un PaymentIntent pour payer une enchère gagnée
 export async function POST(req: NextRequest) {
@@ -52,7 +64,10 @@ export async function POST(req: NextRequest) {
     // Vérifier que l'utilisateur est le gagnant
     if (auction.winnerId !== session.user.id) {
       return NextResponse.json(
-        { error: "Vous n'etes pas le gagnant de cette enchère" },
+        {
+          error:
+            "Tu n'es pas le gagnant de cette enchère. Vérifie que tu es connecté avec le bon compte.",
+        },
         { status: 403 }
       )
     }
@@ -64,6 +79,29 @@ export async function POST(req: NextRequest) {
 
     const producer = auction.beat.producer
     const amount = auction.finalPrice || auction.currentBid
+
+    // Un paiement a déjà été ouvert pour cette enchère : on le reprend, ou on
+    // s'arrête s'il est passé. En cas de panne Stripe, mieux vaut une erreur
+    // qu'un second paiement.
+    if (auction.stripePaymentId) {
+      const existing = await retrievePayment(auction.stripePaymentId)
+      const state = existing && toPaymentState(existing.status)
+      if (state === 'paid' || state === 'processing') {
+        return NextResponse.json(
+          { error: 'Ton paiement est déjà en cours de validation.', code: 'PAYMENT_IN_PROGRESS' },
+          { status: 409 }
+        )
+      }
+      const isBuyNow = existing?.metadata?.buyNow === 'true'
+      if (existing && !isBuyNow && canReusePayment(existing, Math.round(amount * 100))) {
+        return NextResponse.json({
+          clientSecret: existing.client_secret,
+          paymentIntentId: existing.id,
+          amount,
+        })
+      }
+    }
+
     let result
 
     // Si le producteur a un compte Stripe Connect actif → split direct
