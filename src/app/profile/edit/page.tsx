@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useSession, signOut } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import Link from 'next/link'
 import {
   User,
@@ -130,7 +131,7 @@ export default function ProfileEditPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      router.push(loginPath())
     }
   }, [status, router])
 

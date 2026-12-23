@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import Header from '@/components/layout/Header'
 import Breadcrumbs from '@/components/ui/Breadcrumbs'
 import AudioPlayer from '@/components/audio/AudioPlayer'
@@ -144,7 +145,7 @@ export default function UploadBeatPage() {
   }, [editBeatId, status])
 
   if (status === 'unauthenticated') {
-    router.push('/login')
+    router.push(loginPath())
     return null
   }
 

@@ -3,7 +3,7 @@ import { z } from 'zod'
 // ─── Auth ───
 export const registerSchema = z.object({
   name: z.string().min(2, 'Nom trop court').max(50, 'Nom trop long'),
-  email: z.string().email('Email invalide'),
+  email: z.string().trim().toLowerCase().email('Email invalide'),
   password: z
     .string()
     .min(8, 'Minimum 8 caractères')

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import Link from 'next/link'
 import Header from '@/components/layout/Header'
 import CreateAuctionForm from '@/components/dashboard/CreateAuctionForm'
@@ -112,7 +113,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      router.push(loginPath())
     }
   }, [status, router])
 

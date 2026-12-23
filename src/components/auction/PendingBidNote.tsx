@@ -4,18 +4,20 @@ import { useEffect, useState } from 'react'
 import { readPendingBid, type PendingBid } from '@/lib/pending-bid'
 
 /** Rappel affiché pendant l'inscription ou la connexion d'un visiteur qui vient de miser. */
-export default function PendingBidNote() {
+export default function PendingBidNote({ fr }: { fr: boolean }) {
   const [bid, setBid] = useState<PendingBid | null>(null)
   useEffect(() => setBid(readPendingBid()), [])
   if (!bid) return null
 
+  const amount = `${bid.amount.toLocaleString(fr ? 'fr-FR' : 'en-IE')} €`
   return (
-    <div className="mb-6 rounded-[3px] border border-white/30 p-4 text-sm leading-relaxed text-white">
-      <strong className="block text-base">
-        Ta mise de {bid.amount.toLocaleString('fr-FR')} € sur « {bid.title} » est prête.
-      </strong>
-      Elle sera prise en compte une fois ton compte créé. On te ramène ensuite à l’enchère pour la
-      valider.
+    <div className="pend">
+      <b className="d num">{amount}</b>
+      <p>
+        {fr
+          ? `Ta mise sur « ${bid.title} » est prête. Connecte-toi ou crée ton compte, on te ramène à l’enchère pour la valider.`
+          : `Your bid on “${bid.title}” is ready. Log in or create your account and we take you back to place it.`}
+      </p>
     </div>
   )
 }

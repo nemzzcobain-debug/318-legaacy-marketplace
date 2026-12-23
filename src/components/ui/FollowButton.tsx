@@ -6,6 +6,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import { useTranslation } from '@/i18n/LanguageContext'
 
 interface FollowButtonProps {
@@ -43,7 +44,7 @@ export default function FollowButton({ producerId, onCount }: FollowButtonProps)
       e.stopPropagation()
 
       if (!session?.user) {
-        router.push('/login')
+        router.push(loginPath())
         return
       }
 

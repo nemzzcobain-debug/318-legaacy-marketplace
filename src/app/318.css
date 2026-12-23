@@ -1590,3 +1590,116 @@
     display: none;
   }
 }
+/* compte : connexion, inscription, mot de passe */
+.s3.auth {
+  display: flex;
+  flex-direction: column;
+}
+.s3.auth > header {
+  height: 72px;
+  display: flex;
+  align-items: center;
+}
+.s3.auth > main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+  gap: clamp(32px, 7vw, 120px);
+  align-items: start;
+  padding-bottom: 64px;
+}
+.s3.auth .ttl {
+  font-size: clamp(52px, 5.4vw, 84px);
+  padding-top: 18px;
+}
+.s3.auth .side {
+  position: sticky;
+  top: 24px;
+  justify-self: end;
+  align-self: end;
+  font-size: min(9.6vw, 180px);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--s2);
+}
+.s3.auth .side span {
+  display: block;
+}
+.s3 .btn.big,
+.s3 .btn.goo {
+  width: 100%;
+  height: 52px;
+  margin-top: 22px;
+  font-size: 16px;
+}
+.s3 .btn.goo svg {
+  width: 20px;
+  height: 20px;
+  margin-right: 12px;
+}
+.s3 .or {
+  color: var(--t2);
+  font-size: 14px;
+  margin-top: 22px;
+}
+.s3 .or + form > .em:first-child {
+  margin-top: 8px;
+}
+.s3 .or + form > [role='group'] {
+  margin-top: 8px !important;
+}
+.s3.auth .em input {
+  max-width: none;
+}
+.s3 .em small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.s3 .pw {
+  position: relative;
+  display: block;
+}
+.s3 .pw input {
+  padding-right: 84px;
+}
+.s3 .pw button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 48px;
+  padding: 0 14px;
+  color: var(--t1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.s3 .ok {
+  border-left: 3px solid var(--t1);
+  padding: 4px 0 4px 14px;
+  margin-top: 18px;
+}
+.s3 .pend {
+  border-top: 1px solid var(--ln);
+  border-bottom: 1px solid var(--ln);
+  padding: 16px 0;
+  margin-top: 14px;
+}
+.s3 .pend b {
+  display: block;
+  font-size: 60px;
+  line-height: 0.8;
+  color: var(--redt);
+  margin-bottom: 10px;
+}
+.s3.auth .lks {
+  margin-top: 26px;
+}
+@media (max-width: 1020px) {
+  .s3.auth > main {
+    grid-template-columns: minmax(0, 460px);
+    justify-content: center;
+  }
+  .s3.auth .side {
+    display: none;
+  }
+}

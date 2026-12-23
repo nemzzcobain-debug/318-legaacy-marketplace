@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import Header from '@/components/layout/Header'
 import CountdownTimer from '@/components/ui/CountdownTimer'
 import Link from 'next/link'
@@ -69,7 +70,7 @@ export default function WatchlistPage() {
   const { playingId, togglePlay } = useExclusiveAudioPlayer()
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') router.push(loginPath())
     if (status === 'authenticated') fetchWatchlist()
   }, [status, router])
 

@@ -35,6 +35,15 @@ export async function POST(req: Request) {
       })
     }
 
+    // Un beatmaker déjà inscrit garde son statut (validé, suspendu…).
+    if (currentUser.role === 'PRODUCER') {
+      return NextResponse.json({
+        success: true,
+        redirectTo: '/dashboard',
+        user: { id: session.user.id, name: session.user.name, role: 'PRODUCER' },
+      })
+    }
+
     const { role, name } = await req.json()
 
     if (!role || !['ARTIST', 'PRODUCER'].includes(role)) {
