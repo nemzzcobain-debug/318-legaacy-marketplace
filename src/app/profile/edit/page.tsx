@@ -288,7 +288,7 @@ export default function ProfileEditPage() {
   if (status === 'loading' || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-red-500" size={40} />
+        <Loader2 className="animate-spin text-gray-400" size={40} />
       </div>
     )
   }
@@ -319,22 +319,22 @@ export default function ProfileEditPage() {
             className="relative group/back p-2 hover:bg-white/5 rounded-lg transition-colors"
           >
             <ArrowLeft size={20} className="text-gray-400" />
-            <span className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 z-50 whitespace-nowrap rounded-lg bg-[#1a1a2e] px-3 py-1.5 text-xs font-medium text-white opacity-0 scale-95 transition-all duration-200 group-hover/back:opacity-100 group-hover/back:scale-100 border border-white/10 shadow-xl">
+            <span className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 z-50 whitespace-nowrap rounded-lg bg-panel2 px-3 py-1.5 text-xs font-medium text-white opacity-0 scale-95 transition-all duration-200 group-hover/back:opacity-100 group-hover/back:scale-100 border border-white/10">
               Retour
-              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-[#1a1a2e] border-t border-l border-white/10 rotate-45" />
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-panel2 border-t border-l border-white/10 rotate-45" />
             </span>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold">Mon Profil</h1>
-            <p className="text-sm text-gray-500">Gérez vos informations personnelles</p>
+            <h1 className="h1">Mon profil</h1>
+            <p className="text-sm text-gray-500">Ce que les autres voient de toi</p>
           </div>
         </div>
 
         {/* Avatar Section */}
         <div className="glass rounded-2xl p-6 mb-6">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-6">
             <div className="relative group">
-              <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center">
+              <div className="w-24 h-24 rounded-full overflow-hidden flex items-center justify-center bg-panel2 text-ink">
                 {profile.avatar ? (
                   <Image
                     src={profile.avatar}
@@ -369,9 +369,9 @@ export default function ProfileEditPage() {
               />
             </div>
             <div>
-              <h2 className="text-xl font-bold">{profile.displayName || profile.name}</h2>
+              <h2 className="h2">{profile.displayName || profile.name}</h2>
               <p className="text-sm text-gray-400">{profile.email}</p>
-              <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
                 <span>{profile._count.followers} abonnés</span>
                 <span>{profile._count.following} abonnements</span>
                 {isProducer && <span>{profile._count.beats} beats</span>}
@@ -400,23 +400,19 @@ export default function ProfileEditPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-6 p-1 glass rounded-xl overflow-visible">
+        <div className="mb-6 flex gap-1 overflow-x-auto border-b border-line pb-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`relative group/tab flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-red-500/20 text-red-400'
+                  ? 'bg-ink text-paper'
                   : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}
             >
               <tab.icon size={16} />
               {tab.label}
-              <span className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 z-50 whitespace-nowrap rounded-lg bg-[#1a1a2e] px-3 py-1.5 text-xs font-medium text-white opacity-0 scale-95 transition-all duration-200 group-hover/tab:opacity-100 group-hover/tab:scale-100 border border-white/10 shadow-xl">
-                {tab.label}
-                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-[#1a1a2e] border-b border-r border-white/10 rotate-45" />
-              </span>
             </button>
           ))}
         </div>
@@ -434,7 +430,7 @@ export default function ProfileEditPage() {
                     type="text"
                     value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                    className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors"
+                    className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors"
                     placeholder="Votre nom"
                   />
                 </div>
@@ -446,7 +442,7 @@ export default function ProfileEditPage() {
                     type="text"
                     value={form.displayName}
                     onChange={(e) => setForm((f) => ({ ...f, displayName: e.target.value }))}
-                    className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors"
+                    className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors"
                     placeholder="Nom affiché publiquement"
                   />
                 </div>
@@ -460,7 +456,7 @@ export default function ProfileEditPage() {
                   value={form.bio}
                   onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value.slice(0, 500) }))}
                   rows={4}
-                  className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors resize-none"
+                  className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors resize-none"
                   placeholder="Parlez de vous en quelques mots..."
                 />
               </div>
@@ -471,25 +467,25 @@ export default function ProfileEditPage() {
                   type="email"
                   value={profile.email}
                   disabled
-                  className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f]/50 border border-[#1e1e2e] text-gray-500 cursor-not-allowed"
+                  className="w-full px-4 py-3 rounded-xl bg-paper/50 border border-line text-gray-500 cursor-not-allowed"
                 />
                 <p className="text-xs text-gray-600 mt-1">L&apos;email ne peut pas être modifié</p>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-[#1e1e2e]">
-                <div className="text-center p-3 rounded-xl bg-[#0a0a0f]">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-line">
+                <div className="text-center p-3 rounded-xl bg-paper">
                   <p className="text-2xl font-bold text-red-400">{profile.totalSales}</p>
                   <p className="text-xs text-gray-500">Ventes</p>
                 </div>
-                <div className="text-center p-3 rounded-xl bg-[#0a0a0f]">
+                <div className="text-center p-3 rounded-xl bg-paper">
                   <p className="text-2xl font-bold text-blue-400">{profile.totalPurchases}</p>
                   <p className="text-xs text-gray-500">Achats</p>
                 </div>
-                <div className="text-center p-3 rounded-xl bg-[#0a0a0f]">
+                <div className="text-center p-3 rounded-xl bg-paper">
                   <p className="text-2xl font-bold text-yellow-400">{profile._count.bids}</p>
                   <p className="text-xs text-gray-500">Enchères</p>
                 </div>
-                <div className="text-center p-3 rounded-xl bg-[#0a0a0f]">
+                <div className="text-center p-3 rounded-xl bg-paper">
                   <p className="text-2xl font-bold text-green-400">
                     {profile.rating > 0 ? profile.rating.toFixed(1) : '-'}
                   </p>
@@ -549,7 +545,7 @@ export default function ProfileEditPage() {
                     type="url"
                     value={(form[key as keyof ProfileFormData] as string) || ''}
                     onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                    className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors"
+                    className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors"
                     placeholder={placeholder}
                   />
                 </div>
@@ -580,7 +576,7 @@ export default function ProfileEditPage() {
                     setForm((f) => ({ ...f, producerBio: e.target.value.slice(0, 1000) }))
                   }
                   rows={6}
-                  className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors resize-none"
+                  className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors resize-none"
                   placeholder="Décrivez votre style, votre expérience, vos influences..."
                 />
               </div>
@@ -593,21 +589,21 @@ export default function ProfileEditPage() {
                   type="url"
                   value={form.portfolio}
                   onChange={(e) => setForm((f) => ({ ...f, portfolio: e.target.value }))}
-                  className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors"
+                  className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors"
                   placeholder="https://votre-portfolio.com"
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#1e1e2e]">
-                <div className="text-center p-3 rounded-xl bg-[#0a0a0f]">
+              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-line">
+                <div className="text-center p-3 rounded-xl bg-paper">
                   <p className="text-2xl font-bold text-red-400">{profile._count.beats}</p>
                   <p className="text-xs text-gray-500">Beats uploadés</p>
                 </div>
-                <div className="text-center p-3 rounded-xl bg-[#0a0a0f]">
+                <div className="text-center p-3 rounded-xl bg-paper">
                   <p className="text-2xl font-bold text-green-400">{profile.totalSales}</p>
                   <p className="text-xs text-gray-500">Ventes</p>
                 </div>
-                <div className="text-center p-3 rounded-xl bg-[#0a0a0f]">
+                <div className="text-center p-3 rounded-xl bg-paper">
                   <p className="text-2xl font-bold text-yellow-400">
                     {profile.rating > 0 ? profile.rating.toFixed(1) : '-'}
                   </p>
@@ -643,11 +639,11 @@ export default function ProfileEditPage() {
               ].map(({ key, label, desc, icon: Icon }) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between p-4 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e]"
+                  className="flex items-center justify-between p-4 rounded-xl bg-paper border border-line"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
-                      <Icon size={20} className="text-red-400" />
+                      <Icon size={20} className="text-gray-400" />
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-white">{label}</p>
@@ -662,7 +658,7 @@ export default function ProfileEditPage() {
                       }))
                     }
                     className={`w-12 h-6 rounded-full transition-colors relative ${
-                      form[key as keyof ProfileFormData] ? 'bg-red-500' : 'bg-gray-700'
+                      form[key as keyof ProfileFormData] ? 'bg-ink' : 'bg-gray-700'
                     }`}
                   >
                     <div
@@ -681,7 +677,7 @@ export default function ProfileEditPage() {
               <h3 className="text-lg font-bold mb-4">Sécurité du compte</h3>
 
               {/* Account info */}
-              <div className="flex items-center gap-3 p-4 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e]">
+              <div className="flex items-center gap-3 p-4 rounded-xl bg-paper border border-line">
                 <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
                   <KeyRound size={20} className="text-blue-400" />
                 </div>
@@ -725,7 +721,7 @@ export default function ProfileEditPage() {
                         type={showCurrentPw ? 'text' : 'password'}
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors pr-12"
+                        className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors pr-12"
                         placeholder="â¢â¢â¢â¢â¢â¢â¢â¢"
                       />
                       <button
@@ -749,7 +745,7 @@ export default function ProfileEditPage() {
                       type={showNewPw ? 'text' : 'password'}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors pr-12"
+                      className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors pr-12"
                       placeholder="â¢â¢â¢â¢â¢â¢â¢â¢"
                     />
                     <button
@@ -795,7 +791,7 @@ export default function ProfileEditPage() {
                       type={showConfirmPw ? 'text' : 'password'}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 transition-colors pr-12"
+                      className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink transition-colors pr-12"
                       placeholder="â¢â¢â¢â¢â¢â¢â¢â¢"
                     />
                     <button
@@ -819,8 +815,7 @@ export default function ProfileEditPage() {
                   disabled={
                     pwLoading || !newPassword || !confirmPassword || newPassword !== confirmPassword
                   }
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
-                  style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all disabled:opacity-50 bg-ink text-paper hover:opacity-85"
                 >
                   {pwLoading ? (
                     <Loader2 className="animate-spin" size={18} />
@@ -836,17 +831,17 @@ export default function ProfileEditPage() {
               </div>
 
               {/* Account info section */}
-              <div className="pt-5 border-t border-[#1e1e2e]">
+              <div className="pt-5 border-t border-line">
                 <h4 className="text-sm font-semibold text-gray-300 mb-3">Informations du compte</h4>
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-paper border border-line">
                     <span className="text-sm text-gray-400">Email</span>
                     <span className="text-sm text-white font-medium">{profile.email}</span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-paper border border-line">
                     <span className="text-sm text-gray-400">Rôle</span>
                     <span
-                      className={`text-sm font-medium px-2 py-0.5 rounded-full ${
+                      className={`text-sm font-medium px-2 py-0.5 rounded ${
                         profile.role === 'ADMIN'
                           ? 'bg-orange-500/20 text-orange-400'
                           : profile.role === 'PRODUCER'
@@ -861,7 +856,7 @@ export default function ProfileEditPage() {
                           : 'Artiste'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e]">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-paper border border-line">
                     <span className="text-sm text-gray-400">Membre depuis</span>
                     <span className="text-sm text-white font-medium">
                       {new Date(profile.createdAt).toLocaleDateString('fr-FR', {
@@ -885,8 +880,7 @@ export default function ProfileEditPage() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-8 py-3 rounded-xl font-bold text-white transition-all hover:scale-105 disabled:opacity-50"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+            className="flex items-center gap-2 px-8 py-3 rounded-xl font-bold transition-all disabled:opacity-50 bg-ink text-paper hover:opacity-85"
           >
             {saving ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
             {saving ? 'Sauvegarde...' : 'Sauvegarder'}
@@ -936,11 +930,12 @@ function DeleteAccountSection() {
           </div>
           <div>
             <h4 className="text-sm font-semibold text-white">Supprimer mon compte</h4>
-            <p className="text-[11px] text-gray-500">Action irréversible</p>
+            <p className="text-xs text-gray-500">Action irréversible</p>
           </div>
         </div>
         <p className="text-xs text-gray-400 mb-3">
-          Votre compte sera désactivé et vos données personnelles anonymisées. Vos enchères et transactions restent pour l&apos;historique.
+          Votre compte sera désactivé et vos données personnelles anonymisées. Vos enchères et
+          transactions restent pour l&apos;historique.
         </p>
         <button
           onClick={() => setShowModal(true)}
@@ -951,8 +946,8 @@ function DeleteAccountSection() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-6 max-w-md w-full mx-4">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70">
+          <div className="bg-panel border border-line rounded-2xl p-6 max-w-md w-full mx-4">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center">
                 <AlertCircle size={24} className="text-red-400" />
@@ -982,17 +977,19 @@ function DeleteAccountSection() {
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 placeholder="SUPPRIMER"
-                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white text-sm outline-none focus:border-red-500/50"
+                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-line text-white text-sm outline-none focus:border-ink"
               />
             </div>
 
-            {error && (
-              <p className="text-sm text-red-400 mb-3">{error}</p>
-            )}
+            {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
 
             <div className="flex gap-3">
               <button
-                onClick={() => { setShowModal(false); setConfirmText(''); setError('') }}
+                onClick={() => {
+                  setShowModal(false)
+                  setConfirmText('')
+                  setError('')
+                }}
                 className="flex-1 px-4 py-3 rounded-xl font-semibold text-sm text-gray-300 bg-white/5 hover:bg-white/10 transition"
               >
                 Annuler
@@ -1000,7 +997,7 @@ function DeleteAccountSection() {
               <button
                 onClick={handleDelete}
                 disabled={confirmText !== 'SUPPRIMER' || deleting}
-                className="flex-1 px-4 py-3 rounded-xl font-bold text-sm text-white bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 rounded-xl font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center justify-center gap-2 bg-ink text-paper hover:opacity-85"
               >
                 {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
                 {deleting ? 'Suppression...' : 'Supprimer'}

@@ -56,7 +56,7 @@ const NOTIFICATION_COLORS: Record<string, string> = {
   PAYMENT_RECEIVED: 'text-green-400 bg-green-500/10',
   PRODUCER_APPROVED: 'text-green-400 bg-green-500/10',
   PRODUCER_REJECTED: 'text-red-400 bg-red-500/10',
-  NEW_BEAT: 'text-[#e11d48] bg-[#e11d48]/10',
+  NEW_BEAT: 'text-ink bg-ink/10',
   NEW_MESSAGE: 'text-cyan-400 bg-cyan-500/10',
   SYSTEM: 'text-gray-400 bg-gray-500/10',
 }
@@ -169,21 +169,21 @@ export default function NotificationsPage() {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-        <Loader2 size={40} className="animate-spin text-red-500" />
+      <div className="min-h-screen bg-paper flex items-center justify-center">
+        <Loader2 size={40} className="animate-spin text-gray-400" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-paper">
       <Header />
 
       <main className="max-w-3xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-black text-white">Notifications</h1>
+            <h1 className="h1">Notifications</h1>
             <p className="text-sm text-gray-400 mt-1">
               {unreadCount > 0
                 ? `${unreadCount} non lue${unreadCount > 1 ? 's' : ''}`
@@ -227,15 +227,15 @@ export default function NotificationsPage() {
                 setFilter(f)
                 setLoading(true)
               }}
-              className={`px-4 py-2 rounded-full text-xs font-semibold border transition ${
+              className={`px-4 py-2 rounded text-xs font-semibold border transition ${
                 filter === f
-                  ? 'text-red-500 bg-red-500/10 border-red-500/30'
-                  : 'text-gray-400 bg-white/[0.02] border-[#222] hover:text-white'
+                  ? 'border-ink bg-ink text-paper'
+                  : 'text-gray-400 bg-white/[0.02] border-line hover:text-white'
               }`}
             >
               {f === 'all' ? 'Toutes' : 'Non lues'}
               {f === 'unread' && unreadCount > 0 && (
-                <span className="ml-1.5 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">
+                <span className="ml-1.5 text-xs px-1.5 py-0.5 rounded bg-ink text-paper hover:opacity-85">
                   {unreadCount}
                 </span>
               )}
@@ -256,8 +256,8 @@ export default function NotificationsPage() {
                   key={notif.id}
                   className={`
                     flex items-start gap-3 p-4 rounded-xl transition-colors cursor-pointer
-                    ${notif.read ? 'bg-[#111111]' : 'bg-red-500/[0.04] border border-red-500/10'}
-                    ${isSelected ? 'ring-1 ring-red-500/40' : ''}
+                    ${notif.read ? 'bg-panel' : 'border border-line bg-ink/5'}
+                    ${isSelected ? 'ring-1 ring-ink/40' : ''}
                     hover:bg-white/[0.03]
                   `}
                 >
@@ -268,9 +268,7 @@ export default function NotificationsPage() {
                       toggleSelect(notif.id)
                     }}
                     className={`w-5 h-5 rounded border flex-shrink-0 mt-1 flex items-center justify-center transition ${
-                      isSelected
-                        ? 'bg-red-500 border-red-500'
-                        : 'border-[#333] hover:border-gray-400'
+                      isSelected ? 'bg-ink border-ink' : 'border-line hover:border-gray-400'
                     }`}
                   >
                     {isSelected && <Check size={12} className="text-white" />}
@@ -298,9 +296,7 @@ export default function NotificationsPage() {
                     }}
                   >
                     <div className="flex items-center gap-2 mb-0.5">
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider ${colorClass.split(' ')[0]}`}
-                      >
+                      <span className={`text-xs font-bold ${colorClass.split(' ')[0]}`}>
                         {TYPE_LABELS[notif.type] || notif.type}
                       </span>
                       {!notif.read && <div className="w-1.5 h-1.5 rounded-full bg-red-500" />}
@@ -311,7 +307,7 @@ export default function NotificationsPage() {
                       {notif.title}
                     </h4>
                     <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{notif.message}</p>
-                    <span className="text-[10px] text-gray-600 mt-1.5 block">
+                    <span className="text-xs text-gray-600 mt-1.5 block">
                       {formatDate(notif.createdAt)}
                     </span>
                   </div>

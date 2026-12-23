@@ -547,12 +547,12 @@ export default function UploadBeatPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+      <div className="min-h-screen bg-paper flex items-center justify-center">
         <div className="text-center">
           <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
             <Check size={40} className="text-green-400" />
           </div>
-          <h2 className="text-2xl font-bold text-white mb-2">Beat envoyé !</h2>
+          <h2 className="h2 mb-2">Beat envoyé !</h2>
           <p className="text-amber-400 font-semibold mb-1">En attente de validation</p>
           <p className="text-gray-400 text-sm">
             Tu recevras une notification après vérification par 318 LEGAACY.
@@ -566,7 +566,7 @@ export default function UploadBeatPage() {
   // Écran hero désactivé : le beatmaker atterrit direct sur le formulaire complet
   if (false) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a]">
+      <div className="min-h-screen bg-paper">
         <Header />
         <div className="flex flex-col items-center justify-center min-h-[calc(100vh-80px)]">
           <div
@@ -579,15 +579,13 @@ export default function UploadBeatPage() {
             }`}
           >
             <div
-              className={`w-40 h-40 rounded-full flex items-center justify-center mb-6 transition-all group-hover:scale-110 group-hover:shadow-[0_0_60px_rgba(225,29,72,0.4)] ${
-                dragOver
-                  ? 'bg-[#e11d48] shadow-[0_0_80px_rgba(225,29,72,0.6)]'
-                  : 'bg-[#e11d48]/90 shadow-[0_0_40px_rgba(225,29,72,0.3)]'
+              className={`w-40 h-40 rounded-full flex items-center justify-center mb-6 transition-all ${
+                dragOver ? 'bg-ink' : 'bg-ink/90'
               }`}
             >
               <Upload size={48} className="text-white" />
             </div>
-            <h1 className="text-4xl font-black text-[#e11d48] tracking-tight mb-2">UPLOAD</h1>
+            <h1 className="h1 mb-2">UPLOAD</h1>
             <p className="text-gray-400 text-center text-sm">
               {dragOver ? 'Lâche ton fichier ici' : 'Clique ou glisse ton beat ici'}
             </p>
@@ -612,17 +610,17 @@ export default function UploadBeatPage() {
 
   if (loadingBeat) {
     return (
-      <div className="min-h-screen bg-[#08080c]">
+      <div className="min-h-screen bg-paper">
         <Header />
         <div className="flex justify-center py-32">
-          <Loader2 size={32} className="animate-spin text-[#e11d48]" />
+          <Loader2 size={32} className="animate-spin text-ink" />
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-paper">
       <Header />
 
       <main className="max-w-3xl mx-auto px-4 py-10">
@@ -634,14 +632,14 @@ export default function UploadBeatPage() {
         />
         <Link
           href="/dashboard"
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-sm font-semibold text-gray-300 transition hover:border-red-500/30 hover:bg-red-500/[0.07] hover:text-white"
+          className="mb-6 inline-flex items-center gap-2 rounded border border-white/10 bg-white/[0.03] px-3.5 py-2 text-sm font-semibold text-gray-300 transition hover:border-ink/30 hover:bg-ink/[0.07] hover:text-white"
         >
           <ArrowLeft size={15} />
           Retour au tableau de bord
         </Link>
 
         <div className="mb-8">
-          <h1 className="text-3xl font-black text-white mb-2">Upload un beat</h1>
+          <h1 className="h1 mb-2">Uploader un beat</h1>
           <p className="text-gray-400">Partage ton instrumentale et mets-la aux enchères</p>
         </div>
 
@@ -675,22 +673,20 @@ export default function UploadBeatPage() {
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 className={`border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition group ${
-                  dragOver
-                    ? 'border-[#e11d48] bg-[#e11d4810]'
-                    : 'border-[#1e1e2e] hover:border-[#e11d4840]'
+                  dragOver ? 'border-ink bg-ink/10' : 'border-line hover:border-ink/30'
                 }`}
               >
-                <div className="w-16 h-16 rounded-full bg-[#e11d4810] flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition">
-                  <Music size={28} className="text-[#e11d48]" />
+                <div className="w-16 h-16 rounded-full bg-ink/10 flex items-center justify-center mx-auto mb-4 transition">
+                  <Music size={28} className="text-ink" />
                 </div>
                 <p className="text-white font-semibold mb-1">Glisse ton beat ici</p>
                 <p className="text-gray-500 text-sm">MP3 uniquement, max 200 MB</p>
               </div>
             ) : (
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-4">
+              <div className="bg-panel border border-line rounded-2xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <Music size={16} className="text-[#e11d48]" />
+                    <Music size={16} className="text-ink" />
                     <span className="text-sm text-white truncate max-w-[250px]">
                       {audioFile.name}
                     </span>
@@ -701,7 +697,7 @@ export default function UploadBeatPage() {
                   <button
                     type="button"
                     onClick={removeAudio}
-                    className="text-gray-500 hover:text-red-400 transition"
+                    className="text-gray-500 hover:text-ink transition"
                   >
                     <X size={18} />
                   </button>
@@ -736,10 +732,10 @@ export default function UploadBeatPage() {
             {!wavFile ? (
               <div
                 onClick={() => wavInputRef.current?.click()}
-                className="border-2 border-dashed border-[#1e1e2e] rounded-2xl p-6 text-center cursor-pointer hover:border-blue-500/40 transition group"
+                className="border-2 border-dashed border-line rounded-2xl p-6 text-center cursor-pointer hover:border-blue-500/40 transition group"
               >
                 <div className="flex items-center justify-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-blue-500/10 flex items-center justify-center group-hover:scale-110 transition">
+                  <div className="w-12 h-12 rounded-lg bg-blue-500/10 flex items-center justify-center transition">
                     <FileAudio size={20} className="text-blue-400" />
                   </div>
                   <div className="text-left">
@@ -749,7 +745,7 @@ export default function UploadBeatPage() {
                 </div>
               </div>
             ) : (
-              <div className="bg-[#13131a] border border-blue-500/30 rounded-2xl p-4 flex items-center justify-between">
+              <div className="bg-panel border border-blue-500/30 rounded-2xl p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
                     <FileAudio size={18} className="text-blue-400" />
@@ -766,7 +762,7 @@ export default function UploadBeatPage() {
                 <button
                   type="button"
                   onClick={removeWav}
-                  className="text-gray-500 hover:text-red-400 transition"
+                  className="text-gray-500 hover:text-ink transition"
                 >
                   <X size={18} />
                 </button>
@@ -791,7 +787,7 @@ export default function UploadBeatPage() {
             </label>
             <div className="space-y-2">
               {stemFiles.length > 0 && (
-                <div className="bg-[#13131a] border border-purple-500/30 rounded-2xl p-4 space-y-2">
+                <div className="bg-panel border border-purple-500/30 rounded-2xl p-4 space-y-2">
                   {stemFiles.map((file, index) => (
                     <div
                       key={index}
@@ -809,7 +805,7 @@ export default function UploadBeatPage() {
                       <button
                         type="button"
                         onClick={() => removeStem(index)}
-                        className="text-gray-500 hover:text-red-400 transition"
+                        className="text-gray-500 hover:text-ink transition"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -823,10 +819,10 @@ export default function UploadBeatPage() {
               )}
               <div
                 onClick={() => stemsInputRef.current?.click()}
-                className="border-2 border-dashed border-[#1e1e2e] rounded-2xl p-5 text-center cursor-pointer hover:border-purple-500/40 transition group"
+                className="border-2 border-dashed border-line rounded-2xl p-5 text-center cursor-pointer hover:border-purple-500/40 transition group"
               >
                 <div className="flex items-center justify-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center group-hover:scale-110 transition">
+                  <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center transition">
                     <Plus size={18} className="text-purple-400" />
                   </div>
                   <div className="text-left">
@@ -852,9 +848,9 @@ export default function UploadBeatPage() {
           </div>
 
           {/* ─── MODE DE VENTE ─── */}
-          <div className="space-y-4 rounded-2xl border border-[#1e1e2e] bg-[#0d0d14] p-5">
+          <div className="space-y-4 rounded-2xl border border-line bg-panel p-5">
             <div>
-              <h2 className="text-sm font-bold text-white">Choisis le mode de vente</h2>
+              <h2 className="h2">Choisis le mode de vente</h2>
               <p className="mt-1 text-xs leading-relaxed text-gray-500">
                 Ce choix détermine les droits vendus et empêche de mélanger leasing et enchère.
               </p>
@@ -866,20 +862,20 @@ export default function UploadBeatPage() {
                 onClick={() => setSaleMode('AUCTION')}
                 className={`rounded-xl border p-4 text-left transition ${
                   saleMode === 'AUCTION'
-                    ? 'border-[#e11d48] bg-[#e11d48]/10'
-                    : 'border-[#29293a] bg-[#13131a] hover:border-[#e11d48]/40'
+                    ? 'border-ink bg-ink/10'
+                    : 'border-line bg-panel hover:border-ink/40'
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e11d48]/15">
-                    <Gavel size={20} className="text-[#fb7185]" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink/15">
+                    <Gavel size={20} className="text-ink" />
                   </div>
                   <div>
                     <p className="text-sm font-bold text-white">Enchère exclusive</p>
                     <p className="mt-1 text-xs leading-relaxed text-gray-400">
                       Une seule vente. Le gagnant obtient les droits exclusifs et les stems.
                     </p>
-                    <p className="mt-2 text-[11px] font-bold text-[#fb7185]">Stems obligatoires</p>
+                    <p className="mt-2 text-xs font-bold text-ink">Stems obligatoires</p>
                   </div>
                 </div>
               </button>
@@ -890,7 +886,7 @@ export default function UploadBeatPage() {
                 className={`rounded-xl border p-4 text-left transition ${
                   saleMode === 'LEASING'
                     ? 'border-emerald-500 bg-emerald-500/10'
-                    : 'border-[#29293a] bg-[#13131a] hover:border-emerald-500/40'
+                    : 'border-line bg-panel hover:border-emerald-500/40'
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -902,7 +898,7 @@ export default function UploadBeatPage() {
                     <p className="mt-1 text-xs leading-relaxed text-gray-400">
                       Licences Basic MP3 et Premium WAV vendables plusieurs fois, sans exclusivité.
                     </p>
-                    <p className="mt-2 text-[11px] font-bold text-emerald-400">
+                    <p className="mt-2 text-xs font-bold text-emerald-400">
                       Aucune enchère possible
                     </p>
                   </div>
@@ -911,7 +907,7 @@ export default function UploadBeatPage() {
             </div>
 
             {enableAuction && (
-              <div className="space-y-5 border-t border-[#1e1e2e] pt-5">
+              <div className="space-y-5 border-t border-line pt-5">
                 {/* Prix départ + Achat immédiat + Durée */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div>
@@ -920,7 +916,7 @@ export default function UploadBeatPage() {
                       Prix de la mise de départ (EUR){' '}
                       <span className="relative group/tip ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/50 cursor-help hover:bg-blue-500/40 transition">
                         <Info size={11} />
-                        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:block w-64 p-3 rounded-xl bg-[#1a1a24] border border-[#2a2a3a] text-[11px] text-gray-200 font-normal leading-relaxed z-50 shadow-2xl normal-case">
+                        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:block w-64 p-3 rounded-xl bg-panel2 border border-line text-xs text-gray-200 font-normal leading-relaxed z-50 normal-case">
                           Montant auquel démarre l&apos;enchère. Les acheteurs placeront leurs
                           offres à partir de ce prix. Surenchère minimum : +5€.
                         </span>
@@ -933,7 +929,7 @@ export default function UploadBeatPage() {
                       placeholder="5"
                       min="1"
                       step="1"
-                      className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4840] transition"
+                      className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm outline-none focus:border-ink/30 transition"
                     />
                   </div>
                   <div>
@@ -942,7 +938,7 @@ export default function UploadBeatPage() {
                       Achat immédiat{' '}
                       <span className="relative group/tip ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/50 cursor-help hover:bg-amber-500/40 transition">
                         <Info size={11} />
-                        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:block w-64 p-3 rounded-xl bg-[#1a1a24] border border-[#2a2a3a] text-[11px] text-gray-200 font-normal leading-relaxed z-50 shadow-2xl normal-case">
+                        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:block w-64 p-3 rounded-xl bg-panel2 border border-line text-xs text-gray-200 font-normal leading-relaxed z-50 normal-case">
                           Prix auquel un acheteur peut clore l&apos;enchère instantanément sans
                           attendre la fin. Optionnel : laisse vide pour laisser l&apos;enchère aller
                           jusqu&apos;au bout.
@@ -957,7 +953,7 @@ export default function UploadBeatPage() {
                       placeholder="Ex: 500"
                       min="1"
                       step="1"
-                      className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4840] transition"
+                      className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm outline-none focus:border-ink/30 transition"
                     />
                   </div>
                   <div>
@@ -966,7 +962,7 @@ export default function UploadBeatPage() {
                       Durée de l&apos;enchère{' '}
                       <span className="relative group/tip ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/50 cursor-help hover:bg-blue-500/40 transition">
                         <Info size={11} />
-                        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:block w-64 p-3 rounded-xl bg-[#1a1a24] border border-[#2a2a3a] text-[11px] text-gray-200 font-normal leading-relaxed z-50 shadow-2xl normal-case">
+                        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:block w-64 p-3 rounded-xl bg-panel2 border border-line text-xs text-gray-200 font-normal leading-relaxed z-50 normal-case">
                           Temps pendant lequel les acheteurs peuvent enchérir. À la fin, le plus
                           offrant remporte le beat.
                         </span>
@@ -975,7 +971,7 @@ export default function UploadBeatPage() {
                     <select
                       value={auctionDuration}
                       onChange={(e) => setAuctionDuration(e.target.value)}
-                      className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#e11d4840] transition"
+                      className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-ink/30 transition"
                     >
                       <option value="0.25">15 minutes</option>
                       <option value="0.5">30 minutes</option>
@@ -1017,7 +1013,7 @@ export default function UploadBeatPage() {
                     <span className="text-gray-500 text-xs font-normal ml-1">optionnel</span>
                     <span className="relative group/tip ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/50 cursor-help hover:bg-purple-500/40 transition">
                       <Info size={11} />
-                      <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:block w-64 p-3 rounded-xl bg-[#1a1a24] border border-[#2a2a3a] text-[11px] text-gray-200 font-normal leading-relaxed z-50 shadow-2xl normal-case">
+                      <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:block w-64 p-3 rounded-xl bg-panel2 border border-line text-xs text-gray-200 font-normal leading-relaxed z-50 normal-case">
                         Laisse vide pour démarrer dès l&apos;approbation. Si tu choisis une date
                         future, ton beat restera masqué jusqu&apos;à cette date après sa validation.
                       </span>
@@ -1027,7 +1023,7 @@ export default function UploadBeatPage() {
                     type="datetime-local"
                     value={auctionStartAt}
                     onChange={(e) => setAuctionStartAt(e.target.value)}
-                    className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#e11d4840] transition"
+                    className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-ink/30 transition"
                   />
                   <p className="text-xs text-gray-500 mt-2">
                     Vide = l&apos;enchère démarrera dès que le beat aura été approuvé.
@@ -1063,9 +1059,9 @@ export default function UploadBeatPage() {
                   className={`p-3 rounded-xl border ${audioFile ? 'border-blue-500/30 bg-blue-500/5' : 'border-gray-700/30 bg-gray-800/5 opacity-50'}`}
                 >
                   <p className="text-sm font-bold text-blue-400">
-                    MP3 <span className="text-[9px] font-normal opacity-60 ml-1">(Basic)</span>
+                    MP3 <span className="text-xs font-normal opacity-60 ml-1">(Basic)</span>
                   </p>
-                  <p className="text-[11px] text-blue-400/70 mb-2 leading-snug min-h-[34px]">
+                  <p className="text-xs text-blue-400/70 mb-2 leading-snug min-h-[34px]">
                     Non-commercial · 5K streams max · Crédits requis
                   </p>
                   <div className="relative">
@@ -1076,7 +1072,7 @@ export default function UploadBeatPage() {
                       placeholder="19"
                       min="1"
                       disabled={!audioFile}
-                      className="w-full bg-[#0a0a12] border border-blue-500/20 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500/50 transition disabled:opacity-50"
+                      className="w-full bg-paper border border-blue-500/20 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500/50 transition disabled:opacity-50"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">
                       €
@@ -1087,9 +1083,9 @@ export default function UploadBeatPage() {
                   className={`p-3 rounded-xl border ${wavFile ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-gray-700/30 bg-gray-800/5 opacity-50'}`}
                 >
                   <p className="text-sm font-bold text-emerald-400">
-                    WAV <span className="text-[9px] font-normal opacity-60 ml-1">(Premium)</span>
+                    WAV <span className="text-xs font-normal opacity-60 ml-1">(Premium)</span>
                   </p>
-                  <p className="text-[11px] text-emerald-400/70 mb-2 leading-snug min-h-[34px]">
+                  <p className="text-xs text-emerald-400/70 mb-2 leading-snug min-h-[34px]">
                     Commercial · 50K streams · Crédits requis
                   </p>
                   <div className="relative">
@@ -1100,7 +1096,7 @@ export default function UploadBeatPage() {
                       placeholder="39"
                       min="1"
                       disabled={!wavFile}
-                      className="w-full bg-[#0a0a12] border border-emerald-500/20 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-emerald-500/50 transition disabled:opacity-50"
+                      className="w-full bg-paper border border-emerald-500/20 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-emerald-500/50 transition disabled:opacity-50"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">
                       €
@@ -1122,10 +1118,10 @@ export default function UploadBeatPage() {
               <div className="flex flex-wrap gap-3">
                 <div
                   onClick={() => coverInputRef.current?.click()}
-                  className="border-2 border-dashed border-[#1e1e2e] rounded-2xl p-6 text-center cursor-pointer hover:border-[#e11d4840] transition group inline-flex items-center gap-3"
+                  className="border-2 border-dashed border-line rounded-2xl p-6 text-center cursor-pointer hover:border-ink/30 transition group inline-flex items-center gap-3"
                 >
-                  <div className="w-12 h-12 rounded-lg bg-[#e11d4810] flex items-center justify-center group-hover:scale-110 transition">
-                    <ImageIcon size={20} className="text-[#e11d48]" />
+                  <div className="w-12 h-12 rounded-lg bg-ink/10 flex items-center justify-center transition">
+                    <ImageIcon size={20} className="text-ink" />
                   </div>
                   <div className="text-left">
                     <p className="text-white text-sm font-semibold">Mettre mon image</p>
@@ -1134,10 +1130,10 @@ export default function UploadBeatPage() {
                 </div>
                 <div
                   onClick={() => setShowAiGenerator(true)}
-                  className="border-2 border-dashed border-[#1e1e2e] rounded-2xl p-6 text-center cursor-pointer hover:border-[#e11d4840] transition group inline-flex items-center gap-3"
+                  className="border-2 border-dashed border-line rounded-2xl p-6 text-center cursor-pointer hover:border-ink/30 transition group inline-flex items-center gap-3"
                 >
-                  <div className="w-12 h-12 rounded-lg bg-[#e11d4810] flex items-center justify-center group-hover:scale-110 transition">
-                    <Wand2 size={20} className="text-[#e11d48]" />
+                  <div className="w-12 h-12 rounded-lg bg-ink/10 flex items-center justify-center transition">
+                    <Wand2 size={20} className="text-ink" />
                   </div>
                   <div className="text-left">
                     <p className="text-white text-sm font-semibold">Créer avec l&apos;IA</p>
@@ -1166,8 +1162,8 @@ export default function UploadBeatPage() {
                   unoptimized={!!aiCoverUrl}
                 />
                 {aiCoverUrl && (
-                  <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm">
-                    <span className="text-[9px] text-white font-bold">IA</span>
+                  <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70">
+                    <span className="text-xs text-white font-bold">IA</span>
                   </div>
                 )}
                 <button
@@ -1191,8 +1187,8 @@ export default function UploadBeatPage() {
               className="hidden"
             />
             <p className="mt-2 text-sm text-gray-400">
-              Utilise une image qui t&apos;appartient : pas de capture de clip, de film, d&apos;anime
-              ou de post Instagram.
+              Utilise une image qui t&apos;appartient : pas de capture de clip, de film,
+              d&apos;anime ou de post Instagram.
             </p>
           </div>
 
@@ -1206,7 +1202,7 @@ export default function UploadBeatPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex: Midnight Vendetta"
-              className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4840] transition"
+              className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm outline-none focus:border-ink/30 transition"
             />
           </div>
 
@@ -1219,7 +1215,7 @@ export default function UploadBeatPage() {
               <select
                 value={genre}
                 onChange={(e) => setGenre(e.target.value)}
-                className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#e11d4840] transition"
+                className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-ink/30 transition"
               >
                 <option value="">Choisir</option>
                 {GENRES.map((g) => (
@@ -1240,15 +1236,15 @@ export default function UploadBeatPage() {
                 placeholder="140"
                 min="60"
                 max="300"
-                className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4840] transition"
+                className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm outline-none focus:border-ink/30 transition"
               />
             </div>
             <div>
-              <label className="text-sm font-semibold text-white mb-2 block">Tonalite</label>
+              <label className="text-sm font-semibold text-white mb-2 block">Tonalité</label>
               <select
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
-                className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#e11d4840] transition"
+                className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-ink/30 transition"
               >
                 <option value="">Choisir</option>
                 {KEYS.map((k) => (
@@ -1269,10 +1265,10 @@ export default function UploadBeatPage() {
                   key={m}
                   type="button"
                   onClick={() => setMood(mood === m ? '' : m)}
-                  className={`px-4 py-2 rounded-full text-xs font-semibold border transition ${
+                  className={`px-4 py-2 rounded text-xs font-semibold border transition ${
                     mood === m
-                      ? 'text-[#e11d48] bg-[#e11d4815] border-[#e11d4830]'
-                      : 'text-gray-400 bg-white/[0.02] border-[#1e1e2e] hover:text-white'
+                      ? 'text-ink bg-ink/10 border-ink/20'
+                      : 'text-gray-400 bg-white/[0.02] border-line hover:text-white'
                   }`}
                 >
                   {m}
@@ -1289,7 +1285,7 @@ export default function UploadBeatPage() {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Decris ton beat..."
               rows={3}
-              className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4840] transition resize-none"
+              className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm outline-none focus:border-ink/30 transition resize-none"
             />
           </div>
 
@@ -1301,17 +1297,17 @@ export default function UploadBeatPage() {
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="dark, trap, 808, hard (separes par des virgules)"
-              className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4840] transition"
+              className="w-full bg-panel border border-line rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm outline-none focus:border-ink/30 transition"
             />
           </div>
 
           {/* Authenticité et usage de l'IA */}
-          <section className="space-y-4 rounded-2xl border border-[#e11d48]/30 bg-[#e11d48]/5 p-5">
+          <section className="space-y-4 rounded-2xl border border-ink/30 bg-ink/5 p-5">
             <div>
-              <h2 className="text-base font-bold text-white">Authenticité de la création</h2>
+              <h2 className="h2">Authenticité de la création</h2>
               <p className="mt-1 text-xs leading-relaxed text-gray-400">
-                Ces informations sont examinées par 318 LEGAACY. Un contrôle peut demander le
-                projet DAW, des exports intermédiaires ou des captures datées.
+                Ces informations sont examinées par 318 LEGAACY. Un contrôle peut demander le projet
+                DAW, des exports intermédiaires ou des captures datées.
               </p>
             </div>
 
@@ -1325,7 +1321,7 @@ export default function UploadBeatPage() {
                   value={creationSoftware}
                   onChange={(event) => setCreationSoftware(event.target.value)}
                   placeholder="Ex. FL Studio 24, Ableton Live, MPC Live"
-                  className="w-full rounded-xl border border-[#2d2d40] bg-[#13131a] px-4 py-3 text-sm text-white outline-none focus:border-[#e11d48]"
+                  className="w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm text-white outline-none focus:border-ink"
                 />
               </div>
               <div>
@@ -1337,7 +1333,7 @@ export default function UploadBeatPage() {
                   onChange={(event) =>
                     setAiUsage(event.target.value as 'NONE' | 'ASSISTIVE_ONLY' | 'GENERATIVE')
                   }
-                  className="w-full rounded-xl border border-[#2d2d40] bg-[#13131a] px-4 py-3 text-sm text-white outline-none focus:border-[#e11d48]"
+                  className="w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm text-white outline-none focus:border-ink"
                 >
                   <option value="NONE">Aucune IA utilisée</option>
                   <option value="ASSISTIVE_ONLY">IA d&apos;assistance uniquement</option>
@@ -1356,7 +1352,7 @@ export default function UploadBeatPage() {
                   onChange={(event) => setAiUsageDetails(event.target.value)}
                   rows={2}
                   placeholder="Ex. séparation de stems, nettoyage de bruit ou mastering — aucune composition générée"
-                  className="w-full resize-none rounded-xl border border-[#2d2d40] bg-[#13131a] px-4 py-3 text-sm text-white outline-none focus:border-[#e11d48]"
+                  className="w-full resize-none rounded-xl border border-line bg-panel px-4 py-3 text-sm text-white outline-none focus:border-ink"
                 />
               </div>
             )}
@@ -1368,12 +1364,12 @@ export default function UploadBeatPage() {
               </div>
             )}
 
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-ink/5 p-4">
               <input
                 type="checkbox"
                 checked={aiDeclarationAccepted}
                 onChange={(event) => setAiDeclarationAccepted(event.target.checked)}
-                className="mt-1 h-4 w-4 accent-[#e11d48]"
+                className="mt-1 h-4 w-4 accent-ink"
               />
               <span className="text-sm leading-relaxed text-gray-200">
                 Je certifie avoir personnellement composé cette instrumentale. Elle n&apos;a pas été
@@ -1416,8 +1412,7 @@ export default function UploadBeatPage() {
               (aiUsage === 'ASSISTIVE_ONLY' && !aiUsageDetails.trim()) ||
               !aiDeclarationAccepted
             }
-            className="w-full py-4 rounded-xl font-bold text-black text-base flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.02]"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+            className="w-full py-4 rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-ink text-paper hover:opacity-85"
           >
             {uploading ? (
               <>

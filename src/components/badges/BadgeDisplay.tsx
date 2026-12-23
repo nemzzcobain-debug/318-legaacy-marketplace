@@ -33,10 +33,18 @@ interface BadgeData {
 }
 
 const RARITY_STYLES: Record<string, { bg: string; border: string; glow: string }> = {
-  common: { bg: 'bg-[#6b728015]', border: 'border-[#6b728030]', glow: '' },
-  rare: { bg: 'bg-[#3b82f610]', border: 'border-[#3b82f625]', glow: '' },
-  epic: { bg: 'bg-[#a855f710]', border: 'border-[#a855f725]', glow: 'shadow-[0_0_15px_rgba(168,85,247,0.1)]' },
-  legendary: { bg: 'bg-[#ffd70010]', border: 'border-[#ffd70025]', glow: 'shadow-[0_0_20px_rgba(255,215,0,0.15)]' },
+  common: { bg: 'bg-panel2', border: 'border-line', glow: '' },
+  rare: { bg: 'bg-panel2', border: 'border-line', glow: '' },
+  epic: {
+    bg: 'bg-panel2',
+    border: 'border-line',
+    glow: 'shadow-[0_0_15px_rgba(168,85,247,0.1)]',
+  },
+  legendary: {
+    bg: 'bg-panel2',
+    border: 'border-line',
+    glow: 'shadow-[0_0_20px_rgba(255,215,0,0.15)]',
+  },
 }
 
 const RARITY_LABELS: Record<string, string> = {
@@ -97,9 +105,9 @@ export function BadgeGrid({ userId }: { userId: string }) {
   return (
     <div className="space-y-5">
       {/* Level bar */}
-      <div className="flex items-center gap-4 p-4 rounded-xl bg-[#13131a] border border-[#1e1e2e]">
+      <div className="flex items-center gap-4 p-4 rounded-xl bg-panel border border-line">
         <div
-          className="w-14 h-14 rounded-xl flex items-center justify-center text-2xl font-black shrink-0"
+          className="w-14 h-14 rounded-xl flex items-center justify-center text-2xl font-bold shrink-0"
           style={{ background: `${data.level.color}15`, color: data.level.color }}
         >
           {data.level.level}
@@ -119,7 +127,7 @@ export function BadgeGrid({ userId }: { userId: string }) {
             />
           </div>
           {data.level.nextLevelXP && (
-            <div className="text-[10px] text-gray-600 mt-1">
+            <div className="text-xs text-gray-600 mt-1">
               {data.level.nextLevelXP - data.level.xp} XP pour le prochain niveau
             </div>
           )}
@@ -141,22 +149,24 @@ export function BadgeGrid({ userId }: { userId: string }) {
           return (
             <div
               key={badge.id}
-              className={`group relative flex flex-col items-center p-3 rounded-xl border ${style.bg} ${style.border} ${style.glow} hover:scale-105 transition-transform cursor-default`}
+              className={`group relative flex flex-col items-center p-3 rounded-xl border ${style.bg} ${style.border} ${style.glow} transition-transform cursor-default`}
             >
               <span className="text-2xl mb-1.5">{badge.icon}</span>
-              <span className="text-[10px] font-bold text-white text-center leading-tight">{badge.name}</span>
+              <span className="text-xs font-bold text-white text-center leading-tight">
+                {badge.name}
+              </span>
               <span
-                className="text-[8px] font-bold uppercase mt-1 px-1.5 py-0.5 rounded-full"
+                className="text-xs font-bold mt-1 px-1.5 py-0.5 rounded"
                 style={{ color: badge.color, background: `${badge.color}15` }}
               >
                 {RARITY_LABELS[badge.rarity]}
               </span>
 
               {/* Tooltip */}
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2.5 rounded-lg bg-[#1a1a2e] border border-[#2a2a3e] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 pointer-events-none">
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2.5 rounded-lg bg-panel2 border border-line opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 pointer-events-none">
                 <div className="text-xs font-bold text-white mb-0.5">{badge.name}</div>
-                <div className="text-[10px] text-gray-400 leading-relaxed">{badge.description}</div>
-                <div className="text-[9px] text-gray-600 mt-1">{CATEGORY_LABELS[badge.category]}</div>
+                <div className="text-xs text-gray-400 leading-relaxed">{badge.description}</div>
+                <div className="text-xs text-gray-600 mt-1">{CATEGORY_LABELS[badge.category]}</div>
               </div>
             </div>
           )
@@ -174,16 +184,14 @@ export function BadgeGrid({ userId }: { userId: string }) {
             {data.nextBadges.map((badge) => (
               <div
                 key={badge.id}
-                className="flex items-center gap-3 p-2.5 rounded-lg bg-white/[0.02] border border-[#1e1e2e] opacity-50"
+                className="flex items-center gap-3 p-2.5 rounded-lg bg-white/[0.02] border border-line opacity-50"
               >
                 <span className="text-lg grayscale">{badge.icon}</span>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold text-gray-400">{badge.name}</div>
-                  <div className="text-[10px] text-gray-600 truncate">{badge.description}</div>
+                  <div className="text-xs text-gray-600 truncate">{badge.description}</div>
                 </div>
-                <span
-                  className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-white/5 text-gray-600"
-                >
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-white/5 text-gray-600">
                   {RARITY_LABELS[badge.rarity]}
                 </span>
               </div>
@@ -222,8 +230,12 @@ export function BadgeRow({ userId }: { userId: string }) {
     <div className="flex items-center gap-2 flex-wrap">
       {level && (
         <span
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
-          style={{ color: level.color, background: `${level.color}15`, border: `1px solid ${level.color}25` }}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold"
+          style={{
+            color: level.color,
+            background: `${level.color}15`,
+            border: `1px solid ${level.color}25`,
+          }}
         >
           <TrendingUp size={10} /> Nv.{level.level} {level.name}
         </span>
@@ -231,8 +243,12 @@ export function BadgeRow({ userId }: { userId: string }) {
       {badges.map((badge) => (
         <span
           key={badge.id}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-default"
-          style={{ color: badge.color, background: `${badge.color}15`, border: `1px solid ${badge.color}25` }}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold cursor-default"
+          style={{
+            color: badge.color,
+            background: `${badge.color}15`,
+            border: `1px solid ${badge.color}25`,
+          }}
           title={badge.description}
         >
           {badge.icon} {badge.name}
@@ -276,9 +292,10 @@ export function BadgesFullView({ userId }: { userId: string }) {
   if (!data) return null
 
   const categories = ['all', 'sales', 'beats', 'community', 'quality', 'special']
-  const filtered = selectedCategory === 'all'
-    ? data.badges
-    : data.badges.filter((b) => b.category === selectedCategory)
+  const filtered =
+    selectedCategory === 'all'
+      ? data.badges
+      : data.badges.filter((b) => b.category === selectedCategory)
 
   const categoryLabels: Record<string, string> = {
     all: 'Tous',
@@ -288,20 +305,30 @@ export function BadgesFullView({ userId }: { userId: string }) {
   return (
     <div className="space-y-6">
       {/* Level Card */}
-      <div className="relative overflow-hidden rounded-xl border border-[#1e1e2e] p-6"
-        style={{ background: `linear-gradient(135deg, ${data.level.color}08, ${data.level.color}03)` }}
+      <div
+        className="relative overflow-hidden rounded-xl border border-line p-6"
+        style={{
+          background: `linear-gradient(135deg, ${data.level.color}08, ${data.level.color}03)`,
+        }}
       >
-        <div className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20" style={{ background: data.level.color }} />
+        <div
+          className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20"
+          style={{ background: data.level.color }}
+        />
         <div className="relative flex items-center gap-5">
           <div
-            className="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl font-black shrink-0"
-            style={{ background: `${data.level.color}15`, color: data.level.color, border: `2px solid ${data.level.color}30` }}
+            className="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl font-bold shrink-0"
+            style={{
+              background: `${data.level.color}15`,
+              color: data.level.color,
+              border: `2px solid ${data.level.color}30`,
+            }}
           >
             {data.level.level}
           </div>
           <div className="flex-1">
-            <div className="text-xs text-gray-500 uppercase tracking-wider mb-0.5">Niveau</div>
-            <div className="text-xl font-extrabold text-white mb-2">{data.level.name}</div>
+            <div className="text-xs text-gray-500 mb-0.5">Niveau</div>
+            <div className="text-xl font-bold text-white mb-2">{data.level.name}</div>
             <div className="w-full h-3 rounded-full bg-white/5 overflow-hidden mb-1">
               <div
                 className="h-full rounded-full transition-all duration-1000"
@@ -323,32 +350,208 @@ export function BadgesFullView({ userId }: { userId: string }) {
 
       {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3 rounded-xl bg-[#13131a] border border-[#1e1e2e] text-center">
-          <div className="text-xl font-extrabold text-white">{data.totalBadges}</div>
-          <div className="text-[10px] text-gray-500">Badges gagnes</div>
+        <div className="p-3 rounded-xl bg-panel border border-line text-center">
+          <div className="text-xl font-bold text-white">{data.totalBadges}</div>
+          <div className="text-xs text-gray-500">Badges gagnes</div>
         </div>
-        <div className="p-3 rounded-xl bg-[#13131a] border border-[#1e1e2e] text-center">
-          <div className="text-xl font-extrabold text-gray-400">{data.maxBadges - data.totalBadges}</div>
-          <div className="text-[10px] text-gray-500">A debloquer</div>
+        <div className="p-3 rounded-xl bg-panel border border-line text-center">
+          <div className="text-xl font-bold text-gray-400">{data.maxBadges - data.totalBadges}</div>
+          <div className="text-xs text-gray-500">A debloquer</div>
         </div>
-        <div className="p-3 rounded-xl bg-[#13131a] border border-[#1e1e2e] text-center">
-          <div className="text-xl font-extrabold" style={{ color: data.level.color }}>{data.level.level}</div>
-          <div className="text-[10px] text-gray-500">Niveau</div>
+        <div className="p-3 rounded-xl bg-panel border border-line text-center">
+          <div className="text-xl font-bold" style={{ color: data.level.color }}>
+            {data.level.level}
+          </div>
+          <div className="text-xs text-gray-500">Niveau</div>
         </div>
-        <div className="p-3 rounded-xl bg-[#13131a] border border-[#1e1e2e] text-center">
-          <div className="text-xl font-extrabold text-yellow-400">{data.level.xp}</div>
-          <div className="text-[10px] text-gray-500">XP Total</div>
+        <div className="p-3 rounded-xl bg-panel border border-line text-center">
+          <div className="text-xl font-bold text-yellow-400">{data.level.xp}</div>
+          <div className="text-xs text-gray-500">XP Total</div>
         </div>
       </div>
 
       {/* Guide badges */}
-      <details className="rounded-xl bg-[#13131a] border border-[#1e1e2e] p-4 group">
-        <summary className="text-sm font-bold text-white cursor-pointer flex items-center gap-2 list-none"><span className="text-yellow-400">💡</span> Comment ça marche ?<span className="ml-auto text-xs text-gray-500 group-open:rotate-180 transition-transform">▼</span></summary>
+      <details className="rounded-xl bg-panel border border-line p-4 group">
+        <summary className="text-sm font-bold text-white cursor-pointer flex items-center gap-2 list-none">
+          <span className="text-yellow-400">💡</span> Comment ça marche ?
+          <span className="ml-auto text-xs text-gray-500 group-open:rotate-180 transition-transform">
+            ▼
+          </span>
+        </summary>
         <div className="mt-4 space-y-4 text-xs text-gray-400 leading-relaxed">
-          <div><div className="text-white font-bold mb-1">🎯 Comment gagner des badges ?</div><p>Chaque badge se débloque automatiquement dès que tu atteins un objectif : ventes, uploads, followers, ratings.</p></div>
-          <div><div className="text-white font-bold mb-1">📊 Les 5 catégories</div><ul className="space-y-1 pl-4 list-disc"><li><strong className="text-emerald-400">Ventes</strong> — Nombre de beats vendus (1ère vente, 5, 25, 100...)</li><li><strong className="text-blue-400">Beats</strong> — Nombre de beats uploads et actifs</li><li><strong className="text-purple-400">Community</strong> — Followers et participations aux enchères</li><li><strong className="text-amber-400">Quality</strong> — Ratings positifs et taux de vente</li><li><strong className="text-red-400">Special</strong> — Badges exclusifs (early adopter, milestones)</li></ul></div>
-          <div><div className="text-white font-bold mb-1">✨ Les 4 raretés</div><ul className="space-y-1 pl-4 list-disc"><li><span className="text-gray-400 font-semibold">Commun</span> — Objectifs faciles à obtenir</li><li><span className="text-blue-400 font-semibold">Rare</span> — Demande un peu d'investissement</li><li><span className="text-purple-400 font-semibold">Épique</span> — Réservé aux beatmakers actifs</li><li><span className="text-yellow-400 font-semibold">Légendaire</span> — Le top du marketplace</li></ul></div>
-          <div><div className="text-white font-bold mb-1">⭐ Niveau et XP</div><p>Chaque badge te donne des points XP. Cumule-les pour monter en niveau et débloquer des privilèges.</p><div className="mt-2 space-y-1"><div className="flex items-center gap-2"><span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[10px] font-black" style={{ color: '#6b7280', background: '#6b728020', border: '1px solid #6b728040' }}>1</span><span className="text-gray-300 font-semibold">Débutant</span><span className="text-gray-600 ml-auto">0 XP</span></div><div className="flex items-center gap-2"><span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[10px] font-black" style={{ color: '#3b82f6', background: '#3b82f620', border: '1px solid #3b82f640' }}>2</span><span className="text-gray-300 font-semibold">Amateur</span><span className="text-gray-600 ml-auto">100 XP</span></div><div className="flex items-center gap-2"><span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[10px] font-black" style={{ color: '#8b5cf6', background: '#8b5cf620', border: '1px solid #8b5cf640' }}>3</span><span className="text-gray-300 font-semibold">Semi-Pro</span><span className="text-gray-600 ml-auto">300 XP</span></div><div className="flex items-center gap-2"><span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[10px] font-black" style={{ color: '#f59e0b', background: '#f59e0b20', border: '1px solid #f59e0b40' }}>4</span><span className="text-gray-300 font-semibold">Professionnel</span><span className="text-gray-600 ml-auto">700 XP</span></div><div className="flex items-center gap-2"><span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[10px] font-black" style={{ color: '#ef4444', background: '#ef444420', border: '1px solid #ef444440' }}>5</span><span className="text-gray-300 font-semibold">Expert</span><span className="text-gray-600 ml-auto">1500 XP</span></div><div className="flex items-center gap-2"><span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[10px] font-black" style={{ color: '#e11d48', background: '#e11d4820', border: '1px solid #e11d4840' }}>6</span><span className="text-gray-300 font-semibold">Maître</span><span className="text-gray-600 ml-auto">3000 XP</span></div><div className="flex items-center gap-2"><span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[10px] font-black" style={{ color: '#a855f7', background: '#a855f720', border: '1px solid #a855f740' }}>7</span><span className="text-gray-300 font-semibold">Légende</span><span className="text-gray-600 ml-auto">6000 XP</span></div><div className="flex items-center gap-2"><span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[10px] font-black" style={{ color: '#ffd700', background: '#ffd70020', border: '1px solid #ffd70040' }}>8</span><span className="text-gray-300 font-semibold">Icône 318</span><span className="text-gray-600 ml-auto">10000 XP</span></div></div></div>
+          <div>
+            <div className="text-white font-bold mb-1">🎯 Comment gagner des badges ?</div>
+            <p>
+              Chaque badge se débloque automatiquement dès que tu atteins un objectif : ventes,
+              uploads, followers, ratings.
+            </p>
+          </div>
+          <div>
+            <div className="text-white font-bold mb-1">📊 Les 5 catégories</div>
+            <ul className="space-y-1 pl-4 list-disc">
+              <li>
+                <strong className="text-emerald-400">Ventes</strong> — Nombre de beats vendus (1ère
+                vente, 5, 25, 100...)
+              </li>
+              <li>
+                <strong className="text-blue-400">Beats</strong> — Nombre de beats uploads et actifs
+              </li>
+              <li>
+                <strong className="text-purple-400">Community</strong> — Followers et participations
+                aux enchères
+              </li>
+              <li>
+                <strong className="text-amber-400">Quality</strong> — Ratings positifs et taux de
+                vente
+              </li>
+              <li>
+                <strong className="text-red-400">Special</strong> — Badges exclusifs (early adopter,
+                milestones)
+              </li>
+            </ul>
+          </div>
+          <div>
+            <div className="text-white font-bold mb-1">✨ Les 4 raretés</div>
+            <ul className="space-y-1 pl-4 list-disc">
+              <li>
+                <span className="text-gray-400 font-semibold">Commun</span> — Objectifs faciles à
+                obtenir
+              </li>
+              <li>
+                <span className="text-blue-400 font-semibold">Rare</span> — Demande un peu
+                d'investissement
+              </li>
+              <li>
+                <span className="text-purple-400 font-semibold">Épique</span> — Réservé aux
+                beatmakers actifs
+              </li>
+              <li>
+                <span className="text-yellow-400 font-semibold">Légendaire</span> — Le top du
+                marketplace
+              </li>
+            </ul>
+          </div>
+          <div>
+            <div className="text-white font-bold mb-1">⭐ Niveau et XP</div>
+            <p>
+              Chaque badge te donne des points XP. Cumule-les pour monter en niveau et débloquer des
+              privilèges.
+            </p>
+            <div className="mt-2 space-y-1">
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold"
+                  style={{
+                    color: '#6b7280',
+                    background: '#6b728020',
+                    border: '1px solid #6b728040',
+                  }}
+                >
+                  1
+                </span>
+                <span className="text-gray-300 font-semibold">Débutant</span>
+                <span className="text-gray-600 ml-auto">0 XP</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold"
+                  style={{
+                    color: '#3b82f6',
+                    background: '#3b82f620',
+                    border: '1px solid #3b82f640',
+                  }}
+                >
+                  2
+                </span>
+                <span className="text-gray-300 font-semibold">Amateur</span>
+                <span className="text-gray-600 ml-auto">100 XP</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold"
+                  style={{
+                    color: '#8b5cf6',
+                    background: '#8b5cf620',
+                    border: '1px solid #8b5cf640',
+                  }}
+                >
+                  3
+                </span>
+                <span className="text-gray-300 font-semibold">Semi-Pro</span>
+                <span className="text-gray-600 ml-auto">300 XP</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold"
+                  style={{
+                    color: '#f59e0b',
+                    background: '#f59e0b20',
+                    border: '1px solid #f59e0b40',
+                  }}
+                >
+                  4
+                </span>
+                <span className="text-gray-300 font-semibold">Professionnel</span>
+                <span className="text-gray-600 ml-auto">700 XP</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold"
+                  style={{
+                    color: '#ef4444',
+                    background: '#ef444420',
+                    border: '1px solid #ef444440',
+                  }}
+                >
+                  5
+                </span>
+                <span className="text-gray-300 font-semibold">Expert</span>
+                <span className="text-gray-600 ml-auto">1500 XP</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold"
+                  style={{
+                    color: 'rgb(var(--c-ink))',
+                    background: 'rgb(var(--c-ink) / 0.1)',
+                    border: '1px solid rgb(var(--c-ink) / 0.3)',
+                  }}
+                >
+                  6
+                </span>
+                <span className="text-gray-300 font-semibold">Maître</span>
+                <span className="text-gray-600 ml-auto">3000 XP</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold"
+                  style={{
+                    color: '#a855f7',
+                    background: '#a855f720',
+                    border: '1px solid #a855f740',
+                  }}
+                >
+                  7
+                </span>
+                <span className="text-gray-300 font-semibold">Légende</span>
+                <span className="text-gray-600 ml-auto">6000 XP</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-bold"
+                  style={{
+                    color: '#ffd700',
+                    background: '#ffd70020',
+                    border: '1px solid #ffd70040',
+                  }}
+                >
+                  8
+                </span>
+                <span className="text-gray-300 font-semibold">Icône 318</span>
+                <span className="text-gray-600 ml-auto">10000 XP</span>
+              </div>
+            </div>
+          </div>
         </div>
       </details>
 
@@ -360,7 +563,7 @@ export function BadgesFullView({ userId }: { userId: string }) {
             onClick={() => setSelectedCategory(cat)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
               selectedCategory === cat
-                ? 'bg-[#e11d4815] text-[#e11d48] border border-[#e11d4830]'
+                ? 'bg-ink/10 text-ink border border-ink/20'
                 : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
             }`}
           >
@@ -386,13 +589,15 @@ export function BadgesFullView({ userId }: { userId: string }) {
               return (
                 <div
                   key={badge.id}
-                  className={`flex flex-col items-center p-4 rounded-xl border ${style.bg} ${style.border} ${style.glow} hover:scale-[1.03] transition-transform`}
+                  className={`flex flex-col items-center p-4 rounded-xl border ${style.bg} ${style.border} ${style.glow} transition-transform`}
                 >
                   <span className="text-3xl mb-2">{badge.icon}</span>
                   <span className="text-xs font-bold text-white text-center">{badge.name}</span>
-                  <span className="text-[10px] text-gray-400 text-center mt-1 leading-tight">{badge.description}</span>
+                  <span className="text-xs text-gray-400 text-center mt-1 leading-tight">
+                    {badge.description}
+                  </span>
                   <span
-                    className="text-[8px] font-bold uppercase mt-2 px-2 py-0.5 rounded-full"
+                    className="text-xs font-bold mt-2 px-2 py-0.5 rounded"
                     style={{ color: badge.color, background: `${badge.color}15` }}
                   >
                     {RARITY_LABELS[badge.rarity]}
@@ -415,16 +620,14 @@ export function BadgesFullView({ userId }: { userId: string }) {
             {data.nextBadges.map((badge) => (
               <div
                 key={badge.id}
-                className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-[#1e1e2e]"
+                className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-line"
               >
                 <span className="text-2xl grayscale opacity-40">{badge.icon}</span>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-bold text-gray-300">{badge.name}</div>
                   <div className="text-xs text-gray-600">{badge.description}</div>
                 </div>
-                <span
-                  className="text-[8px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/5 text-gray-600 shrink-0"
-                >
+                <span className="text-xs font-bold px-2 py-0.5 rounded bg-white/5 text-gray-600 shrink-0">
                   {RARITY_LABELS[badge.rarity]}
                 </span>
               </div>

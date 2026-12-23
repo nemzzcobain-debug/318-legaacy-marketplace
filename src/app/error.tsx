@@ -9,8 +9,9 @@ export default function Error({
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  const isVersionLoadError =
-    /ChunkLoadError|Loading chunk|dynamically imported module/i.test(error.message || '')
+  const isVersionLoadError = /ChunkLoadError|Loading chunk|dynamically imported module/i.test(
+    error.message || ''
+  )
 
   useEffect(() => {
     console.error('[APP_ERROR]', error)
@@ -28,10 +29,7 @@ export default function Error({
     })
 
     if (navigator.sendBeacon) {
-      navigator.sendBeacon(
-        '/api/client-errors',
-        new Blob([report], { type: 'application/json' })
-      )
+      navigator.sendBeacon('/api/client-errors', new Blob([report], { type: 'application/json' }))
     } else {
       void fetch('/api/client-errors', {
         method: 'POST',
@@ -61,7 +59,7 @@ export default function Error({
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-950 via-gray-900 to-black px-4">
+    <div className="min-h-screen flex items-center justify-center bg-paper px-4">
       <div className="max-w-md w-full text-center">
         {/* Error Header */}
         <div className="mb-8">
@@ -83,34 +81,30 @@ export default function Error({
             </div>
           </div>
 
-          <h1 className="text-3xl font-bold text-white mb-2">
-            Quelque chose s'est mal passé
-          </h1>
+          <h1 className="h1 mb-2">Quelque chose s'est mal passé</h1>
           <p className="text-gray-400 text-sm">
-            La page n'a pas pu se mettre à jour correctement. Ta dernière
-            action peut néanmoins avoir été enregistrée.
+            La page n'a pas pu se mettre à jour correctement. Ta dernière action peut néanmoins
+            avoir été enregistrée.
           </p>
         </div>
 
         {/* Error Details (if available in development) */}
         {error.message && process.env.NODE_ENV === 'development' && (
           <div className="mb-8 p-4 rounded-lg bg-gray-900 bg-opacity-50 border border-gray-800">
-            <p className="text-xs text-gray-500 text-left font-mono break-words">
-              {error.message}
-            </p>
+            <p className="text-xs text-gray-500 text-left font-mono break-words">{error.message}</p>
           </div>
         )}
 
         {/* Decorative Element */}
         <div className="mb-8 flex justify-center">
-          <div className="w-24 h-1 bg-gradient-to-r from-rose-500 to-red-600 rounded-full"></div>
+          <div className="w-24 h-px bg-ink"></div>
         </div>
 
         {/* Action Buttons */}
         <div className="flex flex-col gap-3">
           <button
             onClick={isVersionLoadError ? reloadPage : reset}
-            className="w-full px-6 py-3 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-semibold rounded-lg transition duration-300 transform hover:scale-105"
+            className="w-full px-6 py-3 font-semibold rounded-lg transition duration-300 transform bg-ink text-paper"
           >
             {isVersionLoadError ? 'Recharger la page' : 'Réessayer'}
           </button>

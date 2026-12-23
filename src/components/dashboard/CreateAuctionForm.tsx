@@ -110,12 +110,12 @@ export default function CreateAuctionForm({
 
   if (success) {
     return (
-      <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
+      <div className="bg-panel border border-line rounded-xl p-6">
         <div className="text-center py-8">
           <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
             <Check size={32} className="text-green-400" />
           </div>
-          <h3 className="text-lg font-bold text-white mb-2">Enchere creee !</h3>
+          <h3 className="text-lg font-bold text-white mb-2">Enchère creee !</h3>
           <p className="text-sm text-gray-400">Ton enchère est maintenant active</p>
         </div>
       </div>
@@ -124,7 +124,7 @@ export default function CreateAuctionForm({
 
   if (!showForm) {
     return (
-      <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
+      <div className="bg-panel border border-line rounded-xl p-6">
         <div className="text-center py-12">
           <Gavel size={48} className="mx-auto mb-4 text-gray-600" />
           <h3 className="text-lg font-bold text-white mb-2">Crée ta première enchère</h3>
@@ -133,8 +133,7 @@ export default function CreateAuctionForm({
           </p>
           <button
             onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-black"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
           >
             <Plus size={16} /> Nouvelle enchère
           </button>
@@ -144,8 +143,8 @@ export default function CreateAuctionForm({
   }
 
   return (
-    <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
-      <h2 className="text-lg font-bold text-white mb-6">Nouvelle enchère</h2>
+    <div className="bg-panel border border-line rounded-xl p-6">
+      <h2 className="h2 mb-6">Nouvelle enchère</h2>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Beat selection */}
@@ -158,13 +157,13 @@ export default function CreateAuctionForm({
               <Loader2 size={16} className="animate-spin" /> Chargement des beats...
             </div>
           ) : beats.length === 0 ? (
-            <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+            <div className="rounded-xl border border-white/10 bg-ink/5 p-4">
               <p className="text-sm text-gray-400">
                 Aucun beat validé n&apos;est disponible pour une nouvelle enchère.
               </p>
               <Link
                 href="/producers/upload"
-                className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-500/10 px-4 py-2 text-xs font-bold text-red-400"
+                className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-red-500/10 px-4 py-2 text-xs font-bold text-gray-400"
               >
                 <Plus size={14} />
                 Envoyer un nouveau beat
@@ -178,12 +177,10 @@ export default function CreateAuctionForm({
                   type="button"
                   onClick={() => setBeatId(beat.id)}
                   className={`flex items-center gap-3 p-3 rounded-xl border transition text-left ${
-                    beatId === beat.id
-                      ? 'border-[#e11d48] bg-[#e11d4810]'
-                      : 'border-[#1e1e2e] hover:border-[#e11d4840]'
+                    beatId === beat.id ? 'border-ink bg-ink/10' : 'border-line hover:border-ink/30'
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#667eea] to-[#764ba2] flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 bg-panel2 text-ink">
                     <Music size={16} className="text-white" />
                   </div>
                   <div className="min-w-0">
@@ -212,7 +209,7 @@ export default function CreateAuctionForm({
                 onChange={(e) => setStartPrice(e.target.value)}
                 min="1"
                 step="0.01"
-                className="w-full bg-[#0a0a0a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#e11d4840] pr-8"
+                className="w-full bg-paper border border-line rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-ink/30 pr-8"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
                 &euro;
@@ -232,7 +229,7 @@ export default function CreateAuctionForm({
                 min="0"
                 step="0.01"
                 placeholder="Optionnel"
-                className="w-full bg-[#0a0a0a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4840] pr-8"
+                className="w-full bg-paper border border-line rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm outline-none focus:border-ink/30 pr-8"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
                 &euro;
@@ -252,7 +249,7 @@ export default function CreateAuctionForm({
                 min="0"
                 step="0.01"
                 placeholder="Optionnel"
-                className="w-full bg-[#0a0a0a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4840] pr-8"
+                className="w-full bg-paper border border-line rounded-xl px-4 py-3 text-white placeholder-gray-500 text-sm outline-none focus:border-ink/30 pr-8"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
                 &euro;
@@ -262,7 +259,7 @@ export default function CreateAuctionForm({
         </div>
 
         {/* Licence mise aux enchères */}
-        <div className="bg-[#0a0a0a] border border-[#1e1e2e] rounded-xl p-4">
+        <div className="bg-paper border border-line rounded-xl p-4">
           <label className="text-sm font-semibold text-white mb-2 block">
             Licence mise aux enchères
           </label>
@@ -281,7 +278,7 @@ export default function CreateAuctionForm({
             <select
               value={durationHours}
               onChange={(e) => setDurationHours(e.target.value)}
-              className="w-full bg-[#0a0a0a] border border-[#1e1e2e] rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#e11d4840]"
+              className="w-full bg-paper border border-line rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-ink/30"
             >
               {DURATIONS.map((d) => (
                 <option key={d.value} value={d.value}>
@@ -294,7 +291,7 @@ export default function CreateAuctionForm({
             <label className="text-sm font-semibold text-white mb-2 block">
               Incrément des enchères
             </label>
-            <div className="rounded-xl border border-[#1e1e2e] bg-[#0a0a0a] px-4 py-3 text-sm text-gray-300">
+            <div className="rounded-xl border border-line bg-paper px-4 py-3 text-sm text-gray-300">
               5 &euro; — fixé automatiquement
             </div>
           </div>
@@ -312,15 +309,14 @@ export default function CreateAuctionForm({
           <button
             type="button"
             onClick={() => setShowForm(false)}
-            className="px-6 py-3 rounded-xl font-bold text-sm text-gray-400 border border-[#1e1e2e] hover:text-white transition"
+            className="px-6 py-3 rounded-xl font-bold text-sm text-gray-400 border border-line hover:text-white transition"
           >
             Annuler
           </button>
           <button
             type="submit"
             disabled={submitting || !beatId}
-            className="flex-1 py-3 rounded-xl font-bold text-sm text-black flex items-center justify-center gap-2 transition disabled:opacity-50"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+            className="flex-1 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition disabled:opacity-50 bg-ink text-paper hover:opacity-85"
           >
             {submitting ? (
               <>

@@ -272,21 +272,21 @@ export default function EditBeatPage() {
   }
 
   const inputClass =
-    'w-full rounded-xl border border-[#29293a] bg-[#0d0d12] px-4 py-3 text-sm text-white outline-none transition focus:border-[#e11d48] disabled:cursor-not-allowed disabled:opacity-50'
+    'w-full rounded-xl border border-line bg-paper px-4 py-3 text-sm text-white outline-none transition focus:border-ink disabled:cursor-not-allowed disabled:opacity-50'
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#09090d]">
+      <div className="min-h-screen bg-paper">
         <Header />
         <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="animate-spin text-[#e11d48]" size={32} />
+          <Loader2 className="animate-spin text-ink" size={32} />
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#09090d]">
+    <div className="min-h-screen bg-paper">
       <Header />
       <main className="mx-auto w-full max-w-4xl px-4 pb-20 pt-6 sm:px-6">
         <button
@@ -294,7 +294,7 @@ export default function EditBeatPage() {
           onClick={() =>
             window.history.length > 1 ? router.back() : router.push('/dashboard?tab=beats')
           }
-          className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-bold text-white transition hover:border-[#e11d48]/60 hover:bg-[#e11d48]/10"
+          className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-bold text-white transition hover:border-ink/60 hover:bg-ink/10"
         >
           <ArrowLeft size={18} />
           Retour à Mes Beats
@@ -307,12 +307,8 @@ export default function EditBeatPage() {
         ) : (
           <>
             <div className="mb-6">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#fb7185]">
-                Dashboard beatmaker
-              </p>
-              <h1 className="mt-2 text-2xl font-black text-white sm:text-3xl">
-                Modifier « {beat.title} »
-              </h1>
+              <p className="text-xs font-bold text-ink">Dashboard beatmaker</p>
+              <h1 className="h1 mt-2">Modifier « {beat.title} »</h1>
               <p className="mt-2 text-sm leading-relaxed text-gray-400">
                 Modifie les informations du beat et, avant son démarrage, la programmation de
                 l&apos;enchère.
@@ -338,12 +334,12 @@ export default function EditBeatPage() {
             )}
 
             <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-[#232332] bg-[#13131a] p-4">
+              <div className="rounded-xl border border-line bg-panel p-4">
                 <FileAudio className={beat.hasMp3 ? 'text-blue-400' : 'text-gray-600'} size={20} />
                 <p className="mt-2 text-sm font-bold text-white">MP3</p>
                 <p className="text-xs text-gray-500">{beat.hasMp3 ? 'Ajouté' : 'Non fourni'}</p>
               </div>
-              <div className="rounded-xl border border-[#232332] bg-[#13131a] p-4">
+              <div className="rounded-xl border border-line bg-panel p-4">
                 <FileAudio
                   className={beat.hasWav ? 'text-purple-400' : 'text-gray-600'}
                   size={20}
@@ -351,7 +347,7 @@ export default function EditBeatPage() {
                 <p className="mt-2 text-sm font-bold text-white">WAV</p>
                 <p className="text-xs text-gray-500">{beat.hasWav ? 'Ajouté' : 'Non fourni'}</p>
               </div>
-              <div className="rounded-xl border border-[#232332] bg-[#13131a] p-4">
+              <div className="rounded-xl border border-line bg-panel p-4">
                 <Layers className={beat.hasStems ? 'text-amber-400' : 'text-gray-600'} size={20} />
                 <p className="mt-2 text-sm font-bold text-white">Stems</p>
                 <p className="text-xs text-gray-500">{beat.hasStems ? 'Ajoutés' : 'Non fournis'}</p>
@@ -359,12 +355,12 @@ export default function EditBeatPage() {
             </div>
 
             {beat.status === 'REJECTED' && beat.rejectionType === 'CHANGES_REQUESTED' && (
-              <div className="mb-6 rounded-2xl border border-amber-500/25 bg-[#13131a] p-5">
-                <h2 className="font-bold text-white">Une nouvelle version est demandée</h2>
+              <div className="mb-6 rounded-2xl border border-amber-500/25 bg-panel p-5">
+                <h2 className="h2">Une nouvelle version est demandée</h2>
                 <p className="mt-2 text-sm text-gray-400">{beat.rejectionReason}</p>
                 <Link
                   href={`/producers/upload?edit=${beat.id}`}
-                  className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-black"
+                  className="mt-4 inline-flex min-h-11 items-center rounded-xl px-5 py-2 text-sm font-bold bg-ink text-paper hover:opacity-85"
                 >
                   Corriger les fichiers et renvoyer
                 </Link>
@@ -372,15 +368,15 @@ export default function EditBeatPage() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
-              <section className="rounded-2xl border border-[#232332] bg-[#13131a] p-5 sm:p-6">
+              <section className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
                 <div className="mb-5 flex items-center gap-3">
                   {beat.saleMode === 'LEASING' ? (
                     <ShoppingBag className="text-emerald-400" size={22} />
                   ) : (
-                    <Gavel className="text-[#fb7185]" size={22} />
+                    <Gavel className="text-ink" size={22} />
                   )}
                   <div>
-                    <h2 className="font-bold text-white">Informations du beat</h2>
+                    <h2 className="h2">Informations du beat</h2>
                     <p className="text-xs text-gray-500">
                       Vente {beat.saleMode === 'LEASING' ? 'en leasing' : 'exclusive aux enchères'}
                     </p>
@@ -482,7 +478,7 @@ export default function EditBeatPage() {
                   </div>
 
                   {beat.saleMode === 'LEASING' && (
-                    <div className="grid grid-cols-1 gap-4 border-t border-[#232332] pt-5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 border-t border-line pt-5 sm:grid-cols-2">
                       <div>
                         <label className="mb-2 block text-sm font-semibold text-white">
                           Prix licence MP3
@@ -519,18 +515,18 @@ export default function EditBeatPage() {
               </section>
 
               {beat.auction && (
-                <section className="rounded-2xl border border-[#e11d48]/25 bg-[#13131a] p-5 sm:p-6">
+                <section className="rounded-2xl border border-ink/25 bg-panel p-5 sm:p-6">
                   <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <Clock className="text-[#fb7185]" size={22} />
+                      <Clock className="text-ink" size={22} />
                       <div>
-                        <h2 className="font-bold text-white">Paramètres de l&apos;enchère</h2>
+                        <h2 className="h2">Paramètres de l&apos;enchère</h2>
                         <p className="text-xs text-gray-500">
                           {statusLabel} · {auctionBidCount} mise{auctionBidCount > 1 ? 's' : ''}
                         </p>
                       </div>
                     </div>
-                    <span className="rounded-full bg-[#e11d48]/15 px-3 py-1 text-[10px] font-bold uppercase text-[#fb7185]">
+                    <span className="rounded bg-ink/15 px-3 py-1 text-xs font-bold text-ink">
                       Licence exclusive
                     </span>
                   </div>
@@ -599,7 +595,7 @@ export default function EditBeatPage() {
                       </div>
                     </div>
                   ) : capabilities.canExtendAuction ? (
-                    <div className="rounded-xl border border-[#29293a] bg-[#0d0d12] p-4">
+                    <div className="rounded-xl border border-line bg-paper p-4">
                       <p className="text-sm font-bold text-white">
                         Fin actuelle : {formatDate(beat.auction.endTime)}
                       </p>
@@ -623,7 +619,7 @@ export default function EditBeatPage() {
                           type="button"
                           onClick={handleExtend}
                           disabled={extending}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#e11d48] px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-bold disabled:opacity-50 bg-ink text-paper hover:opacity-85"
                         >
                           {extending ? (
                             <Loader2 className="animate-spin" size={16} />
@@ -653,7 +649,7 @@ export default function EditBeatPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#e11d48] to-[#ff0033] px-6 text-sm font-black text-white disabled:opacity-50"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold disabled:opacity-50 bg-ink text-paper"
                   >
                     {saving ? <Loader2 className="animate-spin" size={17} /> : <Save size={17} />}
                     Enregistrer les modifications

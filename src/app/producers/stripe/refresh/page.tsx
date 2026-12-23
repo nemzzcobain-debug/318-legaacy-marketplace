@@ -26,7 +26,7 @@ export default function StripeRefreshPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-paper">
       <Header />
 
       <main className="max-w-lg mx-auto px-4 py-20 text-center">
@@ -39,20 +39,24 @@ export default function StripeRefreshPage() {
           Retour au tableau de bord
         </button>
         <RefreshCw size={48} className="text-yellow-400 mx-auto mb-6" />
-        <h1 className="text-2xl font-bold text-white mb-3">Session expirée</h1>
+        <h1 className="h1 mb-3">Session expirée</h1>
         <p className="text-gray-400 mb-8">
-          Votre session d'onboarding Stripe a expiré. Cliquez ci-dessous pour reprendre la configuration.
+          Votre session d'onboarding Stripe a expiré. Cliquez ci-dessous pour reprendre la
+          configuration.
         </p>
         <button
           onClick={retryOnboarding}
           disabled={loading}
-          className="px-8 py-3 rounded-xl font-bold text-white flex items-center justify-center gap-2 mx-auto disabled:opacity-50"
-          style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+          className="px-8 py-3 rounded-xl font-bold flex items-center justify-center gap-2 mx-auto disabled:opacity-50 bg-ink text-paper hover:opacity-85"
         >
           {loading ? (
-            <><Loader2 size={18} className="animate-spin" /> Chargement...</>
+            <>
+              <Loader2 size={18} className="animate-spin" /> Chargement...
+            </>
           ) : (
-            <><RefreshCw size={18} /> Reprendre la configuration</>
+            <>
+              <RefreshCw size={18} /> Reprendre la configuration
+            </>
           )}
         </button>
       </main>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Inter, Sofia_Sans_Extra_Condensed } from 'next/font/google'
+import { Geist, Sofia_Sans_Extra_Condensed } from 'next/font/google'
 import './globals.css'
 import './318.css'
 import Providers from '@/components/Providers'
@@ -10,7 +10,6 @@ import { Analytics } from '@vercel/analytics/react'
 // @ts-ignore - @vercel/speed-insights is optional
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
-const inter = Inter({ subsets: ['latin'] })
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 const display = Sofia_Sans_Extra_Condensed({
   subsets: ['latin'],
@@ -116,8 +115,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#08080a' },
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0c0c0d' },
+    { media: '(prefers-color-scheme: light)', color: '#f2f0ea' },
   ],
   colorScheme: 'dark light',
 }
@@ -129,7 +128,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <WebsiteJsonLd siteUrl={siteUrl} />
         <OrganizationJsonLd siteUrl={siteUrl} />
       </head>
-      <body className={`${inter.className} ${geist.variable} ${display.variable}`}>
+      <body className={`${geist.className} ${geist.variable} ${display.variable}`}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-red-600 focus:text-white focus:rounded"

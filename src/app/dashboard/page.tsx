@@ -119,10 +119,10 @@ export default function DashboardPage() {
 
   if (status === 'loading') {
     return (
-      <div className="min-h-screen bg-[#0a0a0a]">
+      <div className="min-h-screen bg-paper">
         <Header />
         <div className="flex items-center justify-center py-32">
-          <Loader2 size={32} className="text-red-500 animate-spin" />
+          <Loader2 size={32} className="text-gray-400 animate-spin" />
         </div>
       </div>
     )
@@ -189,7 +189,7 @@ function ArtistDashboard({ session }: { session: any }) {
       value: String(aStats?.total || 0),
       sub: `${aStats?.active || 0} en cours`,
       icon: Gavel,
-      color: '#e11d48',
+      color: 'rgb(var(--c-ink))',
       tab: 'my-auctions' as ArtistTab,
     },
     {
@@ -199,7 +199,7 @@ function ArtistDashboard({ session }: { session: any }) {
         ? `${Math.round(((aStats?.won || 0) / aStats.total) * 100)}% de réussite`
         : '0%',
       icon: Trophy,
-      color: '#2ed573',
+      color: 'rgb(var(--c-ink))',
       tab: 'my-auctions' as ArtistTab,
     },
     {
@@ -207,7 +207,7 @@ function ArtistDashboard({ session }: { session: any }) {
       value: String(pStats?.totalPurchases || 0),
       sub: `${pStats?.pendingCount || 0} en attente`,
       icon: ShoppingBag,
-      color: '#667eea',
+      color: 'rgb(var(--c-ink))',
       tab: 'purchases' as ArtistTab,
     },
     {
@@ -215,52 +215,35 @@ function ArtistDashboard({ session }: { session: any }) {
       value: `${(pStats?.totalSpent || 0).toLocaleString('fr-FR')}\u20AC`,
       sub: 'sur la plateforme',
       icon: DollarSign,
-      color: '#ff0033',
+      color: 'rgb(var(--c-ink))',
       tab: 'purchases' as ArtistTab,
     },
   ]
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a]">
+      <div className="min-h-screen bg-paper">
         <Header />
         <div className="flex items-center justify-center py-32">
-          <Loader2 size={32} className="text-red-500 animate-spin" />
+          <Loader2 size={32} className="text-gray-400 animate-spin" />
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-paper">
       <Header />
       <main className="max-w-7xl mx-auto px-4 md:px-6 py-8">
-        <button
-          type="button"
-          onClick={() => {
-            if (window.history.length > 1) {
-              router.back()
-            } else {
-              router.push('/')
-            }
-          }}
-          className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-950/20 transition hover:border-red-500 hover:bg-red-500/20 active:scale-[0.98]"
-          aria-label="Revenir à la page précédente"
-        >
-          <ArrowLeft size={19} className="text-red-400" />
-          Retour
-        </button>
-
         {/* Welcome */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-extrabold text-white">Mon Espace</h1>
+            <h1 className="h1">Mon Espace</h1>
             <p className="text-sm text-gray-400 mt-1">Bienvenue, {userName}</p>
           </div>
           <Link
             href="/marketplace"
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-black"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
           >
             <Gavel size={16} /> Explorer les enchères
           </Link>
@@ -297,7 +280,7 @@ function ArtistDashboard({ session }: { session: any }) {
               onClick={() => setActiveTab(id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                 activeTab === id
-                  ? 'bg-[#e11d4815] text-[#e11d48] border border-[#e11d4830]'
+                  ? 'bg-ink/10 text-ink border border-ink/20'
                   : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
               }`}
             >
@@ -314,36 +297,37 @@ function ArtistDashboard({ session }: { session: any }) {
                 <button
                   key={label}
                   onClick={() => tab && setActiveTab(tab)}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5 text-left hover:border-[#e11d4850] hover:bg-white/[0.02] transition-all cursor-pointer group"
+                  className="bg-panel border border-line rounded-xl p-5 text-left hover:border-ink/40 hover:bg-white/[0.02] transition-all cursor-pointer group"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div
                       className="w-10 h-10 rounded-lg flex items-center justify-center"
-                      style={{ background: `${color}15` }}
+                      style={{ background: 'rgb(var(--c-ink) / 0.08)' }}
                     >
                       <Icon size={18} style={{ color }} />
                     </div>
                     <ChevronRight
                       size={14}
-                      className="text-gray-700 group-hover:text-[#e11d48] transition-colors"
+                      className="text-gray-700 group-hover:text-ink transition-colors"
                     />
                   </div>
-                  <div className="text-2xl font-extrabold text-white">{value}</div>
+                  <div className="text-sm text-gray-400">{label}</div>
+                  <div className="text-2xl font-bold text-white">{value}</div>
                   <div className="text-xs text-gray-500 mt-0.5">{sub}</div>
                 </button>
               ))}
             </div>
 
             {/* Active Auctions */}
-            <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6 mb-6">
+            <div className="bg-panel border border-line rounded-xl p-6 mb-6">
               <div className="flex items-center justify-between mb-5">
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                  <h2 className="text-lg font-bold text-white">Mes enchères en cours</h2>
+                  <h2 className="h2">Mes enchères en cours</h2>
                 </div>
                 <button
                   onClick={() => setActiveTab('my-auctions')}
-                  className="text-xs text-[#e11d48] font-semibold flex items-center gap-1 hover:underline"
+                  className="text-xs text-ink font-semibold flex items-center gap-1 hover:underline"
                 >
                   Voir tout <ChevronRight size={14} />
                 </button>
@@ -366,7 +350,7 @@ function ArtistDashboard({ session }: { session: any }) {
                       className="flex items-center justify-between p-3.5 rounded-lg bg-white/[0.02] hover:bg-white/[0.04] transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-panel2 text-ink">
                           <Music size={16} className="text-white" />
                         </div>
                         <div>
@@ -383,9 +367,9 @@ function ArtistDashboard({ session }: { session: any }) {
                         </div>
                         <div className="flex items-center gap-2">
                           {auction.isLeader ? (
-                            <span className="text-[10px] font-bold text-[#2ed573]">Leader</span>
+                            <span className="text-xs font-bold text-green-400">Leader</span>
                           ) : (
-                            <span className="text-[10px] font-bold text-[#e11d48]">Dépassé</span>
+                            <span className="text-xs font-bold text-ink">Dépassé</span>
                           )}
                           <span className="text-xs text-gray-500 flex items-center gap-1">
                             <Clock size={10} />{' '}
@@ -401,12 +385,12 @@ function ArtistDashboard({ session }: { session: any }) {
 
             {/* Recent Purchases */}
             {(purchaseData?.purchases?.length || 0) > 0 && (
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
+              <div className="bg-panel border border-line rounded-xl p-6">
                 <div className="flex items-center justify-between mb-5">
-                  <h2 className="text-lg font-bold text-white">Derniers achats</h2>
+                  <h2 className="h2">Derniers achats</h2>
                   <button
                     onClick={() => setActiveTab('purchases')}
-                    className="text-xs text-[#e11d48] font-semibold flex items-center gap-1 hover:underline"
+                    className="text-xs text-ink font-semibold flex items-center gap-1 hover:underline"
                   >
                     Voir tout <ChevronRight size={14} />
                   </button>
@@ -418,8 +402,8 @@ function ArtistDashboard({ session }: { session: any }) {
                       className="flex items-center justify-between p-3 rounded-lg bg-white/[0.02]"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[#2ed57320] flex items-center justify-center">
-                          <CheckCircle size={14} className="text-[#2ed573]" />
+                        <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center">
+                          <CheckCircle size={14} className="text-green-400" />
                         </div>
                         <div>
                           <span className="text-sm font-semibold text-white">{p.beat?.title}</span>
@@ -438,7 +422,7 @@ function ArtistDashboard({ session }: { session: any }) {
 
             {/* CTA if no activity */}
             {(aStats?.total || 0) === 0 && (pStats?.totalPurchases || 0) === 0 && (
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-8 text-center">
+              <div className="bg-panel border border-line rounded-xl p-8 text-center">
                 <Headphones size={48} className="mx-auto mb-4 text-gray-600" />
                 <h3 className="text-lg font-bold text-white mb-2">Bienvenue sur 318 LEGAACY !</h3>
                 <p className="text-sm text-gray-400 mb-6 max-w-md mx-auto">
@@ -448,8 +432,7 @@ function ArtistDashboard({ session }: { session: any }) {
                 <div className="flex gap-3 justify-center">
                   <Link
                     href="/marketplace"
-                    className="px-6 py-3 rounded-xl font-bold text-sm text-black"
-                    style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+                    className="px-6 py-3 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
                   >
                     <span className="flex items-center gap-2">
                       <Gavel size={16} /> Marketplace
@@ -457,7 +440,7 @@ function ArtistDashboard({ session }: { session: any }) {
                   </Link>
                   <Link
                     href="/nouveautes"
-                    className="px-6 py-3 rounded-xl font-bold text-sm text-gray-300 border border-[#1e1e2e] hover:border-[#e11d48] transition"
+                    className="px-6 py-3 rounded-xl font-bold text-sm text-gray-300 border border-line hover:border-ink transition"
                   >
                     <span className="flex items-center gap-2">
                       <ShoppingBag size={16} /> Nouveautés
@@ -506,7 +489,7 @@ function ArtistAuctionsTab({
       id: 'active' as const,
       label: 'En cours',
       count: data?.active?.length || 0,
-      color: 'text-[#e11d48]',
+      color: 'text-ink',
     },
     {
       id: 'pending' as const,
@@ -518,7 +501,7 @@ function ArtistAuctionsTab({
       id: 'won' as const,
       label: 'Gagnées',
       count: data?.won?.length || 0,
-      color: 'text-[#2ed573]',
+      color: 'text-green-400',
     },
     {
       id: 'lost' as const,
@@ -546,7 +529,7 @@ function ArtistAuctionsTab({
             onClick={() => setSubTab(id)}
             className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${
               subTab === id
-                ? 'bg-[#e11d4815] text-[#e11d48] border-[#e11d4830]'
+                ? 'bg-ink/10 text-ink border-ink/20'
                 : 'text-gray-400 border-transparent hover:text-white hover:bg-white/5'
             }`}
           >
@@ -556,15 +539,14 @@ function ArtistAuctionsTab({
         ))}
       </div>
 
-      <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
+      <div className="bg-panel border border-line rounded-xl p-6">
         {(items?.length || 0) === 0 ? (
           <div className="text-center py-10">
             <Gavel size={40} className="mx-auto mb-3 text-gray-600" />
             <p className="text-gray-400 text-sm font-bold">Aucune enchère dans cette catégorie</p>
             <Link
               href="/marketplace"
-              className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-xl font-bold text-sm text-black"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
             >
               Voir le marketplace
             </Link>
@@ -584,7 +566,7 @@ function ArtistAuctionsTab({
                       e.stopPropagation()
                       if (auction.beat?.audioUrl) togglePlay(auction.id, auction.beat.audioUrl)
                     }}
-                    className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#1a1a2e] to-[#0a0a0f] flex items-center justify-center shrink-0 hover:scale-105 transition"
+                    className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition bg-panel2"
                   >
                     {playingId === auction.id ? (
                       <Pause size={14} className="text-white" />
@@ -608,20 +590,20 @@ function ArtistAuctionsTab({
                   {subTab === 'active' && (
                     <div className="flex items-center gap-2 justify-end">
                       {auction.isLeader ? (
-                        <span className="text-[10px] font-bold text-[#2ed573]">Leader</span>
+                        <span className="text-xs font-bold text-green-400">Leader</span>
                       ) : (
-                        <span className="text-[10px] font-bold text-[#e11d48]">Dépassé</span>
+                        <span className="text-xs font-bold text-ink">Dépassé</span>
                       )}
                     </div>
                   )}
                   {subTab === 'pending' && (
-                    <span className="text-[10px] font-bold text-amber-400">Paiement requis</span>
+                    <span className="text-xs font-bold text-amber-400">Paiement requis</span>
                   )}
                   {subTab === 'won' && (
-                    <span className="text-[10px] font-bold text-[#2ed573]">Gagné</span>
+                    <span className="text-xs font-bold text-green-400">Gagné</span>
                   )}
                   {subTab === 'lost' && (
-                    <span className="text-[10px] font-bold text-gray-500">
+                    <span className="text-xs font-bold text-gray-500">
                       Mon max: {auction.userLastBid}&euro;
                     </span>
                   )}
@@ -655,23 +637,19 @@ function ArtistPurchasesTab({
     <div>
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
+        <div className="bg-panel border border-line rounded-xl p-5">
           <div className="text-xs text-gray-500 mb-1">Total achats</div>
-          <div className="text-2xl font-extrabold text-white">
-            {data?.stats?.totalPurchases || 0}
-          </div>
+          <div className="text-2xl font-bold text-white">{data?.stats?.totalPurchases || 0}</div>
         </div>
-        <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
+        <div className="bg-panel border border-line rounded-xl p-5">
           <div className="text-xs text-gray-500 mb-1">Total dépensé</div>
-          <div className="text-2xl font-extrabold text-[#e11d48]">
+          <div className="text-2xl font-bold text-ink">
             {(data?.stats?.totalSpent || 0).toLocaleString('fr-FR')}&euro;
           </div>
         </div>
-        <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
+        <div className="bg-panel border border-line rounded-xl p-5">
           <div className="text-xs text-gray-500 mb-1">En attente</div>
-          <div className="text-2xl font-extrabold text-amber-400">
-            {data?.stats?.pendingCount || 0}
-          </div>
+          <div className="text-2xl font-bold text-amber-400">{data?.stats?.pendingCount || 0}</div>
         </div>
       </div>
 
@@ -681,14 +659,11 @@ function ArtistPurchasesTab({
           <h3 className="text-sm font-bold text-amber-400 mb-3">Paiements en attente</h3>
           <div className="space-y-2">
             {data!.pendingPayments.map((p: any) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between p-3 rounded-lg bg-black/20"
-              >
+              <div key={p.id} className="flex items-center justify-between p-3 rounded-lg bg-ink/5">
                 <span className="text-sm font-semibold text-white">{p.beat?.title}</span>
                 <Link
                   href={`/checkout/${p.id}`}
-                  className="px-4 py-1.5 rounded-lg bg-amber-500 text-black text-xs font-bold hover:bg-amber-400 transition"
+                  className="px-4 py-1.5 rounded-lg text-xs font-bold transition bg-ink text-paper hover:opacity-85"
                 >
                   Payer {p.finalPrice}&euro;
                 </Link>
@@ -699,8 +674,8 @@ function ArtistPurchasesTab({
       )}
 
       {/* Completed Purchases */}
-      <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
-        <h2 className="text-lg font-bold text-white mb-5">Mes beats achetés</h2>
+      <div className="bg-panel border border-line rounded-xl p-6">
+        <h2 className="h2 mb-5">Mes beats achetés</h2>
         {(data?.purchases?.length || 0) === 0 ? (
           <div className="text-center py-10">
             <ShoppingBag size={40} className="mx-auto mb-3 text-gray-600" />
@@ -708,14 +683,13 @@ function ArtistPurchasesTab({
             <div className="flex gap-3 justify-center mt-4">
               <Link
                 href="/marketplace"
-                className="px-5 py-2.5 rounded-xl font-bold text-sm text-black"
-                style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+                className="px-5 py-2.5 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
               >
                 Marketplace
               </Link>
               <Link
                 href="/nouveautes"
-                className="px-5 py-2.5 rounded-xl font-bold text-sm text-gray-400 border border-[#1e1e2e] hover:text-white transition"
+                className="px-5 py-2.5 rounded-xl font-bold text-sm text-gray-400 border border-line hover:text-white transition"
               >
                 Nouveautés
               </Link>
@@ -724,17 +698,14 @@ function ArtistPurchasesTab({
         ) : (
           <div className="space-y-3">
             {data!.purchases.map((purchase: any) => (
-              <div
-                key={purchase.id}
-                className="p-4 rounded-lg bg-white/[0.02] border border-[#1e1e2e]"
-              >
+              <div key={purchase.id} className="p-4 rounded-lg bg-white/[0.02] border border-line">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => {
                         if (purchase.beat?.audioUrl) togglePlay(purchase.id, purchase.beat.audioUrl)
                       }}
-                      className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#1a1a2e] to-[#0a0a0f] flex items-center justify-center shrink-0 hover:scale-105 transition"
+                      className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition bg-panel2"
                     >
                       {playingId === purchase.id ? (
                         <Pause size={14} className="text-white" />
@@ -751,15 +722,15 @@ function ArtistPurchasesTab({
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-bold text-[#2ed573]">
+                    <div className="text-sm font-bold text-green-400">
                       {purchase.finalPrice}&euro;
                     </div>
                     <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                      className={`text-xs font-bold px-2 py-0.5 rounded ${
                         purchase.winningLicense === 'EXCLUSIVE'
                           ? 'bg-amber-500/20 text-amber-400'
                           : purchase.winningLicense === 'PREMIUM'
-                            ? 'bg-[#e11d48]/20 text-[#e11d48]'
+                            ? 'bg-ink/20 text-ink'
                             : 'bg-gray-500/20 text-gray-400'
                       }`}
                     >
@@ -767,8 +738,8 @@ function ArtistPurchasesTab({
                     </span>
                   </div>
                 </div>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-3 pt-3 border-t border-[#1e1e2e]">
-                  <span className="text-[10px] text-gray-500">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-3 pt-3 border-t border-line">
+                  <span className="text-xs text-gray-500">
                     {LICENSE_RIGHTS[purchase.winningLicense] || ''}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
@@ -776,25 +747,25 @@ function ArtistPurchasesTab({
                       href={`/api/purchases/${purchase.id}/contract`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 text-[10px] text-[#ff4d6d] px-2 py-1 rounded bg-[#e11d48]/10 hover:bg-[#e11d48]/20 transition"
+                      className="flex items-center gap-1 text-xs text-ink px-2 py-1 rounded bg-ink/10 hover:bg-ink/20 transition"
                       aria-label={`Télécharger le contrat PDF pour ${purchase.beat?.title}`}
                     >
                       <FileText size={10} /> Contrat PDF
                     </a>
                     {purchase.beat?.audioUrl && (
-                      <span className="flex items-center gap-1 text-[10px] text-gray-500 px-2 py-1 rounded bg-white/5">
+                      <span className="flex items-center gap-1 text-xs text-gray-500 px-2 py-1 rounded bg-white/5">
                         <FileAudio size={10} /> MP3
                       </span>
                     )}
                     {(purchase.winningLicense === 'PREMIUM' ||
                       purchase.winningLicense === 'EXCLUSIVE') &&
                       purchase.beat?.hasWav && (
-                        <span className="flex items-center gap-1 text-[10px] text-[#e11d48] px-2 py-1 rounded bg-[#e11d48]/10">
+                        <span className="flex items-center gap-1 text-xs text-ink px-2 py-1 rounded bg-ink/10">
                           <FileAudio size={10} /> WAV
                         </span>
                       )}
                     {purchase.winningLicense === 'EXCLUSIVE' && purchase.beat?.hasStems && (
-                      <span className="flex items-center gap-1 text-[10px] text-amber-400 px-2 py-1 rounded bg-amber-500/10">
+                      <span className="flex items-center gap-1 text-xs text-amber-400 px-2 py-1 rounded bg-amber-500/10">
                         <Package size={10} /> Stems
                       </span>
                     )}
@@ -813,41 +784,24 @@ function ArtistPurchasesTab({
 function ArtistSettingsTab({ userName }: { userName: string }) {
   return (
     <div className="space-y-6">
-      <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
-        <h2 className="text-lg font-bold text-white mb-6">Profil</h2>
-        <div className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-1.5">
-              Nom d&apos;affichage
-            </label>
-            <input
-              type="text"
-              defaultValue={userName}
-              className="w-full max-w-md px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white text-sm outline-none focus:border-[#e11d4850]"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-1.5">Bio</label>
-            <textarea
-              rows={3}
-              defaultValue=""
-              className="w-full max-w-md px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white text-sm outline-none focus:border-[#e11d4850] resize-none"
-            />
-          </div>
-          <button
-            className="px-6 py-2.5 rounded-xl font-bold text-sm text-black"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-          >
-            Sauvegarder
-          </button>
-        </div>
+      <div className="border border-line bg-panel p-6">
+        <h2 className="h2 mb-2">Profil</h2>
+        <p className="mb-5 text-sm text-gray-400">
+          Connecté en tant que {userName}. Nom, photo, présentation, mot de passe et notifications.
+        </p>
+        <Link
+          href="/profile/edit"
+          className="inline-flex items-center rounded bg-ink px-5 py-2.5 text-sm font-bold text-paper hover:opacity-85"
+        >
+          Modifier mon profil
+        </Link>
       </div>
 
       {/* Become Producer CTA */}
-      <div className="bg-gradient-to-r from-[#e11d48]/10 to-[#ff0033]/5 border border-[#e11d48]/30 rounded-xl p-6">
+      <div className="border border-ink/30 rounded-xl p-6 bg-panel">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#e11d48]/20 flex items-center justify-center shrink-0">
-            <Music size={24} className="text-[#e11d48]" />
+          <div className="w-12 h-12 rounded-xl bg-ink/20 flex items-center justify-center shrink-0">
+            <Music size={24} className="text-ink" />
           </div>
           <div className="flex-1">
             <h3 className="text-base font-bold text-white mb-1">Tu fais de la musique ?</h3>
@@ -857,8 +811,7 @@ function ArtistSettingsTab({ userName }: { userName: string }) {
           </div>
           <Link
             href="/producers"
-            className="px-5 py-2.5 rounded-xl font-bold text-sm text-black shrink-0"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+            className="px-5 py-2.5 rounded-xl font-bold text-sm shrink-0 bg-ink text-paper hover:opacity-85"
           >
             Postuler
           </Link>
@@ -965,7 +918,7 @@ function ProducerDashboard({ session }: { session: any }) {
     { id: 'overview', label: "Vue d'ensemble", icon: BarChart3 },
     { id: 'beats', label: 'Mes Beats', icon: Music },
     { id: 'auctions', label: 'Mes Ventes', icon: DollarSign },
-    { id: 'analytics', label: 'Analytics', icon: TrendingUp },
+    { id: 'analytics', label: 'Statistiques', icon: TrendingUp },
     { id: 'badges', label: 'Badges', icon: Award },
     { id: 'settings', label: 'Paramètres', icon: Settings },
   ]
@@ -974,10 +927,10 @@ function ProducerDashboard({ session }: { session: any }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a]">
+      <div className="min-h-screen bg-paper">
         <Header />
         <div className="flex items-center justify-center py-32">
-          <Loader2 size={32} className="text-red-500 animate-spin" />
+          <Loader2 size={32} className="text-gray-400 animate-spin" />
         </div>
       </div>
     )
@@ -990,7 +943,7 @@ function ProducerDashboard({ session }: { session: any }) {
       value: `${stats?.totalRevenue?.toLocaleString('fr-FR') || 0}\u20AC`,
       sub: `${stats?.totalSales || 0} vente${(stats?.totalSales || 0) > 1 ? 's' : ''}`,
       icon: DollarSign,
-      color: '#e11d48',
+      color: 'rgb(var(--c-ink))',
       tab: 'analytics' as ProducerTab,
     },
     {
@@ -998,7 +951,7 @@ function ProducerDashboard({ session }: { session: any }) {
       value: String(stats?.totalBeats || 0),
       sub: 'sur la plateforme',
       icon: Music,
-      color: '#667eea',
+      color: 'rgb(var(--c-ink))',
       tab: 'beats' as ProducerTab,
     },
     {
@@ -1006,7 +959,7 @@ function ProducerDashboard({ session }: { session: any }) {
       value: String(stats?.activeAuctionsCount || 0),
       sub: 'en cours',
       icon: Gavel,
-      color: '#ff0033',
+      color: 'rgb(var(--c-ink))',
       tab: 'auctions' as ProducerTab,
     },
     {
@@ -1014,35 +967,19 @@ function ProducerDashboard({ session }: { session: any }) {
       value: String(stats?.totalBidsReceived || 0),
       sub: 'sur tes beats',
       icon: TrendingUp,
-      color: '#2ed573',
+      color: 'rgb(var(--c-ink))',
       tab: 'auctions' as ProducerTab,
     },
   ]
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-paper">
       <Header />
       <main className="max-w-7xl mx-auto px-4 md:px-6 py-8">
-        <button
-          type="button"
-          onClick={() => {
-            if (window.history.length > 1) {
-              router.back()
-            } else {
-              router.push('/')
-            }
-          }}
-          className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-950/20 transition hover:border-red-500 hover:bg-red-500/20 active:scale-[0.98]"
-          aria-label="Revenir à la page précédente"
-        >
-          <ArrowLeft size={19} className="text-red-400" />
-          Retour
-        </button>
-
         {/* Welcome */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-extrabold text-white">Dashboard Producteur</h1>
+            <h1 className="h1">Tableau de bord</h1>
             <p className="text-sm text-gray-400 mt-1">Bienvenue, {userName}</p>
           </div>
           <Link
@@ -1051,8 +988,7 @@ function ProducerDashboard({ session }: { session: any }) {
                 ? '/dashboard?tab=settings'
                 : '/producers/upload'
             }
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-black"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
           >
             {stripeGrace?.graceStatus === 'suspended' ? (
               <>
@@ -1086,7 +1022,7 @@ function ProducerDashboard({ session }: { session: any }) {
                 <CountdownTimer endTime={stripeGrace.graceDeadline} size="sm" />
                 <button
                   onClick={() => setActiveTab('settings')}
-                  className="rounded-lg bg-yellow-400 px-3 py-2 text-xs font-bold text-black"
+                  className="rounded-lg px-3 py-2 text-xs font-bold bg-ink text-paper hover:opacity-85"
                 >
                   Configurer
                 </button>
@@ -1110,7 +1046,7 @@ function ProducerDashboard({ session }: { session: any }) {
             </div>
             <button
               onClick={() => setActiveTab('settings')}
-              className="mt-3 rounded-lg bg-red-500 px-4 py-2 text-xs font-bold text-white md:mt-0"
+              className="mt-3 rounded-lg px-4 py-2 text-xs font-bold md:mt-0 bg-ink text-paper hover:opacity-85"
             >
               Terminer l’inscription
             </button>
@@ -1118,7 +1054,7 @@ function ProducerDashboard({ session }: { session: any }) {
         )}
 
         {error && (
-          <div className="flex items-center gap-2 p-3 mb-6 rounded-lg bg-[#ff475715] border border-[#ff475730] text-[#ff4757] text-sm">
+          <div className="flex items-center gap-2 p-3 mb-6 rounded-lg bg-ink/10 border border-ink/20 text-red-400 text-sm">
             <AlertCircle size={16} /> {error}
           </div>
         )}
@@ -1133,7 +1069,7 @@ function ProducerDashboard({ session }: { session: any }) {
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2.5 text-[11px] font-semibold transition-all ${activeTab === id ? 'border-[#e11d4830] bg-[#e11d4815] text-[#e11d48]' : 'border-transparent text-gray-400'}`}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2.5 text-xs font-semibold transition-all ${activeTab === id ? 'border-ink/20 bg-ink/10 text-ink' : 'border-transparent text-gray-400'}`}
             >
               <Icon size={16} />
               <span>{label}</span>
@@ -1147,7 +1083,7 @@ function ProducerDashboard({ session }: { session: any }) {
               onChange={(event) => {
                 if (event.target.value) setActiveTab(event.target.value as ProducerTab)
               }}
-              className={`h-full w-full appearance-none rounded-xl border px-1 py-2.5 text-center text-[11px] font-semibold outline-none ${['analytics', 'badges', 'settings'].includes(activeTab) ? 'border-[#e11d4830] bg-[#e11d4815] text-[#e11d48]' : 'border-transparent bg-transparent text-gray-400'}`}
+              className={`h-full w-full appearance-none rounded-xl border px-1 py-2.5 text-center text-xs font-semibold outline-none ${['analytics', 'badges', 'settings'].includes(activeTab) ? 'border-ink/20 bg-ink/10 text-ink' : 'border-transparent bg-transparent text-gray-400'}`}
             >
               <option value="" disabled>
                 Plus
@@ -1165,7 +1101,7 @@ function ProducerDashboard({ session }: { session: any }) {
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${activeTab === id ? 'bg-[#e11d4815] text-[#e11d48] border border-[#e11d4830]' : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'}`}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${activeTab === id ? 'bg-ink/10 text-ink border border-ink/20' : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'}`}
             >
               <Icon size={16} /> {label}
             </button>
@@ -1180,36 +1116,37 @@ function ProducerDashboard({ session }: { session: any }) {
                 <button
                   key={label}
                   onClick={() => tab && setActiveTab(tab)}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5 text-left hover:border-[#e11d4850] hover:bg-white/[0.02] transition-all cursor-pointer group"
+                  className="bg-panel border border-line rounded-xl p-5 text-left hover:border-ink/40 hover:bg-white/[0.02] transition-all cursor-pointer group"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div
                       className="w-10 h-10 rounded-lg flex items-center justify-center"
-                      style={{ background: `${color}15` }}
+                      style={{ background: 'rgb(var(--c-ink) / 0.08)' }}
                     >
                       <Icon size={18} style={{ color }} />
                     </div>
                     <ChevronRight
                       size={14}
-                      className="text-gray-700 group-hover:text-[#e11d48] transition-colors"
+                      className="text-gray-700 group-hover:text-ink transition-colors"
                     />
                   </div>
-                  <div className="text-2xl font-extrabold text-white">{value}</div>
+                  <div className="text-sm text-gray-400">{label}</div>
+                  <div className="text-2xl font-bold text-white">{value}</div>
                   <div className="text-xs text-gray-500 mt-0.5">{sub}</div>
                 </button>
               ))}
             </div>
 
             {/* Active Auctions */}
-            <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6 mb-6">
+            <div className="bg-panel border border-line rounded-xl p-6 mb-6">
               <div className="flex items-center justify-between mb-5">
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                  <h2 className="text-lg font-bold text-white">Enchères en cours</h2>
+                  <h2 className="h2">Enchères en cours</h2>
                 </div>
                 <button
                   onClick={() => setActiveTab('auctions')}
-                  className="text-xs text-[#e11d48] font-semibold flex items-center gap-1 hover:underline"
+                  className="text-xs text-ink font-semibold flex items-center gap-1 hover:underline"
                 >
                   Voir tout <ChevronRight size={14} />
                 </button>
@@ -1231,7 +1168,7 @@ function ProducerDashboard({ session }: { session: any }) {
                       className="flex items-center justify-between p-3.5 rounded-lg bg-white/[0.02] hover:bg-white/[0.04] transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-panel2 text-ink">
                           <Music size={16} className="text-white" />
                         </div>
                         <div>
@@ -1243,10 +1180,8 @@ function ProducerDashboard({ session }: { session: any }) {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm font-bold text-[#e11d48]">
-                          {auction.currentBid}&euro;
-                        </div>
-                        <div className="text-xs text-[#2ed573] flex items-center gap-1">
+                        <div className="text-sm font-bold text-ink">{auction.currentBid}&euro;</div>
+                        <div className="text-xs text-green-400 flex items-center gap-1">
                           <Clock size={10} />{' '}
                           <CountdownTimer endTime={auction.endTime} size="sm" showIcon={false} />
                         </div>
@@ -1259,8 +1194,8 @@ function ProducerDashboard({ session }: { session: any }) {
 
             {/* Recent Activity */}
             {(data?.recentBids?.length || 0) > 0 && (
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
-                <h2 className="text-lg font-bold text-white mb-5">Activité récente</h2>
+              <div className="bg-panel border border-line rounded-xl p-6">
+                <h2 className="h2 mb-5">Activité récente</h2>
                 <div className="space-y-3">
                   {data!.recentBids.map((bid: any) => (
                     <div
@@ -1268,7 +1203,7 @@ function ProducerDashboard({ session }: { session: any }) {
                       className="flex items-center justify-between p-3 rounded-lg bg-white/[0.02]"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#667eea20] flex items-center justify-center text-[#667eea] text-xs font-bold">
+                        <div className="w-8 h-8 rounded-full bg-panel2 flex items-center justify-center text-ink text-xs font-bold">
                           {(bid.user.displayName || bid.user.name || '?').charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -1278,7 +1213,7 @@ function ProducerDashboard({ session }: { session: any }) {
                           <span className="text-sm text-gray-500"> a enchéri sur</span>
                           <Link
                             href={`/auction/${bid.auction.id}`}
-                            className="text-sm text-[#e11d48] font-semibold hover:underline"
+                            className="text-sm text-ink font-semibold hover:underline"
                           >
                             {bid.auction.beat.title}
                           </Link>
@@ -1286,7 +1221,7 @@ function ProducerDashboard({ session }: { session: any }) {
                       </div>
                       <div className="text-right">
                         <div className="text-sm font-bold text-white">{bid.amount}&euro;</div>
-                        <div className="text-[10px] text-gray-600">
+                        <div className="text-xs text-gray-600">
                           {new Date(bid.createdAt).toLocaleDateString('fr-FR', {
                             day: 'numeric',
                             month: 'short',
@@ -1319,21 +1254,21 @@ function ProducerDashboard({ session }: { session: any }) {
           <div className="space-y-6">
             {/* Revenue Summary */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
+              <div className="bg-panel border border-line rounded-xl p-5">
                 <div className="text-xs text-gray-500 mb-1">Disponible (en attente)</div>
-                <div className="text-2xl font-extrabold text-[#e11d48]">
+                <div className="text-2xl font-bold text-ink">
                   {(stats?.pendingRevenue || 0).toLocaleString('fr-FR')}&euro;
                 </div>
               </div>
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
+              <div className="bg-panel border border-line rounded-xl p-5">
                 <div className="text-xs text-gray-500 mb-1">Total versé</div>
-                <div className="text-2xl font-extrabold text-[#2ed573]">
+                <div className="text-2xl font-bold text-green-400">
                   {(stats?.paidRevenue || 0).toLocaleString('fr-FR')}&euro;
                 </div>
               </div>
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
+              <div className="bg-panel border border-line rounded-xl p-5">
                 <div className="text-xs text-gray-500 mb-1">Revenus total (85%)</div>
-                <div className="text-2xl font-extrabold text-white">
+                <div className="text-2xl font-bold text-white">
                   {(stats?.totalRevenue || 0).toLocaleString('fr-FR')}&euro;
                 </div>
               </div>
@@ -1341,12 +1276,10 @@ function ProducerDashboard({ session }: { session: any }) {
 
             <CreateAuctionForm onCreated={() => fetchData()} />
             {(data?.activeAuctions?.length || 0) > 0 && (
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
-                <h2 className="text-lg font-bold text-white mb-5">
-                  Enchères actives ({data!.activeAuctions.length})
-                </h2>
+              <div className="bg-panel border border-line rounded-xl p-6">
+                <h2 className="h2 mb-5">Enchères actives ({data!.activeAuctions.length})</h2>
                 {extensionMessage && (
-                  <div className="mb-4 rounded-lg border border-[#2ed57340] bg-[#2ed57310] px-4 py-3 text-sm text-[#2ed573]">
+                  <div className="mb-4 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-400">
                     {extensionMessage}
                   </div>
                 )}
@@ -1360,7 +1293,7 @@ function ProducerDashboard({ session }: { session: any }) {
                         <div>
                           <Link
                             href={`/auction/${auction.id}`}
-                            className="text-sm font-bold text-white hover:text-[#e11d48]"
+                            className="text-sm font-bold text-white hover:text-ink"
                           >
                             {auction.beat.title}
                           </Link>
@@ -1372,10 +1305,10 @@ function ProducerDashboard({ session }: { session: any }) {
                         </div>
                         <div className="flex items-center justify-between gap-4 sm:justify-end">
                           <div className="text-right">
-                            <div className="text-lg font-extrabold text-[#e11d48]">
+                            <div className="text-lg font-bold text-ink">
                               {auction.currentBid}&euro;
                             </div>
-                            <div className="flex items-center justify-end gap-1 text-xs text-[#2ed573]">
+                            <div className="flex items-center justify-end gap-1 text-xs text-green-400">
                               <Clock size={10} />{' '}
                               <CountdownTimer
                                 endTime={auction.endTime}
@@ -1393,7 +1326,7 @@ function ProducerDashboard({ session }: { session: any }) {
                                   extensionAuctionId === auction.id ? null : auction.id
                                 )
                               }}
-                              className="rounded-lg border border-[#e11d4850] bg-[#e11d4810] px-3 py-2 text-xs font-bold text-[#e11d48] transition-colors hover:bg-[#e11d4820]"
+                              className="rounded-lg border border-ink/40 bg-ink/10 px-3 py-2 text-xs font-bold text-ink transition-colors hover:bg-ink/10"
                             >
                               Prolonger
                             </button>
@@ -1402,12 +1335,12 @@ function ProducerDashboard({ session }: { session: any }) {
                       </div>
 
                       {extensionAuctionId === auction.id && (
-                        <div className="mt-3 flex flex-col gap-3 border-t border-[#1e1e2e] pt-3 sm:flex-row sm:items-center sm:justify-end">
+                        <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-end">
                           <label className="text-xs text-gray-400">Ajouter à la durée :</label>
                           <select
                             value={extensionHours}
                             onChange={(e) => setExtensionHours(Number(e.target.value))}
-                            className="rounded-lg border border-[#2a2a35] bg-[#0d0d12] px-3 py-2 text-sm text-white outline-none focus:border-[#e11d48]"
+                            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm text-white outline-none focus:border-ink"
                           >
                             {[1, 3, 6, 12, 24, 48].map((hours) => (
                               <option key={hours} value={hours}>
@@ -1419,7 +1352,7 @@ function ProducerDashboard({ session }: { session: any }) {
                             type="button"
                             disabled={extendingAuctionId === auction.id}
                             onClick={() => extendAuction(auction.id)}
-                            className="flex items-center justify-center gap-2 rounded-lg bg-[#e11d48] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#be123c] disabled:cursor-not-allowed disabled:opacity-60"
+                            className="flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 bg-ink text-paper hover:opacity-85"
                           >
                             {extendingAuctionId === auction.id && (
                               <Loader2 size={13} className="animate-spin" />
@@ -1434,10 +1367,8 @@ function ProducerDashboard({ session }: { session: any }) {
               </div>
             )}
             {(data?.completedAuctions?.length || 0) > 0 && (
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
-                <h2 className="text-lg font-bold text-white mb-5">
-                  Ventes terminées ({data!.completedAuctions.length})
-                </h2>
+              <div className="bg-panel border border-line rounded-xl p-6">
+                <h2 className="h2 mb-5">Ventes terminées ({data!.completedAuctions.length})</h2>
                 <div className="space-y-3">
                   {data!.completedAuctions.map((auction: any) => (
                     <div
@@ -1453,10 +1384,10 @@ function ProducerDashboard({ session }: { session: any }) {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-sm font-bold text-[#2ed573]">
+                        <div className="text-sm font-bold text-green-400">
                           {auction.finalPrice}&euro;
                         </div>
-                        <div className="text-[10px] text-gray-600">
+                        <div className="text-xs text-gray-600">
                           Montant net producteur : {auction.producerPayout}&euro;
                           {auction.paidAt ? ' &middot; Payé' : ' &middot; En attente'}
                         </div>
@@ -1467,10 +1398,8 @@ function ProducerDashboard({ session }: { session: any }) {
               </div>
             )}
             {(data?.endedNoSale?.length || 0) > 0 && (
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
-                <h2 className="text-lg font-bold text-white mb-5">
-                  Sans vente ({data!.endedNoSale.length})
-                </h2>
+              <div className="bg-panel border border-line rounded-xl p-6">
+                <h2 className="h2 mb-5">Sans vente ({data!.endedNoSale.length})</h2>
                 <div className="space-y-3">
                   {data!.endedNoSale.map((auction: any) => (
                     <div
@@ -1483,7 +1412,7 @@ function ProducerDashboard({ session }: { session: any }) {
                           Départ : {auction.startPrice}&euro; &middot; 0 enchère
                         </div>
                       </div>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#ffffff10] text-gray-500">
+                      <span className="text-xs font-bold px-2 py-0.5 rounded bg-ink/10 text-gray-500">
                         Expiré
                       </span>
                     </div>
@@ -1593,7 +1522,7 @@ function ProducerBeatsTab({
 
   return (
     <>
-      <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
+      <div className="bg-panel border border-line rounded-xl p-6">
         {beats.length === 0 ? (
           <div className="text-center py-12">
             <Music size={48} className="mx-auto mb-4 text-gray-600" />
@@ -1603,8 +1532,7 @@ function ProducerBeatsTab({
             </p>
             <Link
               href="/producers/upload"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-black"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
             >
               <Plus size={16} /> Ajouter un beat
             </Link>
@@ -1612,11 +1540,10 @@ function ProducerBeatsTab({
         ) : (
           <>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold text-white">Mes Beats ({beats.length})</h2>
+              <h2 className="h2">Mes Beats ({beats.length})</h2>
               <Link
                 href="/producers/upload"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-xs text-black"
-                style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-xs bg-ink text-paper hover:opacity-85"
               >
                 <Plus size={14} /> Ajouter
               </Link>
@@ -1634,12 +1561,12 @@ function ProducerBeatsTab({
                 return (
                   <div
                     key={beat.id}
-                    className={`flex flex-col gap-3 rounded-lg p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${isHighlighted ? 'bg-[#e11d48]/10 border border-[#e11d48]/30 ring-1 ring-[#e11d48]/20' : 'bg-white/[0.02] hover:bg-white/[0.04]'}`}
+                    className={`flex flex-col gap-3 rounded-lg p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${isHighlighted ? 'bg-ink/10 border border-ink/30 ring-1 ring-ink/20' : 'bg-white/[0.02] hover:bg-white/[0.04]'}`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <button
                         onClick={() => togglePlay(beat.id, beat.audioUrl)}
-                        className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center shrink-0 hover:scale-105 transition-transform"
+                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-transform bg-panel2 text-ink"
                       >
                         {playingId === beat.id ? (
                           <Pause size={14} className="text-white" />
@@ -1651,10 +1578,10 @@ function ProducerBeatsTab({
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-bold text-white">{beat.title}</span>
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${
+                            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold ${
                               beat.saleMode === 'LEASING'
                                 ? 'bg-emerald-500/15 text-emerald-400'
-                                : 'bg-[#e11d48]/15 text-[#fb7185]'
+                                : 'bg-ink/15 text-ink'
                             }`}
                           >
                             {beat.saleMode === 'LEASING' ? (
@@ -1669,13 +1596,13 @@ function ProducerBeatsTab({
                           </span>
                           {producerReviewStatus && (
                             <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${producerReviewStatus.classes}`}
+                              className={`inline-flex rounded px-2 py-0.5 text-xs font-bold ${producerReviewStatus.classes}`}
                             >
                               {producerReviewStatus.label}
                             </span>
                           )}
                           {showNewBadge && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#e11d48]/15 text-[#e11d48] text-[10px] font-bold uppercase animate-pulse">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-ink/15 text-ink text-xs font-bold animate-pulse">
                               <Sparkles size={10} /> Nouveau
                             </span>
                           )}
@@ -1708,7 +1635,7 @@ function ProducerBeatsTab({
                                 projet DAW, puis envoie une capture ou une courte vidéo montrant la
                                 timeline et les pistes.
                               </p>
-                              <p className="mt-2 font-mono text-base font-black tracking-wider text-white">
+                              <p className="mt-2 font-mono text-base font-bold text-white">
                                 {beat.aiEvidenceCode}
                               </p>
                               <p
@@ -1722,7 +1649,7 @@ function ProducerBeatsTab({
                               </p>
                               <Link
                                 href="/messages"
-                                className="mt-2 inline-flex rounded-lg bg-amber-400 px-3 py-2 text-xs font-black text-black hover:bg-amber-300"
+                                className="mt-2 inline-flex rounded-lg px-3 py-2 text-xs font-bold bg-ink text-paper hover:opacity-85"
                               >
                                 Envoyer mes preuves
                               </Link>
@@ -1740,7 +1667,8 @@ function ProducerBeatsTab({
                                   : 'Un contrôle complémentaire est nécessaire'}
                             </p>
                             <p className="mt-1 text-xs text-gray-300">
-                              Contacte 318 LEGAACY depuis la messagerie pour régulariser la situation.
+                              Contacte 318 LEGAACY depuis la messagerie pour régulariser la
+                              situation.
                             </p>
                             <Link
                               href="/messages"
@@ -1764,7 +1692,7 @@ function ProducerBeatsTab({
                         </div>
                       </div>
                       <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${beat.status === 'ACTIVE' ? 'bg-[#2ed57320] text-[#2ed573]' : beat.status === 'PENDING' ? 'bg-amber-500/20 text-amber-400' : beat.status === 'REJECTED' ? 'bg-red-500/20 text-red-400' : beat.status === 'SOLD' ? 'bg-[#e11d4820] text-[#e11d48]' : 'bg-[#ffffff10] text-gray-500'}`}
+                        className={`text-xs font-bold px-2 py-0.5 rounded ${beat.status === 'ACTIVE' ? 'bg-green-500/10 text-green-400' : beat.status === 'PENDING' ? 'bg-amber-500/20 text-amber-400' : beat.status === 'REJECTED' ? 'bg-red-500/20 text-red-400' : beat.status === 'SOLD' ? 'bg-ink/10 text-ink' : 'bg-ink/10 text-gray-500'}`}
                       >
                         {beat.status === 'ACTIVE'
                           ? 'Actif'
@@ -1821,10 +1749,10 @@ function ProducerBeatsTab({
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/70"
             onClick={() => !deleting && setDeleteTarget(null)}
           />
-          <div className="relative bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+          <div className="relative bg-panel border border-line rounded-2xl p-6 max-w-sm w-full">
             <button
               onClick={() => !deleting && setDeleteTarget(null)}
               className="absolute top-4 right-4 text-gray-500 hover:text-white transition"
@@ -1859,14 +1787,14 @@ function ProducerBeatsTab({
               <button
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="flex-1 py-3 rounded-xl font-bold text-sm text-gray-300 bg-white/5 border border-[#1e1e2e] hover:bg-white/10 transition disabled:opacity-50"
+                className="flex-1 py-3 rounded-xl font-bold text-sm text-gray-300 bg-white/5 border border-line hover:bg-white/10 transition disabled:opacity-50"
               >
                 Annuler
               </button>
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="flex-1 py-3 rounded-xl font-bold text-sm text-white bg-red-600 hover:bg-red-700 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 py-3 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 disabled:opacity-50 bg-ink text-paper hover:opacity-85"
               >
                 {deleting ? (
                   <>
@@ -1930,13 +1858,13 @@ function ProducerSettingsTab({ userName }: { userName: string }) {
   return (
     <div className="space-y-6">
       {/* Stripe Connect */}
-      <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
+      <div className="bg-panel border border-line rounded-xl p-6">
         <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-lg bg-[#635BFF15] flex items-center justify-center">
-            <CreditCard size={20} className="text-[#635BFF]" />
+          <div className="w-10 h-10 rounded-lg bg-panel2 flex items-center justify-center">
+            <CreditCard size={20} className="text-ink" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Paiements Stripe</h2>
+            <h2 className="h2">Paiements Stripe</h2>
             <p className="text-xs text-gray-500">
               Reçois 85% de chaque vente directement sur ton compte
             </p>
@@ -1950,8 +1878,8 @@ function ProducerSettingsTab({ userName }: { userName: string }) {
         ) : stripeStatus === 'active' ? (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <CheckCircle size={18} className="text-[#2ed573]" />
-              <span className="text-sm font-semibold text-[#2ed573]">Compte Stripe actif</span>
+              <CheckCircle size={18} className="text-green-400" />
+              <span className="text-sm font-semibold text-green-400">Compte Stripe actif</span>
             </div>
             <p className="text-xs text-gray-500">
               Ton compte est configuré. Les paiements sont transférés automatiquement chaque
@@ -1962,7 +1890,7 @@ function ProducerSettingsTab({ userName }: { userName: string }) {
                 href={stripeDashboard}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#635BFF15] text-[#635BFF] text-xs font-semibold hover:bg-[#635BFF25] transition"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-panel2 text-ink text-xs font-semibold hover:bg-panel2 transition"
               >
                 <ExternalLink size={14} /> Accéder au dashboard Stripe
               </a>
@@ -1993,8 +1921,7 @@ function ProducerSettingsTab({ userName }: { userName: string }) {
             <button
               onClick={connectStripe}
               disabled={connecting}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-black disabled:opacity-50"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm disabled:opacity-50 bg-ink text-paper hover:opacity-85"
             >
               {connecting ? (
                 <>
@@ -2029,8 +1956,7 @@ function ProducerSettingsTab({ userName }: { userName: string }) {
             <button
               onClick={connectStripe}
               disabled={connecting}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-black disabled:opacity-50"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm disabled:opacity-50 bg-ink text-paper hover:opacity-85"
             >
               {connecting ? (
                 <>
@@ -2042,7 +1968,7 @@ function ProducerSettingsTab({ userName }: { userName: string }) {
                 </>
               )}
             </button>
-            <p className="text-[11px] text-gray-600">
+            <p className="text-xs text-gray-600">
               Stripe est notre partenaire de paiement sécurisé. Tu seras redirigé vers Stripe pour
               configurer ton compte.
             </p>
@@ -2051,34 +1977,17 @@ function ProducerSettingsTab({ userName }: { userName: string }) {
       </div>
 
       {/* Profile settings */}
-      <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-6">
-        <h2 className="text-lg font-bold text-white mb-6">Profil</h2>
-        <div className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-1.5">
-              Nom d&apos;affichage
-            </label>
-            <input
-              type="text"
-              defaultValue={userName}
-              className="w-full max-w-md px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white text-sm outline-none focus:border-[#e11d4850]"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-1.5">Bio</label>
-            <textarea
-              rows={3}
-              defaultValue=""
-              className="w-full max-w-md px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white text-sm outline-none focus:border-[#e11d4850] resize-none"
-            />
-          </div>
-          <button
-            className="px-6 py-2.5 rounded-xl font-bold text-sm text-black"
-            style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-          >
-            Sauvegarder
-          </button>
-        </div>
+      <div className="border border-line bg-panel p-6">
+        <h2 className="h2 mb-2">Profil</h2>
+        <p className="mb-5 text-sm text-gray-400">
+          Connecté en tant que {userName}. Nom, photo, présentation, mot de passe et notifications.
+        </p>
+        <Link
+          href="/profile/edit"
+          className="inline-flex items-center rounded bg-ink px-5 py-2.5 text-sm font-bold text-paper hover:opacity-85"
+        >
+          Modifier mon profil
+        </Link>
       </div>
 
       {/* Delete Account */}
@@ -2119,13 +2028,13 @@ function DeleteAccountSection() {
 
   return (
     <>
-      <div className="bg-[#13131a] border border-red-500/20 rounded-xl p-6">
+      <div className="bg-panel border border-red-500/20 rounded-xl p-6">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
             <Trash2 size={20} className="text-red-400" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Supprimer mon compte</h2>
+            <h2 className="h2">Supprimer mon compte</h2>
             <p className="text-xs text-gray-500">Cette action est irréversible</p>
           </div>
         </div>
@@ -2142,8 +2051,8 @@ function DeleteAccountSection() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-6 max-w-md w-full mx-4">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70">
+          <div className="bg-panel border border-line rounded-2xl p-6 max-w-md w-full mx-4">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center">
                 <AlertCircle size={24} className="text-red-400" />
@@ -2173,7 +2082,7 @@ function DeleteAccountSection() {
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 placeholder="SUPPRIMER"
-                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white text-sm outline-none focus:border-red-500/50"
+                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-line text-white text-sm outline-none focus:border-ink"
               />
             </div>
 
@@ -2193,7 +2102,7 @@ function DeleteAccountSection() {
               <button
                 onClick={handleDelete}
                 disabled={confirmText !== 'SUPPRIMER' || deleting}
-                className="flex-1 px-4 py-3 rounded-xl font-bold text-sm text-white bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-3 rounded-xl font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center justify-center gap-2 bg-ink text-paper hover:opacity-85"
               >
                 {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
                 {deleting ? 'Suppression...' : 'Supprimer'}

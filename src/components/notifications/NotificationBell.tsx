@@ -55,7 +55,7 @@ const NOTIFICATION_COLORS: Record<string, string> = {
   PAYMENT_RECEIVED: 'text-green-400 bg-green-500/10',
   PRODUCER_APPROVED: 'text-green-400 bg-green-500/10',
   PRODUCER_REJECTED: 'text-red-400 bg-red-500/10',
-  NEW_BEAT: 'text-[#e11d48] bg-[#e11d48]/10',
+  NEW_BEAT: 'text-ink bg-ink/10',
   NEW_MESSAGE: 'text-cyan-400 bg-cyan-500/10',
   SYSTEM: 'text-gray-400 bg-gray-500/10',
 }
@@ -211,7 +211,7 @@ export default function NotificationBell() {
 
         {/* Badge */}
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center px-1 animate-pulse">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded text-xs font-bold flex items-center justify-center px-1 animate-pulse bg-ink text-paper hover:opacity-85">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -220,18 +220,18 @@ export default function NotificationBell() {
       {/* Dropdown */}
       {open && (
         <div
-          className="absolute right-0 top-12 w-[min(380px,calc(100vw-1rem))] max-h-[620px] bg-[#111111] border border-[#222222] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] overflow-hidden z-50"
+          className="absolute right-0 top-12 w-[min(380px,calc(100vw-1rem))] max-h-[620px] bg-panel border border-line rounded-2xl overflow-hidden z-50"
           id="notifications-dropdown"
           role="dialog"
           aria-label="Notifications"
           aria-modal="true"
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#222222]">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-white">Notifications</h3>
               {unreadCount > 0 && (
-                <span className="bg-red-500/20 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                <span className="bg-red-500/20 text-red-400 text-xs font-bold px-2 py-0.5 rounded">
                   {unreadCount} nouvelle{unreadCount > 1 ? 's' : ''}
                 </span>
               )}
@@ -240,7 +240,7 @@ export default function NotificationBell() {
               {unreadCount > 0 && (
                 <button
                   onClick={markAllAsRead}
-                  className="text-[11px] text-gray-400 hover:text-white transition px-2 py-1 rounded-lg hover:bg-white/5 flex items-center gap-1"
+                  className="text-xs text-gray-400 hover:text-white transition px-2 py-1 rounded-lg hover:bg-white/5 flex items-center gap-1"
                 >
                   <CheckCheck size={12} /> Tout lire
                 </button>
@@ -267,8 +267,8 @@ export default function NotificationBell() {
                     key={notif.id}
                     onClick={() => handleNotificationClick(notif)}
                     className={`
-                      flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors border-b border-[#222222]/50
-                      ${notif.read ? 'bg-transparent hover:bg-white/[0.02]' : 'bg-red-500/[0.03] hover:bg-red-500/[0.06]'}
+                      flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors border-b border-line
+                      ${notif.read ? 'bg-transparent hover:bg-white/[0.02]' : 'bg-ink/5 hover:bg-ink/10'}
                     `}
                   >
                     {/* Icon */}
@@ -290,10 +290,10 @@ export default function NotificationBell() {
                           <div className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0 mt-1" />
                         )}
                       </div>
-                      <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-gray-500 mt-0.5 line-clamp-2 leading-relaxed">
                         {notif.message}
                       </p>
-                      <span className="text-[10px] text-gray-600 mt-1 block">
+                      <span className="text-xs text-gray-600 mt-1 block">
                         {timeAgo(notif.createdAt)}
                       </span>
                     </div>
@@ -309,7 +309,7 @@ export default function NotificationBell() {
               <div className="py-12 text-center">
                 <Bell size={32} className="text-gray-700 mx-auto mb-3" />
                 <p className="text-sm text-gray-500">Aucune notification</p>
-                <p className="text-[11px] text-gray-600 mt-1">
+                <p className="text-xs text-gray-600 mt-1">
                   Tu recevras des alertes pour tes enchères ici
                 </p>
               </div>
@@ -318,13 +318,13 @@ export default function NotificationBell() {
 
           {/* Footer */}
           {notifications.length > 0 && (
-            <div className="border-t border-[#222222] p-2">
+            <div className="border-t border-line p-2">
               <button
                 onClick={() => {
                   router.push('/notifications')
                   setOpen(false)
                 }}
-                className="w-full py-2 text-xs font-semibold text-red-500 hover:bg-red-500/5 rounded-lg transition"
+                className="w-full py-2 text-xs font-semibold text-red-500 hover:bg-ink/5 rounded-lg transition"
               >
                 Voir toutes les notifications
               </button>

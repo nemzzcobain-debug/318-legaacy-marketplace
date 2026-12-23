@@ -53,7 +53,7 @@ export default function LikeButton({
 
     // Optimistic update
     setLiked(!liked)
-    setCount(prev => liked ? prev - 1 : prev + 1)
+    setCount((prev) => (liked ? prev - 1 : prev + 1))
     setAnimating(true)
     setTimeout(() => setAnimating(false), 300)
 
@@ -76,9 +76,7 @@ export default function LikeButton({
     }
   }
 
-  const sizeClasses = size === 'sm'
-    ? 'w-8 h-8 text-xs'
-    : 'w-10 h-10 text-sm'
+  const sizeClasses = size === 'sm' ? 'w-8 h-8 text-xs' : 'w-10 h-10 text-sm'
 
   const iconSize = size === 'sm' ? 14 : 18
 
@@ -95,21 +93,20 @@ export default function LikeButton({
       <div
         className={`
           ${sizeClasses} rounded-lg flex items-center justify-center transition-all
-          ${liked
-            ? 'bg-pink-500/20 text-pink-500'
-            : 'bg-white/5 text-gray-400 hover:text-pink-400 hover:bg-pink-500/10'
+          ${
+            liked
+              ? 'bg-pink-500/20 text-pink-500'
+              : 'bg-white/5 text-gray-400 hover:text-pink-400 hover:bg-pink-500/10'
           }
           ${animating ? 'scale-125' : 'scale-100'}
         `}
       >
-        <Heart
-          size={iconSize}
-          fill={liked ? 'currentColor' : 'none'}
-          className="transition-all"
-        />
+        <Heart size={iconSize} fill={liked ? 'currentColor' : 'none'} className="transition-all" />
       </div>
       {showCount && (
-        <span className={`font-semibold ${liked ? 'text-pink-400' : 'text-gray-400'} ${size === 'sm' ? 'text-[11px]' : 'text-xs'}`}>
+        <span
+          className={`font-semibold ${liked ? 'text-pink-400' : 'text-gray-400'} ${size === 'sm' ? 'text-xs' : 'text-xs'}`}
+        >
           {count}
         </span>
       )}

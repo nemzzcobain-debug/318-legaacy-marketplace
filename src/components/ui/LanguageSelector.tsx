@@ -29,7 +29,7 @@ export default function LanguageSelector() {
   const { locale, setLocale, t } = useLanguage()
   const ref = useRef<HTMLDivElement>(null)
 
-  const selected = languages.find(l => l.code === locale) || languages[0]
+  const selected = languages.find((l) => l.code === locale) || languages[0]
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -52,7 +52,7 @@ export default function LanguageSelector() {
       {/* Trigger button */}
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#1e1e2e] hover:border-red-500/50 transition-all duration-200 text-sm group"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line hover:border-ink/50 transition-all duration-200 text-sm group"
         aria-label={t('language.choose')}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -75,13 +75,13 @@ export default function LanguageSelector() {
       {/* Dropdown */}
       {open && (
         <div
-          className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-[#1e1e2e] bg-[#0a0a0f]/95 backdrop-blur-xl shadow-2xl shadow-black/50 overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200"
+          className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-line bg-paper/95 shadow-black/50 overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200"
           role="listbox"
           aria-label={t('language.label')}
         >
           {/* Header */}
-          <div className="px-3 py-2 border-b border-[#1e1e2e]">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+          <div className="px-3 py-2 border-b border-line">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500">
               <Globe size={10} />
               {t('language.label')}
             </div>
@@ -104,8 +104,16 @@ export default function LanguageSelector() {
                 <span className="text-lg leading-none">{lang.flag}</span>
                 <span className="font-medium">{lang.label}</span>
                 {locale === lang.code && (
-                  <svg className="w-4 h-4 ml-auto text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  <svg
+                    className="w-4 h-4 ml-auto text-red-500"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                      clipRule="evenodd"
+                    />
                   </svg>
                 )}
               </button>
@@ -113,7 +121,7 @@ export default function LanguageSelector() {
           </div>
 
           {/* Coming soon languages */}
-          <div className="border-t border-[#1e1e2e] py-1">
+          <div className="border-t border-line py-1">
             {comingSoonLangs.map((lang) => (
               <div
                 key={lang.label}
@@ -121,16 +129,16 @@ export default function LanguageSelector() {
               >
                 <span className="text-lg leading-none opacity-50">{lang.flag}</span>
                 <span className="font-medium">{lang.label}</span>
-                <span className="ml-auto text-[9px] font-bold text-gray-700 bg-white/5 px-1.5 py-0.5 rounded">SOON</span>
+                <span className="ml-auto text-xs font-bold text-gray-700 bg-white/5 px-1.5 py-0.5 rounded">
+                  SOON
+                </span>
               </div>
             ))}
           </div>
 
           {/* Footer hint */}
-          <div className="px-3 py-2 border-t border-[#1e1e2e]">
-            <p className="text-[10px] text-gray-600 text-center">
-              {t('language.moreComingSoon')}
-            </p>
+          <div className="px-3 py-2 border-t border-line">
+            <p className="text-xs text-gray-600 text-center">{t('language.moreComingSoon')}</p>
           </div>
         </div>
       )}

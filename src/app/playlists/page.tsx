@@ -120,8 +120,8 @@ export default function PlaylistsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold flex items-center gap-3">
-              <ListMusic className="text-red-500" size={32} />
+            <h1 className="h1 flex items-center gap-3">
+              <ListMusic className="text-gray-400" size={32} />
               Playlists
             </h1>
             <p className="text-sm text-gray-500 mt-1">Organise tes beats favoris en collections</p>
@@ -129,8 +129,7 @@ export default function PlaylistsPage() {
           {session && (
             <button
               onClick={() => setShowCreate(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white transition-transform hover:scale-105"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-transform bg-ink text-paper hover:opacity-85"
             >
               <Plus size={18} /> Nouvelle Playlist
             </button>
@@ -143,7 +142,7 @@ export default function PlaylistsPage() {
             <button
               onClick={() => setTab('mine')}
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                tab === 'mine' ? 'bg-red-500/20 text-red-400' : 'text-gray-400 hover:text-white'
+                tab === 'mine' ? 'bg-ink text-paper' : 'text-gray-400 hover:text-white'
               }`}
             >
               Mes Playlists
@@ -151,7 +150,7 @@ export default function PlaylistsPage() {
             <button
               onClick={() => setTab('public')}
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                tab === 'public' ? 'bg-red-500/20 text-red-400' : 'text-gray-400 hover:text-white'
+                tab === 'public' ? 'bg-ink text-paper' : 'text-gray-400 hover:text-white'
               }`}
             >
               Publiques
@@ -164,7 +163,7 @@ export default function PlaylistsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher une playlist..."
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-sm text-white focus:outline-none focus:border-red-500"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-paper border border-line text-sm text-white focus:outline-none focus:border-ink"
             />
           </div>
         </div>
@@ -172,7 +171,7 @@ export default function PlaylistsPage() {
         {/* Create Modal */}
         {showCreate && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
             onClick={() => setShowCreate(false)}
           >
             <div
@@ -180,7 +179,7 @@ export default function PlaylistsPage() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-lg font-bold">Nouvelle Playlist</h2>
+                <h2 className="h2">Nouvelle Playlist</h2>
                 <button
                   onClick={() => setShowCreate(false)}
                   className="p-1 hover:bg-white/5 rounded-lg"
@@ -197,7 +196,7 @@ export default function PlaylistsPage() {
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="Ma playlist..."
-                    className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500"
+                    className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink"
                     maxLength={100}
                   />
                 </div>
@@ -210,7 +209,7 @@ export default function PlaylistsPage() {
                     onChange={(e) => setNewDesc(e.target.value)}
                     placeholder="Une description optionnelle..."
                     rows={3}
-                    className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-[#1e1e2e] text-white focus:outline-none focus:border-red-500 resize-none"
+                    className="w-full px-4 py-3 rounded-xl bg-paper border border-line text-white focus:outline-none focus:border-ink resize-none"
                   />
                 </div>
                 <div>
@@ -221,7 +220,7 @@ export default function PlaylistsPage() {
                       className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                         newVisibility === 'PUBLIC'
                           ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                          : 'bg-[#0a0a0f] text-gray-400 border border-[#1e1e2e]'
+                          : 'bg-paper text-gray-400 border border-line'
                       }`}
                     >
                       <Globe size={16} /> Publique
@@ -231,7 +230,7 @@ export default function PlaylistsPage() {
                       className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                         newVisibility === 'PRIVATE'
                           ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
-                          : 'bg-[#0a0a0f] text-gray-400 border border-[#1e1e2e]'
+                          : 'bg-paper text-gray-400 border border-line'
                       }`}
                     >
                       <Lock size={16} /> Privée
@@ -243,8 +242,7 @@ export default function PlaylistsPage() {
               <button
                 onClick={handleCreate}
                 disabled={creating || !newName.trim()}
-                className="w-full mt-5 py-3 rounded-xl font-bold text-white transition-transform hover:scale-[1.02] disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+                className="w-full mt-5 py-3 rounded-xl font-bold transition-transform disabled:opacity-50 bg-ink text-paper hover:opacity-85"
               >
                 {creating ? (
                   <Loader2 className="animate-spin mx-auto" size={20} />
@@ -259,12 +257,12 @@ export default function PlaylistsPage() {
         {/* Loading */}
         {loading ? (
           <div className="flex justify-center py-20">
-            <Loader2 className="animate-spin text-red-500" size={40} />
+            <Loader2 className="animate-spin text-gray-400" size={40} />
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-20">
             <ListMusic size={64} className="text-gray-700 mx-auto mb-4" />
-            <h2 className="text-xl font-bold text-gray-400 mb-2">
+            <h2 className="h2 mb-2">
               {tab === 'mine' ? 'Aucune playlist' : 'Aucune playlist publique'}
             </h2>
             <p className="text-sm text-gray-600 mb-6">
@@ -275,8 +273,7 @@ export default function PlaylistsPage() {
             {tab === 'mine' && session && (
               <button
                 onClick={() => setShowCreate(true)}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white"
-                style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-ink text-paper hover:opacity-85"
               >
                 <Plus size={18} /> Créer une playlist
               </button>
@@ -291,7 +288,7 @@ export default function PlaylistsPage() {
                 className="glass rounded-2xl overflow-hidden hover:border-red-500/30 border border-transparent transition-all group"
               >
                 {/* Cover mosaic */}
-                <div className="aspect-[2/1] relative overflow-hidden bg-gradient-to-br from-[#1a1a2e] to-[#0a0a0f]">
+                <div className="aspect-[2/1] relative overflow-hidden bg-panel2">
                   {playlist.beats.length > 0 ? (
                     <div className="grid grid-cols-2 grid-rows-2 w-full h-full">
                       {[0, 1, 2, 3].map((i) => (
@@ -301,10 +298,10 @@ export default function PlaylistsPage() {
                             <img
                               src={playlist.beats[i].beat.coverImage!}
                               alt=""
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              className="w-full h-full object-cover transition-transform duration-300"
                             />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#1a1a2e] to-[#2a2a3e] flex items-center justify-center">
+                            <div className="w-full h-full flex items-center justify-center bg-panel2">
                               <Music size={20} className="text-gray-700" />
                             </div>
                           )}
@@ -317,7 +314,7 @@ export default function PlaylistsPage() {
                     </div>
                   )}
                   {/* Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-panel2" />
                   <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between">
                     <span className="text-xs font-semibold text-gray-300">
                       {playlist._count.beats} beat{playlist._count.beats !== 1 ? 's' : ''}
@@ -343,7 +340,7 @@ export default function PlaylistsPage() {
                   )}
                   <div className="flex items-center justify-between mt-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-full bg-gradient-to-br from-red-600 to-red-800 flex items-center justify-center text-[8px] font-bold text-white">
+                      <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold bg-panel2 text-ink">
                         {(playlist.user.displayName || playlist.user.name)?.[0]}
                       </div>
                       <span className="text-xs text-gray-400">
