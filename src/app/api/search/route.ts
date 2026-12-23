@@ -90,6 +90,7 @@ export async function GET(req: NextRequest) {
           id: true,
           currentBid: true,
           startPrice: true,
+          bidIncrement: true,
           totalBids: true,
           status: true,
           endTime: true,

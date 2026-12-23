@@ -90,7 +90,7 @@ export default function Header() {
 
   return (
     <div className="s3 contents">
-      <header className="hd">
+      <header className={pathname === '/' ? 'hd' : 'hd inner'}>
         <div className="w">
           {pathname !== '/' && (
             <button
