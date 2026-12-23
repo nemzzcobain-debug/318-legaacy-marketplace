@@ -6,6 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { UserPlus, Eye, EyeOff, AlertCircle, Music, Mic2 } from 'lucide-react'
 import SocialLoginButtons from '@/components/ui/SocialLoginButtons'
+import PendingBidNote from '@/components/auction/PendingBidNote'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -82,6 +83,8 @@ export default function RegisterPage() {
         <div className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-8">
           <h1 className="text-2xl font-extrabold text-white mb-1">Créer un compte</h1>
           <p className="text-sm text-gray-400 mb-6">Rejoins la première marketplace d&apos;enchères de beats en France</p>
+
+          <PendingBidNote />
 
           {error && (
             <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-[#ff475715] border border-[#ff475730] text-[#ff4757] text-sm">

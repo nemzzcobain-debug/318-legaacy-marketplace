@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import Header from '@/components/layout/Header'
 import HomeBidForm, { type BidUpdate } from '@/components/auction/HomeBidForm'
-import BeatSleeve, { seedOf } from '@/components/ui/BeatSleeve'
+import BeatSleeve from '@/components/ui/BeatSleeve'
+import BeatWave from '@/components/ui/BeatWave'
 import PlayIcon from '@/components/ui/PlayIcon'
 import WatchlistButton from '@/components/ui/WatchlistButton'
-import { usePreviewProgress, usePublicPreview } from '@/contexts/PublicPreviewContext'
+import { usePublicPreview } from '@/contexts/PublicPreviewContext'
 import { useTranslation } from '@/i18n/LanguageContext'
 import { cleanBeatTitle } from '@/lib/beat-title'
+import { maskBidderName } from '@/lib/bidder-name'
 import { formatTimeLeft } from '@/lib/time-left'
 import type { PublicLicenseType } from '@/lib/licenses'
 
@@ -101,43 +102,6 @@ const LICENSES: { type: PublicLicenseType; fr: [string, string]; en: [string, st
   },
 ]
 
-/** « Sylvain » devient « Sy*** » : on ne montre jamais le nom d'un enchérisseur. */
-const maskName = (name?: string | null) => (name?.trim() ? `${name.trim().slice(0, 2)}***` : null)
-
-/** Repère de lecture : un clic déplace la lecture. Le clavier passe par le lecteur du bas. */
-function Wave({ id, bars, onStart }: { id: string; bars: number; onStart: () => void }) {
-  const { trackId, ratio, seek } = usePreviewProgress()
-  const heights = useMemo(() => {
-    let seed = seedOf(id)
-    return Array.from({ length: bars }, (_, index) => {
-      seed = (seed * 9301 + 49297) % 233280
-      const shape = 40 + 30 * Math.abs(Math.sin(index * 0.07))
-      return Math.round(12 + Math.abs(Math.sin(index * 0.31 + (seed % 7))) * shape + (seed % 20))
-    })
-  }, [id, bars])
-  const active = trackId === id
-  return (
-    <div
-      className="mw"
-      aria-hidden="true"
-      onClick={(event) => {
-        event.stopPropagation()
-        if (!active) return onStart()
-        const box = event.currentTarget.getBoundingClientRect()
-        seek((event.clientX - box.left) / box.width)
-      }}
-    >
-      {heights.map((height, index) => (
-        <i
-          key={index}
-          className={active && index / bars < ratio ? 'on' : undefined}
-          style={{ height: `${height}%` }}
-        />
-      ))}
-    </div>
-  )
-}
-
 function makerFace(maker: Maker, sizes: string) {
   return (
     <span className="art" aria-hidden="true">
@@ -151,7 +115,6 @@ function makerFace(maker: Maker, sizes: string) {
 }
 
 export default function Home() {
-  const router = useRouter()
   const { data: session, status } = useSession()
   const { locale } = useTranslation()
   const { playingId, togglePlay } = usePublicPreview()
@@ -288,7 +251,7 @@ export default function Home() {
   const auctionInfo = (auction: LiveAuction) => {
     const producer = auction.beat.producer.displayName || auction.beat.producer.name
     const left = new Date(auction.endTime).getTime() - now
-    const bidder = maskName(auction.bids?.[0]?.user?.name)
+    const bidder = maskBidderName(auction.bids?.[0]?.user?.name)
     const count = auction.totalBids
     const activity = count
       ? `${bidder ? l(`Dernière mise de ${bidder}, `, `Last bid by ${bidder}, `) : ''}${count} ${l(count > 1 ? 'mises' : 'mise', count > 1 ? 'bids' : 'bid')}, ${l('départ à', 'started at')} ${money(auction.startPrice)}`
@@ -327,7 +290,6 @@ export default function Home() {
     signedIn: status === 'authenticated',
     fr,
     money,
-    onLogin: () => router.push('/login'),
     onBidPlaced: bidPlaced,
     onRefresh: refreshAuction,
   }
@@ -382,7 +344,7 @@ export default function Home() {
               >
                 <PlayIcon playing={playingId === beat.id} />
               </button>
-              <Wave id={beat.id} bars={110} onStart={() => play(auctionTracks, beat.id)} />
+              <BeatWave id={beat.id} bars={110} onStart={() => play(auctionTracks, beat.id)} />
             </div>
           )}
           <div className="pr">
@@ -702,7 +664,7 @@ export default function Home() {
                   <span>{beat.producer}</span>
                 </div>
                 <span className="g dim">{meta(beat)}</span>
-                <Wave id={beat.id} bars={55} onStart={() => play(directTracks, beat.id)} />
+                <BeatWave id={beat.id} bars={55} onStart={() => play(directTracks, beat.id)} />
                 <div className="q num">
                   <small>{l('dès', 'from')}</small> {money(beat.price)}
                 </div>

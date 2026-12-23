@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { afterLoginPath } from '@/lib/pending-bid'
 import { Music, Mic2, ArrowRight, AlertCircle, Sparkles } from 'lucide-react'
 
 export default function OnboardingPage() {
@@ -82,8 +83,8 @@ export default function OnboardingPage() {
         return
       }
 
-      // Redirect to marketplace
-      router.push('/marketplace')
+      // Reprend la mise en attente, sinon la marketplace
+      router.push(afterLoginPath('/marketplace'))
       router.refresh()
     } catch {
       setError('Erreur de connexion au serveur')

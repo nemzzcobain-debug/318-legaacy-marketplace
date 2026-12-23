@@ -1331,3 +1331,161 @@
     display: none;
   }
 }
+/* fiches (enchère et achat direct) */
+.s3 .crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+}
+.s3 .tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.s3 .inf h1 {
+  display: block;
+  white-space: normal;
+  overflow-wrap: break-word;
+  font-size: clamp(52px, 6.3vw, 112px);
+  margin: 8px 0 10px;
+  padding: 0;
+}
+.s3 .inf h1.long {
+  font-size: clamp(40px, 4.4vw, 78px);
+}
+.s3 .st h2 {
+  font-size: clamp(36px, 3.6vw, 58px);
+}
+.s3 .two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(48px, 6vw, 80px) clamp(28px, 6vw, 96px);
+  align-items: start;
+}
+.s3 .facts {
+  margin: 0;
+}
+.s3 .facts > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 14px;
+  border-top: 1px solid var(--ln);
+  padding: 12px 0;
+}
+.s3 .facts > div:last-child {
+  border-bottom: 1px solid var(--ln);
+}
+.s3 .facts dt {
+  color: var(--t2);
+}
+.s3 .facts dd {
+  margin: 0;
+}
+.s3 .hist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--ln);
+}
+.s3 .hist li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 88px;
+  gap: 16px;
+  align-items: baseline;
+  border-top: 1px solid var(--ln);
+  padding: 12px 0;
+  color: var(--t2);
+}
+.s3 .hist li:first-child {
+  color: var(--t1);
+  font-weight: 600;
+}
+.s3 .hist time {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 400;
+}
+.s3 .note {
+  font-size: 14px;
+  color: var(--t2);
+  margin-top: 14px;
+}
+.s3 .res {
+  font: 900 clamp(34px, 3.4vw, 54px)/0.9 var(--dsp);
+  text-transform: uppercase;
+}
+.s3 .alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 14px;
+}
+.s3 .pay {
+  border-top: 1px solid var(--ln);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.s3 .em {
+  display: block;
+  font-size: 14px;
+  color: var(--t2);
+  margin-top: 16px;
+}
+.s3 .em input {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: 48px;
+  margin-top: 6px;
+  padding: 0 14px;
+  background: none;
+  border: 1px solid var(--ln2);
+  border-radius: 3px;
+  font-size: 17px;
+  color: var(--t1);
+}
+.s3 .em input:focus {
+  outline: 0;
+  border-color: var(--t1);
+}
+.s3 .err {
+  color: var(--redt);
+  margin-top: 10px;
+}
+.s3 .sim {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 28px 20px;
+}
+.s3 .sim > a > b {
+  display: block;
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .s3 .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .s3 .inf h1 {
+    font-size: 52px;
+  }
+  .s3 .inf h1.long {
+    font-size: 40px;
+  }
+}
+@media (max-width: 680px) {
+  .s3 .inf h1 {
+    font-size: clamp(56px, 16vw, 110px);
+  }
+  .s3 .inf h1.long {
+    font-size: clamp(40px, 11vw, 70px);
+  }
+  .s3 .facts > div {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+}

@@ -42,8 +42,8 @@ export default function LazyBPMChatbot() {
 
   // Pas de chatbot sur l'écran affiché pendant les lives TikTok.
   if (pathname?.startsWith('/live/')) return null
-  // Sur l'accueil et les enchères, la bulle couvrirait les boutons : l'assistant s'ouvre depuis « Poser une question ».
+  // Sur l'accueil, les enchères et les fiches, la bulle couvrirait les boutons : l'assistant s'ouvre depuis « Poser une question ».
   if (asked) return <BPMChatbot initialOpen />
-  if (pathname === '/' || pathname === '/marketplace') return null
+  if (/^\/($|marketplace$|auction\/|beat\/)/.test(pathname ?? '')) return null
   return ready ? <BPMChatbot /> : null
 }

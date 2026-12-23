@@ -69,7 +69,7 @@ describe('POST /api/auctions/bid', () => {
     await expect(response.json()).resolves.toEqual({ error: 'auctionId requis' })
   })
 
-  it('requires authentication or a guest email', async () => {
+  it('requires an account', async () => {
     getServerSessionMock.mockResolvedValue(null)
 
     const response = await POST(
@@ -83,7 +83,7 @@ describe('POST /api/auctions/bid', () => {
     expect(prismaMock.auction.findUnique).not.toHaveBeenCalled()
   })
 
-  it('rejects an invalid guest email', async () => {
+  it('never bids on behalf of a simple email address', async () => {
     getServerSessionMock.mockResolvedValue(null)
 
     const response = await POST(
@@ -91,12 +91,12 @@ describe('POST /api/auctions/bid', () => {
         method: 'POST',
         body: JSON.stringify({
           amount: 110,
-          guestEmail: 'email-invalide',
+          guestEmail: 'quelquun@exemple.fr',
         }),
       })
     )
 
-    expect(response.status).toBe(400)
+    expect(response.status).toBe(401)
     expect(prismaMock.user.findUnique).not.toHaveBeenCalled()
   })
 

@@ -40,6 +40,9 @@ const PreviewProgressContext = createContext<{
 }>({ trackId: null, ratio: 0, seek: () => {} })
 
 const previewRoutes = new Set(['/', '/marketplace', '/nouveautes', '/selection-semaine'])
+const canPreview = (pathname: string) =>
+  previewRoutes.has(pathname) || /^\/(beat|auction)\/[^/]+$/.test(pathname)
+
 export function PublicPreviewProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { t } = useTranslation()
@@ -75,7 +78,7 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
   }, [])
 
   useEffect(() => {
-    if (!previewRoutes.has(pathname)) stop()
+    if (!canPreview(pathname)) stop()
   }, [pathname, stop])
 
   const togglePlay: PreviewContextValue['togglePlay'] = useCallback(
@@ -166,8 +169,8 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
           setDuration(Number.isFinite(currentTarget.duration) ? currentTarget.duration : 0)
         }
       />
-      {track && previewRoutes.has(pathname) && <div aria-hidden="true" className="h-32 sm:h-24" />}
-      {track && previewRoutes.has(pathname) && (
+      {track && canPreview(pathname) && <div aria-hidden="true" className="h-32 sm:h-24" />}
+      {track && canPreview(pathname) && (
         <aside
           aria-label={t('preview.label')}
           className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-[5.25rem] z-50 grid gap-x-3 gap-y-1 rounded-xl border border-white/15 bg-[#161616] p-2.5 text-[#f4efe7] shadow-xl sm:left-6 sm:max-w-xl sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"

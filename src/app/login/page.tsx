@@ -7,6 +7,8 @@ import { signIn } from 'next-auth/react'
 import Image from 'next/image'
 import { LogIn, Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react'
 import SocialLoginButtons from '@/components/ui/SocialLoginButtons'
+import PendingBidNote from '@/components/auction/PendingBidNote'
+import { afterLoginPath } from '@/lib/pending-bid'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -66,7 +68,7 @@ export default function LoginPage() {
           setError(result.error)
         }
       } else {
-        router.push('/marketplace')
+        router.push(afterLoginPath('/marketplace'))
         router.refresh()
       }
     } catch {
@@ -100,6 +102,8 @@ export default function LoginPage() {
         <div className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-8">
           <h1 className="text-2xl font-extrabold text-white mb-1">Connexion</h1>
           <p className="text-sm text-gray-400 mb-6">Accède à tes enchères</p>
+
+          <PendingBidNote />
 
           {success && (
             <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-[#2ed57315] border border-[#2ed57330] text-[#2ed573] text-sm">
