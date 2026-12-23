@@ -1,24 +1,35 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import Image from 'next/image'
-import { useSearchParams } from 'next/navigation'
-import Header from '@/components/layout/Header'
-import AudioPlayer from '@/components/audio/AudioPlayer'
-import CountdownTimer from '@/components/ui/CountdownTimer'
-import Breadcrumbs from '@/components/ui/Breadcrumbs'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import {
-  Shield, Star, Play, Pause, Music, Gavel,
-  Clock, Users, Calendar, Loader2,
-  Disc, Headphones, Award, BarChart3, MessageCircle, ArrowLeft
-} from 'lucide-react'
-import LikeButton from '@/components/ui/LikeButton'
-import FollowButton from '@/components/ui/FollowButton'
+import { useSearchParams } from 'next/navigation'
+import { useSession } from 'next-auth/react'
+import Header from '@/components/layout/Header'
 import ReviewSection from '@/components/reviews/ReviewSection'
-import { BadgeGrid } from '@/components/badges/BadgeDisplay'
-import ShareButton from '@/components/ui/ShareButton'
+import BeatSleeve from '@/components/ui/BeatSleeve'
+import BeatWave from '@/components/ui/BeatWave'
+import FollowButton from '@/components/ui/FollowButton'
+import MakerFace from '@/components/ui/MakerFace'
+import PlayIcon from '@/components/ui/PlayIcon'
 import ReportButton from '@/components/ui/ReportButton'
+import ShareButton from '@/components/ui/ShareButton'
+import { usePublicPreview } from '@/contexts/PublicPreviewContext'
+import { useTranslation } from '@/i18n/LanguageContext'
+import { cleanBeatTitle } from '@/lib/beat-title'
+import { formatTimeLeft } from '@/lib/time-left'
+
+interface ProfileBeat {
+  id: string
+  title: string
+  genre: string
+  bpm: number
+  key: string | null
+  audioUrl: string | null
+  coverImage: string | null
+  status: string
+  price: number | null
+  auctions: { id: string; currentBid: number; totalBids: number; endTime: string }[]
+}
 
 interface ProducerProfile {
   id: string
@@ -29,500 +40,400 @@ interface ProducerProfile {
   producerBio: string | null
   producerStatus: string | null
   rating: number
-  beats: Beat[]
-  stats: {
-    totalBeats: number
-    totalAuctions: number
-    totalPlays: number
-    totalLikes: number
-    totalFollowers: number
-    memberSince: string
-  }
+  beats: ProfileBeat[]
+  stats: { totalPlays: number; totalFollowers: number; memberSince: string }
 }
 
-interface Beat {
-  id: string
-  title: string
-  genre: string
-  mood: string | null
-  bpm: number
-  key: string | null
-  audioUrl: string
-  coverImage: string | null
-  plays: number
-  status: string
-  createdAt: string
-  _count: { likes: number }
-  auctions: {
-    id: string
-    status: string
-    currentBid: number
-    startPrice: number
-    totalBids: number
-    endTime: string
-    licenseType: string
-  }[]
+// En dessous de ce seuil, on n'affiche pas les compteurs (pas de « 3 écoutes » qui dessert).
+const MIN_VISIBLE_PLAYS = 20
+
+const BEAT_STATUS: Record<string, [string, string]> = {
+  DRAFT: ['Brouillon', 'Draft'],
+  PENDING: ['En attente de validation', 'Awaiting approval'],
+  REJECTED: ['Refusé', 'Rejected'],
 }
 
-function memberSince(dateStr: string): string {
-  const date = new Date(dateStr)
-  return date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-}
-
-interface ProducerClientProps {
-  producerId: string
-}
-
-export default function ProducerClient({ producerId }: ProducerClientProps) {
-
-  const searchParams = useSearchParams()
-  const isAdminPreview = searchParams.get('from') === 'admin'
-  const backHref = isAdminPreview ? '/admin?tab=producers' : '/producers'
-  const backLabel = isAdminPreview ? 'Retour aux candidatures' : 'Retour aux producteurs'
+export default function ProducerClient({ producerId }: { producerId: string }) {
+  const isAdminPreview = useSearchParams().get('from') === 'admin'
+  const { data: session } = useSession()
+  const { locale } = useTranslation()
+  const { playingId, togglePlay } = usePublicPreview()
   const [producer, setProducer] = useState<ProducerProfile | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [activeTab, setActiveTab] = useState<'beats' | 'auctions' | 'reviews' | 'about'>('beats')
-  const [playingId, setPlayingId] = useState<string | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
+  const [followers, setFollowers] = useState(0)
+  const [now, setNow] = useState(0)
 
-  useEffect(() => {
-    async function loadProducer() {
-      try {
-        const res = await fetch(`/api/producers/${producerId}`)
-        const data = await res.json()
+  const fr = locale === 'fr'
+  const l = (french: string, english: string) => (fr ? french : english)
+  const money = (amount: number) =>
+    new Intl.NumberFormat(fr ? 'fr-FR' : 'en-IE', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    }).format(amount)
 
-        if (!res.ok) {
-          setError(data.error || 'Producteur non trouve')
-          return
-        }
-
-        setProducer(data)
-      } catch {
-        setError('Erreur de connexion')
-      } finally {
-        setLoading(false)
-      }
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/producers/${producerId}`)
+      if (response.status === 404) return setState('missing')
+      if (!response.ok) throw new Error()
+      const data = (await response.json()) as ProducerProfile
+      setProducer(data)
+      setFollowers(data.stats.totalFollowers)
+      setState('ready')
+    } catch {
+      setState('error')
     }
-
-    loadProducer()
   }, [producerId])
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-        <Loader2 size={40} className="animate-spin text-red-500" />
-      </div>
-    )
-  }
+  useEffect(() => {
+    void load()
+    setNow(Date.now())
+    const clock = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(clock)
+  }, [load])
 
-  if (error || !producer) {
+  const backHref = isAdminPreview ? '/admin?tab=producers' : '/producers'
+  const backLabel = isAdminPreview
+    ? l('Retour aux candidatures', 'Back to applications')
+    : l('Tous les beatmakers', 'All beatmakers')
+
+  if (!producer) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a]">
+      <div className="s3 page">
         <Header />
-        <main className="max-w-lg mx-auto px-4 py-20 text-center">
-          <Music size={48} className="text-gray-700 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-white mb-2">Producteur non trouve</h1>
-          <p className="text-gray-400 mb-6">{error}</p>
-          <Link href={backHref} className="px-6 py-3 rounded-xl bg-[#111111] border border-[#222222] text-white font-semibold">
-            {backLabel}
-          </Link>
+        <main id="main-content" className="w page-end">
+          {state === 'loading' ? (
+            <p role="status" className="dim" style={{ paddingTop: 40 }}>
+              {l('Chargement du profil…', 'Loading the profile…')}
+            </p>
+          ) : (
+            <div className="void" style={{ marginTop: 40 }}>
+              <h1 className="ttl" style={{ paddingTop: 0 }}>
+                {state === 'missing'
+                  ? l('Beatmaker introuvable', 'Beatmaker not found')
+                  : l('Profil indisponible', 'Profile unavailable')}
+              </h1>
+              {state === 'missing' ? (
+                <Link className="btn f" href={backHref}>
+                  {backLabel}
+                </Link>
+              ) : (
+                <button type="button" className="btn f" onClick={() => void load()}>
+                  {l('Réessayer', 'Try again')}
+                </button>
+              )}
+            </div>
+          )}
         </main>
       </div>
     )
   }
 
-  const displayName = producer.displayName || producer.name
-  const beatsWithAuctions = producer.beats.filter(b => b.auctions.length > 0)
-  const allBeats = producer.beats
-  const featuredBeat = beatsWithAuctions.find((beat) => beat.status === 'ACTIVE' && Boolean(beat.audioUrl))
-    ?? allBeats.find((beat) => beat.status === 'ACTIVE' && Boolean(beat.audioUrl))
-
-  const renderStars = (rating: number) => {
-    return Array.from({ length: 5 }, (_, i) => (
-      <Star
-        key={i}
-        size={14}
-        className={i < Math.round(rating) ? 'text-yellow-400' : 'text-gray-700'}
-        fill={i < Math.round(rating) ? '#facc15' : 'none'}
-      />
-    ))
+  const name = producer.displayName || producer.name
+  const bio = producer.producerBio || producer.bio
+  const isOwner = session?.user?.id === producer.id
+  const beats = producer.beats.map((beat) => ({
+    ...beat,
+    title: cleanBeatTitle(beat.title, name),
+  }))
+  const auctioned = beats.filter((beat) => beat.auctions.length > 0)
+  const others = beats.filter((beat) => beat.auctions.length === 0)
+  const styles = [...new Set(beats.map((beat) => beat.genre))].slice(0, 4)
+  const tracks = [...auctioned, ...others].flatMap((beat) =>
+    beat.audioUrl ? [{ id: beat.id, url: beat.audioUrl, title: beat.title, producer: name }] : []
+  )
+  const play = (id: string) => {
+    const track = tracks.find((item) => item.id === id)
+    if (track) togglePlay(track.id, track.url, track.title, track.producer, tracks)
   }
+  const playLabel = (id: string, title: string) =>
+    `${playingId === id ? l('Mettre en pause', 'Pause') : l('Écouter', 'Play')} ${title}`
+  const meta = (beat: ProfileBeat) =>
+    [beat.genre, `${beat.bpm} BPM`, beat.key].filter(Boolean).join(', ')
+  const first = tracks[0]
+  const onSale = beats.filter(({ status }) => status === 'ACTIVE').length
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="s3 page">
       <Header />
-
-      <main className="max-w-5xl mx-auto px-4 py-8">
-        <Breadcrumbs items={[
-          {
-            label: isAdminPreview ? 'Candidatures' : 'Producteurs',
-            href: backHref,
-          },
-          { label: producer.displayName || producer.name }
-        ]} />
-
-        <Link
-          href={backHref}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-sm font-semibold text-gray-300 transition hover:border-red-500/30 hover:bg-red-500/[0.07] hover:text-white"
-        >
-          <ArrowLeft size={15} />
-          {backLabel}
-        </Link>
-
-        {isAdminPreview && producer.producerStatus !== 'APPROVED' && (
-          <div className="mb-4 rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
-            <strong>Aperçu administrateur :</strong> cette candidature est actuellement{' '}
-            {producer.producerStatus === 'REJECTED'
-              ? 'refusée'
-              : producer.producerStatus === 'SUSPENDED'
-                ? 'suspendue'
-                : 'en attente de validation'}.
-          </div>
-        )}
-
-        {/* Profile Header */}
-        <div className="bg-[#111111] border border-[#222222] rounded-2xl overflow-hidden mb-6">
-          {/* Banner */}
-          <div className="h-32 bg-gradient-to-r from-red-950/60 via-[#111111] to-[#171212]" />
-
-          <div className="px-6 pb-6 -mt-12">
-            <div className="flex flex-col md:flex-row md:items-end gap-4">
-              {/* Avatar */}
-              <div className="w-24 h-24 rounded-2xl bg-red-950 flex items-center justify-center text-3xl font-black text-white border-4 border-[#111111] shadow-xl overflow-hidden">
-                {producer.avatar ? (
-                  <Image src={producer.avatar} alt={displayName} width={96} height={96} className="w-full h-full rounded-2xl object-cover" />
-                ) : (
-                  displayName[0].toUpperCase()
-                )}
-              </div>
-
-              {/* Info */}
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <h1 className="text-2xl font-black text-white">{displayName}</h1>
-                  {producer.producerStatus === 'APPROVED' && (
-                    <Shield size={18} className="text-red-500" />
-                  )}
-                </div>
-                <div className="flex items-center gap-3 flex-wrap">
-                  <div className="flex items-center gap-1">
-                    {producer.rating > 0 && renderStars(producer.rating)}
-                    <span className="text-xs text-gray-400">
-                      {producer.rating > 0 ? `${producer.rating.toFixed(1)} / 5` : 'Pas encore d’avis'}
-                    </span>
-                  </div>
-                  <span className="text-xs text-gray-600">|</span>
-                  <span className="text-xs text-gray-400 flex items-center gap-1">
-                    <Calendar size={11} /> Membre depuis {memberSince(producer.stats.memberSince)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Action buttons */}
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/messages?to=${producer.id}`}
-                  className="px-5 py-2.5 rounded-xl font-bold text-sm text-black flex items-center gap-2 transition-transform hover:scale-105"
-                  style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-                >
-                  <MessageCircle size={16} /> Contacter
-                </Link>
-                <FollowButton producerId={producer.id} size="md" />
-                <ShareButton url={`/producer/${producer.id}`} title={`${displayName} - Producteur sur 318 LEGAACY`} description={`Découvre les beats de ${displayName} sur 318 LEGAACY Marketplace`} />
-                <ReportButton type="USER" targetUserId={producer.id} />
-              </div>
-            </div>
-
-            {/* Bio */}
-            {(producer.producerBio || producer.bio) && (
-              <p className="text-sm text-gray-400 mt-4 max-w-2xl leading-relaxed">
-                {producer.producerBio || producer.bio}
-              </p>
-            )}
+      <main id="main-content" className="page-end">
+        <div className="crumb w">
+          <Link className="txt" href={backHref}>
+            {backLabel}
+          </Link>
+          <div className="tools">
+            <ShareButton
+              url={`/producer/${producer.id}`}
+              title={`${name} - Beatmaker sur 318 LEGAACY`}
+              description={`Découvre les beats de ${name} sur 318 LEGAACY Marketplace`}
+            />
+            {!isOwner && <ReportButton type="USER" targetUserId={producer.id} />}
           </div>
         </div>
 
-        {featuredBeat && (
-          <section aria-label="Beat à la une" className="mb-6 rounded-2xl border border-red-500/25 bg-[#171212] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-red-300">À la une</p>
-                <Link href={`/beat/${featuredBeat.id}`} className="mt-1 block text-lg font-bold text-white hover:text-red-300">
-                  {featuredBeat.title}
-                </Link>
-                <p className="mt-1 text-xs text-gray-400">{featuredBeat.genre} · {featuredBeat.bpm} BPM</p>
-              </div>
-              <button
-                type="button"
-                aria-pressed={playingId === featuredBeat.id}
-                onClick={() => setPlayingId((id) => id === featuredBeat.id ? null : featuredBeat.id)}
-                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-500"
-              >
-                {playingId === featuredBeat.id ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-                {playingId === featuredBeat.id ? 'Arrêter l’écoute' : 'Écouter le beat'}
-              </button>
+        <article className="lot">
+          <div className="pic">
+            <MakerFace
+              name={name}
+              avatar={producer.avatar}
+              alt={name}
+              sizes="(max-width: 680px) 100vw, 45vw"
+              priority
+            />
+          </div>
+          <div className="inf">
+            <div>
+              <span>
+                {producer.producerStatus === 'APPROVED'
+                  ? l('Beatmaker vérifié par 318', 'Beatmaker verified by 318')
+                  : producer.producerStatus === 'REJECTED'
+                    ? l(
+                        'Aperçu privé : candidature refusée',
+                        'Private preview: application rejected'
+                      )
+                    : producer.producerStatus === 'SUSPENDED'
+                      ? l('Aperçu privé : compte suspendu', 'Private preview: account suspended')
+                      : l(
+                          'Aperçu privé : en attente de validation',
+                          'Private preview: under review'
+                        )}
+              </span>
+              <h1 className={name.length > 14 ? 'long' : undefined}>{name}</h1>
+              {styles.length > 0 && <p className="dim">{styles.join(', ')}</p>}
+              {bio && (
+                <p className="lead" style={{ whiteSpace: 'pre-line', marginTop: 16 }}>
+                  {bio}
+                </p>
+              )}
             </div>
-            {playingId === featuredBeat.id && (
-              <div className="mt-4">
-                <AudioPlayer
-                  src={featuredBeat.audioUrl}
-                  isPlaying={true}
-                  onPlayToggle={() => setPlayingId(null)}
-                />
+            {first && (
+              <div>
+                <p style={{ marginBottom: 12 }}>
+                  {l('À écouter en premier', 'Start here')} : {first.title}
+                </p>
+                <div className="wv">
+                  <button
+                    type="button"
+                    className="pb"
+                    onClick={() => play(first.id)}
+                    aria-label={playLabel(first.id, first.title)}
+                  >
+                    <PlayIcon playing={playingId === first.id} />
+                  </button>
+                  <BeatWave id={first.id} bars={110} onStart={() => play(first.id)} />
+                </div>
               </div>
             )}
+            <dl className="facts">
+              {onSale > 0 && (
+                <div>
+                  <dt>{l('Beats en vente', 'Beats for sale')}</dt>
+                  <dd className="num">{onSale}</dd>
+                </div>
+              )}
+              {followers > 0 && (
+                <div>
+                  <dt>{l('Abonnés', 'Followers')}</dt>
+                  <dd className="num">{followers}</dd>
+                </div>
+              )}
+              {producer.stats.totalPlays >= MIN_VISIBLE_PLAYS && (
+                <div>
+                  <dt>{l('Écoutes', 'Plays')}</dt>
+                  <dd className="num">
+                    {producer.stats.totalPlays.toLocaleString(fr ? 'fr-FR' : 'en-GB')}
+                  </dd>
+                </div>
+              )}
+              {producer.rating > 0 && (
+                <div>
+                  <dt>{l('Note', 'Rating')}</dt>
+                  <dd className="num">
+                    {producer.rating.toFixed(1).replace('.', fr ? ',' : '.')} / 5
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>{l('Membre depuis', 'Member since')}</dt>
+                <dd>
+                  {new Date(producer.stats.memberSince).toLocaleDateString(fr ? 'fr-FR' : 'en-GB', {
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </dd>
+              </div>
+            </dl>
+            <div className="alt" style={{ marginTop: 0 }}>
+              {isOwner ? (
+                <>
+                  <Link className="btn f" href="/profile/edit">
+                    {l('Modifier mon profil', 'Edit my profile')}
+                  </Link>
+                  <Link className="btn" href="/producers/upload">
+                    {l('Uploader un beat', 'Upload a beat')}
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <FollowButton producerId={producer.id} onCount={setFollowers} />
+                  <Link className="btn" href={`/messages?to=${producer.id}`}>
+                    {l('Contacter', 'Message')}
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </article>
+
+        {auctioned.length > 0 && (
+          <section className="sec w">
+            <div className="st">
+              <h2>{l('Aux enchères', 'Up for auction')}</h2>
+            </div>
+            {auctioned.map((beat) => {
+              const auction = beat.auctions[0]
+              const left = new Date(auction.endTime).getTime() - now
+              return (
+                <article className="sr" key={beat.id}>
+                  <button
+                    type="button"
+                    className="pic2"
+                    disabled={!beat.audioUrl}
+                    onClick={() => play(beat.id)}
+                    aria-label={playLabel(beat.id, beat.title)}
+                  >
+                    <BeatSleeve
+                      id={beat.id}
+                      title={beat.title}
+                      bpm={beat.bpm}
+                      image={beat.coverImage}
+                      sizes="150px"
+                    />
+                    {beat.audioUrl && <PlayIcon playing={playingId === beat.id} />}
+                  </button>
+                  <div>
+                    <h3 className="n">
+                      <Link className="tl" href={`/auction/${auction.id}`}>
+                        {beat.title}
+                      </Link>
+                    </h3>
+                    <p className="dim">{meta(beat)}</p>
+                    <p className="dim">
+                      {auction.totalBids
+                        ? `${auction.totalBids} ${l(auction.totalBids > 1 ? 'mises' : 'mise', auction.totalBids > 1 ? 'bids' : 'bid')}`
+                        : l('Aucune mise pour le moment', 'No bids yet')}
+                    </p>
+                  </div>
+                  <div className="pv">
+                    <div className="v">{money(auction.currentBid)}</div>
+                    <div className="num">
+                      {left > 0 ? formatTimeLeft(left, fr) : l('Terminée', 'Ended')}
+                    </div>
+                  </div>
+                  <div className="bw">
+                    <Link className="btn b" href={`/auction/${auction.id}`}>
+                      {l('Enchérir', 'Bid')}
+                    </Link>
+                  </div>
+                </article>
+              )
+            })}
           </section>
         )}
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-3 mb-6">
-          {[
-            { label: 'Beats affichés', value: allBeats.length, icon: Disc, color: 'text-red-500 bg-red-500/10' },
-            { label: 'Écoutes', value: producer.stats.totalPlays.toLocaleString(), icon: Headphones, color: 'text-blue-400 bg-blue-500/10' },
-            { label: 'Abonnés', value: producer.stats.totalFollowers, icon: Users, color: 'text-purple-400 bg-purple-500/10' },
-          ].map(({ label, value, icon: Icon, color }) => (
-            <div key={label} className="bg-[#111111] border border-[#222222] rounded-xl p-4">
-              <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-2 ${color}`}>
-                <Icon size={18} />
-              </div>
-              <div className="text-xl font-extrabold text-white">{value}</div>
-              <div className="text-[11px] text-gray-500">{label}</div>
+        {(others.length > 0 || auctioned.length === 0) && (
+          <section className="sec w">
+            <div className="st">
+              <h2>{l('Ses beats', 'Beats')}</h2>
             </div>
-          ))}
-        </div>
-
-        {/* Tabs */}
-        <div className="flex flex-wrap gap-2 mb-6 border-b border-[#222222] pb-2">
-          {[
-            { id: 'beats' as const, label: 'Beats', icon: Music, count: allBeats.length },
-            { id: 'auctions' as const, label: 'Enchères actives', icon: Gavel, count: beatsWithAuctions.length },
-            { id: 'reviews' as const, label: 'Avis', icon: Star },
-            { id: 'about' as const, label: 'À propos', icon: Users },
-          ].map(({ id, label, icon: Icon, count }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={activeTab === id}
-              onClick={() => {
-                setActiveTab(id)
-                if (playingId !== featuredBeat?.id) setPlayingId(null)
-              }}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-4 py-2 rounded-t-lg text-sm font-semibold transition ${
-                activeTab === id
-                  ? 'text-red-500 bg-red-500/10 border-b-2 border-red-500'
-                  : 'text-gray-400 hover:text-white'
-              }`}
-            >
-              <Icon size={14} /> {label}
-              {count !== undefined && (
-                <span className="text-[10px] bg-white/5 px-1.5 py-0.5 rounded-full">{count}</span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        {/* Tab Content */}
-        {activeTab === 'beats' && (
-          <div className="space-y-3">
-            {allBeats.length > 0 ? (
-              allBeats.map((beat) => {
-                const auction = beat.auctions[0]
-                const isPlaying = playingId === beat.id
-
-                return (
-                  <div
-                    key={beat.id}
-                    className="bg-[#111111] border border-[#222222] rounded-xl p-4 hover:bg-white/[0.02] transition"
+            {others.length === 0 && (
+              <div className="void">
+                <h4>{l('Aucun beat en vente pour le moment', 'No beats for sale right now')}</h4>
+                {!isOwner && (
+                  <p>
+                    {l(
+                      `Suis ${name} pour être prévenu de ses prochaines sorties.`,
+                      `Follow ${name} to hear about new releases.`
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
+            {others.map((beat) => {
+              const isPublic = beat.status === 'ACTIVE'
+              const href = `/beat/${beat.id}`
+              const status = BEAT_STATUS[beat.status]
+              return (
+                <div
+                  className={`row${playingId === beat.id ? ' pl' : ''}`}
+                  key={beat.id}
+                  onClick={(event) => {
+                    if (!(event.target as HTMLElement).closest('a, button')) play(beat.id)
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="ix"
+                    disabled={!beat.audioUrl}
+                    onClick={() => play(beat.id)}
+                    aria-label={playLabel(beat.id, beat.title)}
                   >
-                    <div className="flex items-center gap-4">
-                      {/* Play button */}
-                      <button
-                        type="button"
-                        aria-label={`${isPlaying ? 'Arrêter' : 'Écouter'} : ${beat.title}`}
-                        aria-pressed={isPlaying}
-                        disabled={!beat.audioUrl}
-                        onClick={() => setPlayingId(isPlaying ? null : beat.id)}
-                        className="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center flex-shrink-0 hover:bg-red-500/20 transition"
-                      >
-                        {isPlaying ? (
-                          <Pause size={20} className="text-red-500" aria-hidden="true" />
-                        ) : (
-                          <Play size={20} className="text-red-500 ml-0.5" />
-                        )}
-                      </button>
-
-                      {/* Beat info */}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-sm font-bold text-white truncate">
-                          {beat.status === 'ACTIVE' ? (
-                            <Link href={`/beat/${beat.id}`} className="hover:text-[#fb7185] transition">
-                              {beat.title}
-                            </Link>
-                          ) : (
-                            beat.title
-                          )}
-                        </h3>
-                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <span className="text-[10px] text-gray-500 bg-white/5 rounded px-1.5 py-0.5">{beat.genre}</span>
-                          <span className="text-[10px] text-gray-500">{beat.bpm} BPM</span>
-                          {beat.key && <span className="text-[10px] text-gray-500">{beat.key}</span>}
-                          {beat.mood && <span className="text-[10px] text-gray-500">{beat.mood}</span>}
-                        </div>
-                      </div>
-
-                      {/* Stats */}
-                      <div className="hidden sm:flex items-center gap-4 text-xs text-gray-500">
-                        <span className="flex items-center gap-1"><Play size={11} /> {beat.plays >= 20 ? beat.plays.toLocaleString() : '—'}</span>
-                        <LikeButton beatId={beat.id} initialCount={beat._count.likes} size="sm" />
-                      </div>
-
-                      {/* Auction CTA */}
-                      {auction ? (
-                        <Link
-                          href={`/auction/${auction.id}`}
-                          className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold text-white"
-                          style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-                        >
-                          <Gavel size={12} /> {auction.currentBid}&euro;
+                    {beat.audioUrl && <PlayIcon playing={playingId === beat.id} />}
+                  </button>
+                  <BeatSleeve
+                    id={beat.id}
+                    title={beat.title}
+                    bpm={beat.bpm}
+                    image={beat.coverImage}
+                    sizes="64px"
+                  />
+                  <div className="t">
+                    <b>
+                      {isPublic ? (
+                        <Link className="tl" href={href}>
+                          {beat.title}
                         </Link>
                       ) : (
-                        <span className="text-[10px] text-gray-600 px-3 py-1.5 rounded-lg bg-white/5">
-                          Pas d'enchère
-                        </span>
+                        beat.title
                       )}
-                    </div>
-
-                    {/* Audio Player */}
-                    {isPlaying && beat.id !== featuredBeat?.id && (
-                      <div className="mt-3 pt-3 border-t border-[#222222]">
-                        <AudioPlayer
-                          src={beat.audioUrl}
-                          isPlaying={true}
-                          onPlayToggle={() => setPlayingId(null)}
-                        />
-                      </div>
+                    </b>
+                    {isPublic ? (
+                      <span className="sm">{meta(beat)}</span>
+                    ) : (
+                      <span>{status ? l(...status) : beat.status}</span>
                     )}
                   </div>
-                )
-              })
-            ) : (
-              <div className="text-center py-16">
-                <Music size={40} className="text-gray-700 mx-auto mb-3" />
-                <p className="text-gray-400">Aucun beat public pour le moment</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'auctions' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {beatsWithAuctions.length > 0 ? (
-              beatsWithAuctions.map((beat) => {
-                const auction = beat.auctions[0]
-                return (
-                  <Link
-                    key={auction.id}
-                    href={`/auction/${auction.id}`}
-                    className="bg-[#111111] border border-[#222222] rounded-xl p-5 hover:border-red-500/30 transition group"
-                  >
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#1a0a2e] to-[#16213e] flex items-center justify-center flex-shrink-0">
-                        <Music size={20} className="text-white/60" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-sm font-bold text-white truncate group-hover:text-red-500 transition">{beat.title}</h3>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] text-gray-500">{beat.genre}</span>
-                          <span className="text-[10px] text-gray-500">{beat.bpm} BPM</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-[10px] text-gray-500 mb-0.5">Enchère actuelle</div>
-                        <div className="text-lg font-extrabold text-red-500">{auction.currentBid}&euro;</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] text-gray-500 mb-0.5">{auction.totalBids} enchères</div>
-                        <div className="flex items-center gap-1 text-xs text-gray-400">
-                          <Clock size={11} />
-                          <CountdownTimer endTime={auction.endTime} size="sm" showIcon={false} />
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                )
-              })
-            ) : (
-              <div className="col-span-2 text-center py-16">
-                <Gavel size={40} className="text-gray-700 mx-auto mb-3" />
-                <p className="text-gray-400">Aucune enchère active</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'reviews' && (
-          <ReviewSection producerId={producer.id} producerName={displayName} />
-        )}
-
-        {activeTab === 'about' && (
-          <div className="bg-[#111111] border border-[#222222] rounded-xl p-6">
-            <h3 className="text-lg font-bold text-white mb-4">À propos de {displayName}</h3>
-
-            {(producer.producerBio || producer.bio) ? (
-              <p className="text-sm text-gray-400 leading-relaxed mb-6">
-                {producer.producerBio || producer.bio}
-              </p>
-            ) : (
-              <p className="text-sm text-gray-500 italic mb-6">
-                Ce producteur n'a pas encore ajouté de bio.
-              </p>
-            )}
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white/[0.02] rounded-xl p-4">
-                <BarChart3 size={18} className="text-red-500 mb-2" />
-                <div className="text-sm font-bold text-white mb-0.5">Statistiques</div>
-                <div className="space-y-1.5 text-xs text-gray-400">
-                  <div className="flex justify-between"><span>Beats affichés</span><span className="text-white">{producer.stats.totalBeats}</span></div>
-                  <div className="flex justify-between"><span>Enchères actives</span><span className="text-white">{producer.stats.totalAuctions}</span></div>
-                  <div className="flex justify-between"><span>Total écoutes</span><span className="text-white">{producer.stats.totalPlays.toLocaleString()}</span></div>
-                </div>
-              </div>
-
-              <div className="bg-white/[0.02] rounded-xl p-4">
-                <Award size={18} className="text-yellow-400 mb-2" />
-                <div className="text-sm font-bold text-white mb-0.5">Réputation</div>
-                <div className="space-y-1.5 text-xs text-gray-400">
-                  <div className="flex justify-between">
-                    <span>Note</span>
-                    <div className="flex items-center gap-1">
-                      {producer.rating > 0 ? renderStars(producer.rating) : 'Pas encore d’avis'}
-                    </div>
+                  <span className="g dim">{meta(beat)}</span>
+                  <BeatWave id={beat.id} bars={55} onStart={() => play(beat.id)} />
+                  <div className="q num">
+                    {isPublic && beat.price !== null && (
+                      <>
+                        <small>{l('dès', 'from')}</small> {money(beat.price)}
+                      </>
+                    )}
                   </div>
-                  <div className="flex justify-between"><span>Followers</span><span className="text-white">{producer.stats.totalFollowers}</span></div>
-                  <div className="flex justify-between"><span>Total likes</span><span className="text-white">{producer.stats.totalLikes}</span></div>
-                  <div className="flex justify-between">
-                    <span>Statut</span>
-                    <span className={producer.producerStatus === 'APPROVED' ? 'text-green-400' : 'text-yellow-400'}>
-                      {producer.producerStatus === 'APPROVED' ? 'Vérifié' : 'En attente'}
-                    </span>
+                  <div className="act">
+                    {isPublic && (
+                      <Link
+                        className="btn s"
+                        href={href}
+                        aria-label={`${l('Voir', 'See')} ${beat.title}`}
+                      >
+                        {beat.price !== null ? l('Acheter', 'Buy') : l('Voir', 'See')}
+                        {beat.price !== null && (
+                          <span className="pz num">&nbsp;{money(beat.price)}</span>
+                        )}
+                      </Link>
+                    )}
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Badges & Level */}
-            <div className="mt-6 pt-6 border-t border-[#222222]">
-              <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
-                <Award size={16} className="text-yellow-400" /> Badges & Niveau
-              </h3>
-              <BadgeGrid userId={producer.id} />
-            </div>
-          </div>
+              )
+            })}
+          </section>
         )}
+
+        <ReviewSection producerId={producer.id} producerName={name} fr={fr} />
       </main>
     </div>
   )

@@ -1,491 +1,352 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useSession } from 'next-auth/react'
 import Header from '@/components/layout/Header'
-import {
-  Shield,
-  Star,
-  Award,
-  Zap,
-  Music,
-  Search,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Send,
-  Loader2,
-  FileText,
-  Globe,
-  Youtube,
-  FolderOpen,
-} from 'lucide-react'
+import MakerFace from '@/components/ui/MakerFace'
+import { useTranslation } from '@/i18n/LanguageContext'
 import { GENRES } from '@/types'
 
 interface Producer {
   id: string
   name: string
-  displayName?: string
-  avatar?: string
-  producerBio?: string
-  rating: number
+  displayName?: string | null
+  avatar?: string | null
   _count?: { beats: number }
 }
 
-type ApplicationStatus =
-  | 'NOT_LOGGED_IN'
-  | 'NOT_APPLIED'
-  | 'PENDING'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'NOT_FOUND'
+// En dessous, la recherche encombre plus qu'elle n'aide.
+const SEARCH_FROM = 8
 
 export default function ProducersPage() {
-  const { data: session } = useSession()
-  const [producers, setProducers] = useState<Producer[]>([])
-  const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
+  const { locale } = useTranslation()
+  const [producers, setProducers] = useState<Producer[] | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [query, setQuery] = useState('')
+  const [shownId, setShownId] = useState('')
 
-  // Application state
-  const [appStatus, setAppStatus] = useState<ApplicationStatus>('NOT_LOGGED_IN')
-  const [statusLoading, setStatusLoading] = useState(true)
-  const [appliedAt, setAppliedAt] = useState<string | null>(null)
+  const fr = locale === 'fr'
+  const l = (french: string, english: string) => (fr ? french : english)
 
-  // Application form state
-  const [showForm, setShowForm] = useState(false)
-  const [producerBio, setProducerBio] = useState('')
-  const [portfolio, setPortfolio] = useState('')
-  const [youtube, setYoutube] = useState('')
-  const [genres, setGenres] = useState<string[]>([])
-  const [submitting, setSubmitting] = useState(false)
-  const [formError, setFormError] = useState('')
-
-  useEffect(() => {
-    async function fetchProducers() {
-      try {
-        const res = await fetch('/api/producers')
-        const data = await res.json()
-        setProducers(data.producers || [])
-      } catch (err) {
-        console.error('Erreur chargement producteurs:', err)
-      } finally {
-        setLoading(false)
-      }
+  const load = useCallback(async () => {
+    setLoadError(false)
+    try {
+      const response = await fetch('/api/producers?limit=100')
+      if (!response.ok) throw new Error()
+      setProducers((await response.json()).producers ?? [])
+    } catch {
+      setLoadError(true)
     }
-    fetchProducers()
   }, [])
 
-  // Vérifier le statut de candidature
   useEffect(() => {
-    async function checkStatus() {
-      try {
-        const res = await fetch('/api/producers/status')
-        const data = await res.json()
-        setAppStatus(data.status)
-        if (data.appliedAt) setAppliedAt(data.appliedAt)
-      } catch {
-        setAppStatus('NOT_LOGGED_IN')
-      } finally {
-        setStatusLoading(false)
-      }
-    }
-    checkStatus()
-  }, [session])
+    void load()
+  }, [load])
 
-  const handleApply = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!producerBio || producerBio.length < 6) {
-      setFormError('Ta bio doit faire au moins 6 caractères')
+  // Ceux qui ont des beats à écouter passent devant ; sinon l'ordre du site est gardé.
+  const makers = (producers ?? [])
+    .map((producer) => ({
+      ...producer,
+      label: producer.displayName || producer.name,
+      beats: producer._count?.beats ?? 0,
+    }))
+    .sort((a, b) => Number(b.beats > 0) - Number(a.beats > 0))
+  const visible = makers.filter((maker) =>
+    maker.label.toLowerCase().includes(query.trim().toLowerCase())
+  )
+  const shown = visible.find((maker) => maker.id === shownId) ?? visible[0]
+
+  return (
+    <div className="s3 page">
+      <Header />
+      <main id="main-content" className="w page-end">
+        <h1 className="ttl">Beatmakers</h1>
+        <p className="lead">
+          {l(
+            '318 valide chaque beatmaker avant qu’il puisse vendre. Ouvre un profil pour écouter ses prods et le suivre.',
+            '318 approves every beatmaker before they can sell. Open a profile to hear their beats and follow them.'
+          )}
+        </p>
+
+        {makers.length >= SEARCH_FROM && (
+          <div className="bar">
+            <div className="qf" role="search">
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={l('Un nom de beatmaker', 'A beatmaker name')}
+                aria-label={l('Rechercher un beatmaker', 'Search a beatmaker')}
+              />
+            </div>
+          </div>
+        )}
+
+        <div style={{ marginTop: makers.length >= SEARCH_FROM ? 0 : 'clamp(28px, 4vw, 56px)' }}>
+          {loadError ? (
+            <div className="void" role="alert">
+              <h4>{l('Impossible de charger les beatmakers', 'Beatmakers could not be loaded')}</h4>
+              <button type="button" className="btn f" onClick={() => void load()}>
+                {l('Réessayer', 'Try again')}
+              </button>
+            </div>
+          ) : !producers ? (
+            <p role="status" className="dim" style={{ minHeight: '40vh' }}>
+              {l('Chargement des beatmakers…', 'Loading beatmakers…')}
+            </p>
+          ) : visible.length === 0 ? (
+            <div className="void">
+              <h4>
+                {query
+                  ? l('Aucun beatmaker à ce nom', 'No beatmaker by that name')
+                  : l(
+                      'Les premiers beatmakers arrivent bientôt',
+                      'The first beatmakers are coming soon'
+                    )}
+              </h4>
+            </div>
+          ) : (
+            <div className="mk">
+              <div>
+                {visible.map((maker) => (
+                  <div
+                    key={maker.id}
+                    className={`mr${maker.id === shown?.id ? ' on' : ''}`}
+                    onPointerEnter={() => setShownId(maker.id)}
+                    onFocus={() => setShownId(maker.id)}
+                  >
+                    <MakerFace name={maker.label} avatar={maker.avatar} sizes="56px" />
+                    <Link className="d n" href={`/producer/${maker.id}`}>
+                      {maker.label}
+                    </Link>
+                    {maker.beats > 0 && (
+                      <div className="g">
+                        {maker.beats} {maker.beats > 1 ? 'beats' : 'beat'}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {shown && (
+                <div className="ph">
+                  <MakerFace name={shown.label} avatar={shown.avatar} sizes="38vw" />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <section className="sec" id="postuler">
+          <div className="sell">
+            <Application l={l} />
+          </div>
+        </section>
+      </main>
+    </div>
+  )
+}
+
+type Translate = (french: string, english: string) => string
+
+/** Vendre ses beats : le bloc change selon l'avancement de la candidature. */
+function Application({ l }: { l: Translate }) {
+  const { data: session, status: sessionStatus } = useSession()
+  const [status, setStatus] = useState<string | null>(null)
+  const [showForm, setShowForm] = useState(false)
+  const [bio, setBio] = useState('')
+  const [youtube, setYoutube] = useState('')
+  const [portfolio, setPortfolio] = useState('')
+  const [genres, setGenres] = useState<string[]>([])
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const role = (session?.user as { role?: string } | undefined)?.role
+
+  useEffect(() => {
+    if (sessionStatus === 'loading') return
+    if (sessionStatus !== 'authenticated') {
+      setStatus('NOT_LOGGED_IN')
       return
     }
-    if (genres.length === 0) {
-      setFormError('Sélectionne au moins un genre')
-      return
-    }
+    void fetch('/api/producers/status')
+      .then((response) => response.json())
+      .then((data) => setStatus(data.status ?? 'NOT_APPLIED'))
+      .catch(() => setStatus('NOT_APPLIED'))
+  }, [sessionStatus])
 
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (bio.trim().length < 6) {
+      return setError(l('Présente-toi en quelques mots.', 'Tell us a few words about you.'))
+    }
+    if (!genres.length) return setError(l('Choisis au moins un style.', 'Pick at least one style.'))
     setSubmitting(true)
-    setFormError('')
-
+    setError('')
     try {
-      const res = await fetch('/api/producers/apply', {
+      const response = await fetch('/api/producers/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          producerBio,
+          producerBio: bio.trim(),
           portfolio: portfolio.trim() || undefined,
           youtube: youtube.trim() || undefined,
           genres,
         }),
       })
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        setFormError(data.error || 'Erreur lors de la soumission')
-        return
+      const data = await response.json()
+      if (response.ok) {
+        setShowForm(false)
+        setStatus('PENDING')
+      } else {
+        setError(data.error || l('Candidature non envoyée.', 'Application not sent.'))
       }
-
-      setAppStatus('PENDING')
-      setAppliedAt(new Date().toISOString())
-      setShowForm(false)
     } catch {
-      setFormError('Erreur réseau, réessaie')
+      setError(l('Erreur de connexion, réessaie.', 'Connection error, try again.'))
     } finally {
       setSubmitting(false)
     }
   }
 
-  const toggleGenre = (g: string) => {
-    setGenres((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]))
+  if (showForm) {
+    return (
+      <form className="frm" onSubmit={submit} noValidate>
+        <h2>{l('Ta candidature', 'Your application')}</h2>
+        <label className="em">
+          {l('Présente-toi : ton style, ton parcours', 'About you: your style, your background')}
+          <textarea
+            rows={4}
+            maxLength={1000}
+            value={bio}
+            onChange={(event) => setBio(event.target.value)}
+          />
+        </label>
+        <fieldset className="chips">
+          <legend>{l('Tes styles', 'Your styles')}</legend>
+          {GENRES.map((genre) => (
+            <button
+              key={genre}
+              type="button"
+              className="chip"
+              aria-pressed={genres.includes(genre)}
+              onClick={() =>
+                setGenres((list) =>
+                  list.includes(genre) ? list.filter((item) => item !== genre) : [...list, genre]
+                )
+              }
+            >
+              {genre}
+            </button>
+          ))}
+        </fieldset>
+        <label className="em">
+          {l('Ta chaîne YouTube (facultatif)', 'Your YouTube channel (optional)')}
+          <input
+            type="url"
+            value={youtube}
+            onChange={(event) => setYoutube(event.target.value)}
+            placeholder="https://youtube.com/@ta-chaine"
+          />
+        </label>
+        <label className="em">
+          {l('Un lien vers tes prods (facultatif)', 'A link to your beats (optional)')}
+          <input
+            type="url"
+            value={portfolio}
+            onChange={(event) => setPortfolio(event.target.value)}
+            placeholder="https://drive.google.com/…"
+          />
+        </label>
+        {error && (
+          <p className="err" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="alt">
+          <button type="submit" className="btn f" disabled={submitting}>
+            {submitting
+              ? l('Envoi…', 'Sending…')
+              : l('Envoyer ma candidature', 'Send my application')}
+          </button>
+          <button type="button" className="txt" onClick={() => setShowForm(false)}>
+            {l('Annuler', 'Cancel')}
+          </button>
+        </div>
+      </form>
+    )
   }
 
-  const filtered = producers.filter((p) => {
-    if (!search) return true
-    const q = search.toLowerCase()
-    return p.name.toLowerCase().includes(q) || p.displayName?.toLowerCase().includes(q)
-  })
-
-  return (
-    <div className="min-h-screen bg-[#0a0a0a]">
-      <Header />
-
-      <main className="max-w-7xl mx-auto px-4 md:px-6 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-extrabold text-white mb-2">Producteurs vérifiés</h1>
-          <p className="text-gray-400">
-            Marketplace ouverte sous validation — seuls les producteurs approuvés peuvent vendre
-          </p>
-        </div>
-
-        {/* Search */}
-        <div className="max-w-md relative mb-8">
-          <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Rechercher un producteur"
-            placeholder="Rechercher un producteur…"
-            className="w-full pl-11 pr-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4850]"
-          />
-        </div>
-
-        {/* Producers Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-xl h-56 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-white/10 p-8 text-center text-sm text-gray-400">
-            {search ? 'Aucun producteur ne correspond à cette recherche.' : 'Aucun producteur à découvrir pour le moment.'}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {filtered.map((producer) => (
-              <Link
-                href={`/producer/${producer.id}`}
-                key={producer.id}
-                className="reveal card-lift bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5 text-center hover:border-[#e11d4830] hover:shadow-xl hover:shadow-red-950/20 cursor-pointer block"
-              >
-                <div className="w-16 h-16 overflow-hidden rounded-full bg-red-950 flex items-center justify-center text-2xl font-extrabold text-white mx-auto mb-3 border-2 border-[#e11d48]">
-                  {producer.avatar ? (
-                    <Image
-                      src={producer.avatar}
-                      alt=""
-                      width={64}
-                      height={64}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    producer.name[0]?.toUpperCase()
-                  )}
-                </div>
-
-                <h3 className="text-base font-bold text-white flex items-center justify-center gap-1.5">
-                  {producer.displayName || producer.name}
-                  <Shield size={14} className="text-[#e11d48]" />
-                </h3>
-
-
-                <p className="text-xs text-gray-500 mt-2 line-clamp-2">
-                  {producer.producerBio || producer.name}
-                </p>
-
-                <div className="flex justify-center gap-4 mt-3 text-xs text-gray-500">
-                  <span className="flex items-center gap-1">
-                    {producer.rating > 0 ? (
-                      <><Star size={11} aria-hidden="true" /> {producer.rating.toFixed(1)} / 5</>
-                    ) : (
-                      'Pas encore d’avis'
-                    )}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Music size={11} aria-hidden="true" /> {producer._count?.beats ?? 0}{' '}
-                    {(producer._count?.beats ?? 0) > 1 ? 'beats publics' : 'beat public'}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {/* Section candidature producteur — dynamique selon le statut */}
-        <div className="mt-12 p-8 rounded-2xl bg-[#e11d4808] border border-[#e11d4820]">
-          {statusLoading ? (
-            <div className="text-center py-4">
-              <Loader2 size={24} className="text-gray-500 animate-spin mx-auto" />
-            </div>
-          ) : appStatus === 'PENDING' ? (
-            /* ─── STATUT: EN ATTENTE ─── */
-            <div className="text-center">
-              <div className="w-16 h-16 rounded-full bg-yellow-500/10 flex items-center justify-center mx-auto mb-4">
-                <Clock size={32} className="text-yellow-500" />
-              </div>
-              <h3 className="text-xl font-extrabold text-white mb-2">
-                Candidature en cours d&apos;examen
-              </h3>
-              <p className="text-sm text-gray-400 max-w-md mx-auto mb-6">
-                Ta demande a bien été transmise à notre équipe. Nous examinons chaque candidature
-                sous 48h. Tu recevras un email dès que nous aurons pris une décision.
-              </p>
-
-              {/* Progress tracker */}
-              <div className="max-w-sm mx-auto mb-6">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex flex-col items-center">
-                    <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center">
-                      <CheckCircle2 size={16} className="text-black" />
-                    </div>
-                    <span className="text-[10px] text-green-400 mt-1">Soumise</span>
-                  </div>
-                  <div className="flex-1 h-0.5 bg-yellow-500/50 mx-2" />
-                  <div className="flex flex-col items-center">
-                    <div className="w-8 h-8 rounded-full bg-yellow-500/20 border-2 border-yellow-500 flex items-center justify-center animate-pulse">
-                      <Clock size={14} className="text-yellow-500" />
-                    </div>
-                    <span className="text-[10px] text-yellow-400 mt-1">En examen</span>
-                  </div>
-                  <div className="flex-1 h-0.5 bg-gray-700 mx-2" />
-                  <div className="flex flex-col items-center">
-                    <div className="w-8 h-8 rounded-full bg-gray-800 border border-gray-700 flex items-center justify-center">
-                      <CheckCircle2 size={14} className="text-gray-600" />
-                    </div>
-                    <span className="text-[10px] text-gray-600 mt-1">Décision</span>
-                  </div>
-                </div>
-              </div>
-
-              {appliedAt && (
-                <p className="text-xs text-gray-600">
-                  Soumise le{' '}
-                  {new Date(appliedAt).toLocaleDateString('fr-FR', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                </p>
-              )}
-            </div>
-          ) : appStatus === 'APPROVED' ? (
-            /* ─── STATUT: APPROUVÉ ─── */
-            <div className="text-center">
-              <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
-                <CheckCircle2 size={32} className="text-green-500" />
-              </div>
-              <h3 className="text-xl font-extrabold text-white mb-2">Tu es producteur vérifié !</h3>
-              <p className="text-sm text-gray-400 max-w-md mx-auto mb-5">
-                Ton compte est approuvé. Tu peux uploader tes beats et créer des enchères.
-              </p>
-              <Link
-                href="/producers/upload"
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold text-black"
-                style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-              >
-                <Music size={18} /> Uploader un beat
-              </Link>
-            </div>
-          ) : appStatus === 'REJECTED' ? (
-            /* ─── STATUT: REFUSÉ ─── */
-            <div className="text-center">
-              <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4">
-                <XCircle size={32} className="text-red-400" />
-              </div>
-              <h3 className="text-xl font-extrabold text-white mb-2">Candidature non retenue</h3>
-              <p className="text-sm text-gray-400 max-w-md mx-auto mb-5">
-                Ta candidature n&apos;a pas été retenue cette fois. Tu peux améliorer ton profil et
-                resoumettre une nouvelle demande.
-              </p>
-              <button
-                onClick={() => {
-                  setShowForm(true)
-                  setAppStatus('NOT_APPLIED')
-                }}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold text-black"
-                style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-              >
-                <Send size={18} /> Resoumettre une candidature
-              </button>
-            </div>
-          ) : appStatus === 'NOT_APPLIED' && session ? (
-            /* ─── FORMULAIRE DE CANDIDATURE (connecté, pas encore postulé) ─── */
-            !showForm ? (
-              <div className="text-center">
-                <Award size={40} className="text-[#e11d48] mx-auto mb-3" />
-                <h3 className="text-xl font-extrabold text-white mb-2">
-                  Deviens producteur sur 318 LEGAACY
-                </h3>
-                <p className="text-sm text-gray-400 max-w-md mx-auto mb-5">
-                  Soumets ta candidature pour vendre tes beats aux enchères. Notre équipe vérifie
-                  chaque profil pour garantir la qualité.
-                </p>
-                <button
-                  onClick={() => setShowForm(true)}
-                  className="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold text-black"
-                  style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-                >
-                  <Zap size={18} /> Postuler maintenant
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleApply} className="max-w-lg mx-auto">
-                <h3 className="text-xl font-extrabold text-white mb-1 text-center">
-                  Candidature producteur
-                </h3>
-                <p className="text-sm text-gray-500 text-center mb-6">
-                  Présente-toi et montre-nous ton travail
-                </p>
-
-                {formError && (
-                  <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 mb-4">
-                    <p className="text-sm text-red-400">{formError}</p>
-                  </div>
-                )}
-
-                {/* Bio */}
-                <div className="mb-4">
-                  <label className="text-sm font-semibold text-white mb-1.5 flex items-center gap-1.5">
-                    <FileText size={14} /> Bio producteur *
-                  </label>
-                  <textarea
-                    value={producerBio}
-                    onChange={(e) => setProducerBio(e.target.value)}
-                    placeholder="Parle-nous de toi, de ta musique, de ton style..."
-                    rows={4}
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4850] resize-none"
-                    maxLength={1000}
-                  />
-                  <p className="text-xs text-gray-600 mt-1">{producerBio.length}/1000 (min. 6)</p>
-                </div>
-
-                {/* Liens optionnels */}
-                <div className="mb-4">
-                  <label className="text-sm font-semibold text-white mb-3 flex items-center gap-1.5">
-                    <Globe size={14} /> Liens (optionnels)
-                  </label>
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-9 h-9 rounded-lg bg-red-500/10 flex items-center justify-center shrink-0">
-                        <Youtube size={16} className="text-red-500" />
-                      </div>
-                      <input
-                        value={youtube}
-                        onChange={(e) => setYoutube(e.target.value)}
-                        placeholder="https://youtube.com/@ta-chaine"
-                        className="flex-1 px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4850]"
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
-                        <FolderOpen size={16} className="text-blue-400" />
-                      </div>
-                      <input
-                        value={portfolio}
-                        onChange={(e) => setPortfolio(e.target.value)}
-                        placeholder="https://drive.google.com/drive/folders/..."
-                        className="flex-1 px-4 py-3 rounded-xl bg-white/5 border border-[#1e1e2e] text-white placeholder-gray-600 text-sm outline-none focus:border-[#e11d4850]"
-                      />
-                    </div>
-                  </div>
-                  <p className="text-xs text-gray-600 mt-2">
-                    Tu peux ajouter un ou plusieurs liens, ou passer directement a la suite
-                  </p>
-                </div>
-
-                {/* Genres */}
-                <div className="mb-6">
-                  <label className="text-sm font-semibold text-white mb-2 block">
-                    Genres principaux *
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {GENRES.map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => toggleGenre(g)}
-                        className={`text-xs px-3 py-1.5 rounded-lg border transition ${
-                          genres.includes(g)
-                            ? 'border-[#e11d48] text-[#e11d48] bg-[#e11d4815] font-bold'
-                            : 'border-[#1e1e2e] text-gray-500 hover:text-white hover:border-[#333]'
-                        }`}
-                      >
-                        {g}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="flex-1 py-3 rounded-xl border border-[#1e1e2e] text-gray-400 font-semibold text-sm hover:text-white transition"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="flex-1 py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2 disabled:opacity-50"
-                    style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-                  >
-                    {submitting ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      <Send size={16} />
-                    )}
-                    {submitting ? 'Envoi...' : 'Soumettre ma candidature'}
-                  </button>
-                </div>
-              </form>
-            )
-          ) : (
-            /* ─── NON CONNECTÉ ─── */
-            <div className="text-center">
-              <Award size={40} className="text-[#e11d48] mx-auto mb-3" />
-              <h3 className="text-xl font-extrabold text-white mb-2">
-                Deviens producteur sur 318 LEGAACY
-              </h3>
-              <p className="text-sm text-gray-400 max-w-md mx-auto mb-5">
-                Soumets ta candidature pour vendre tes beats aux enchères. Notre équipe vérifie
-                chaque profil pour garantir la qualité.
-              </p>
-              <a
-                href="/register"
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold text-black"
-                style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-              >
-                <Zap size={18} /> Créer un compte pour postuler
-              </a>
-            </div>
+  if (status === 'APPROVED' || role === 'ADMIN') {
+    return (
+      <>
+        <h2>{l('Mets un beat en vente', 'Put a beat on sale')}</h2>
+        <p className="lead">
+          {l('Ton compte beatmaker est validé.', 'Your beatmaker account is approved.')}
+        </p>
+        <Link className="btn f" href="/producers/upload">
+          {l('Uploader un beat', 'Upload a beat')}
+        </Link>
+      </>
+    )
+  }
+  if (status === 'PENDING') {
+    return (
+      <>
+        <h2>{l('Candidature en cours', 'Application under review')}</h2>
+        <p className="lead">
+          {l(
+            'L’équipe 318 regarde ton profil. Tu recevras un email dès que la décision est prise.',
+            'The 318 team is reviewing your profile. You will get an email once it is decided.'
           )}
-        </div>
-      </main>
-    </div>
+        </p>
+      </>
+    )
+  }
+  if (status === 'SUSPENDED') {
+    return (
+      <>
+        <h2>{l('Ton compte est en pause', 'Your account is on hold')}</h2>
+        <p className="lead">
+          {l(
+            'Vérifie ton compte de paiement dans ton tableau de bord pour remettre tes beats en vente.',
+            'Check your payout account in your dashboard to put your beats back on sale.'
+          )}
+        </p>
+        <Link className="btn f" href="/dashboard?tab=settings">
+          {l('Ouvrir mes réglages', 'Open my settings')}
+        </Link>
+      </>
+    )
+  }
+  if (!status) return <div style={{ minHeight: 200 }} />
+
+  const rejected = status === 'REJECTED'
+  return (
+    <>
+      <h2>
+        {rejected
+          ? l('Candidature non retenue', 'Application not accepted')
+          : l('Tu fais des prods ?', 'You make beats?')}
+      </h2>
+      <p className="lead">
+        {rejected
+          ? l(
+              'Tu peux compléter ton profil et envoyer une nouvelle candidature.',
+              'You can improve your profile and send a new application.'
+            )
+          : l(
+              'Mets-les aux enchères ou en achat direct et garde 85 % de chaque vente. L’équipe 318 valide chaque profil.',
+              'Auction them or sell them directly and keep 85% of every sale. The 318 team approves every profile.'
+            )}
+      </p>
+      {status === 'NOT_LOGGED_IN' ? (
+        <Link className="btn f" href="/register">
+          {l('Créer mon compte', 'Create my account')}
+        </Link>
+      ) : (
+        <button type="button" className="btn f" onClick={() => setShowForm(true)}>
+          {l('Envoyer ma candidature', 'Apply')}
+        </button>
+      )}
+    </>
   )
 }

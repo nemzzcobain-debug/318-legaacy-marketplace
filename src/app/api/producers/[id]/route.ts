@@ -4,18 +4,15 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { getDirectOffers, getLowestOfferPrice } from '@/lib/direct-offers'
 import { getPublicLiveAuctionWhere, PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
 
 // GET — Récupérer le profil public d'un producteur
-export async function GET(
-  _req: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     const session = await getServerSession(authOptions)
-    const canPreviewPrivateProfile =
-      session?.user?.role === 'ADMIN' || session?.user?.id === id
+    const canPreviewPrivateProfile = session?.user?.role === 'ADMIN' || session?.user?.id === id
     const visibleBeatWhere = canPreviewPrivateProfile
       ? { status: { in: ['ACTIVE', 'DRAFT', 'PENDING', 'REJECTED'] } }
       : PUBLIC_BEAT_WHERE
@@ -48,6 +45,15 @@ export async function GET(
             plays: true,
             status: true,
             createdAt: true,
+            // Pour calculer le prix affiché, jamais renvoyés.
+            saleMode: true,
+            priceMp3: true,
+            priceWav: true,
+            priceStems: true,
+            audioOriginal: true,
+            audioWav: true,
+            stemsUrl: true,
+            stemsFiles: true,
             _count: { select: { likes: true } },
             auctions: {
               where: liveAuctionsWhere,
@@ -73,7 +79,10 @@ export async function GET(
     }
 
     if (producer.role !== 'PRODUCER' && producer.role !== 'ADMIN') {
-      return NextResponse.json({ error: 'Cet utilisateur n\'est pas un producteur' }, { status: 404 })
+      return NextResponse.json(
+        { error: "Cet utilisateur n'est pas un producteur" },
+        { status: 404 }
+      )
     }
 
     if (producer.producerStatus !== 'APPROVED' && !canPreviewPrivateProfile) {
@@ -123,13 +132,24 @@ export async function GET(
 
     return NextResponse.json({
       ...producer,
+      beats: producer.beats.map((beat) => ({
+        id: beat.id,
+        title: beat.title,
+        genre: beat.genre,
+        mood: beat.mood,
+        bpm: beat.bpm,
+        key: beat.key,
+        audioUrl: beat.audioUrl,
+        coverImage: beat.coverImage,
+        status: beat.status,
+        createdAt: beat.createdAt,
+        auctions: beat.auctions,
+        price: getLowestOfferPrice(getDirectOffers(beat, null)),
+      })),
       stats,
     })
   } catch (error) {
     console.error('Erreur profil producteur:', error)
-    return NextResponse.json(
-      { error: 'Erreur serveur' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })
   }
 }
