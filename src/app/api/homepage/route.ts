@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { parseSupabaseUrl, getStreamUrl } from '@/lib/supabase'
-import { getConfiguredLicensePrices, getLowestConfiguredPrice } from '@/lib/beat-pricing'
+import { getDirectOffers, getLowestOfferPrice } from '@/lib/direct-offers'
 import {
   getPublicFeaturedBeatWhere,
   getPublicLiveAuctionWhere,
@@ -66,12 +66,11 @@ async function getNouveautesPreview() {
         audioUrl: streamUrl,
         key: pb.beat.key,
         producer: pb.beat.producer.displayName || pb.beat.producer.name,
-        price:
-          // Prix affiché = prix facturé par l'API d'achat (base startPrice).
-          getLowestConfiguredPrice(pb.beat) ?? (lastAuction?.startPrice || 20),
+        // Prix affiché = prix facturé par l'API d'achat.
+        price: getLowestOfferPrice(getDirectOffers(pb.beat, lastAuction?.startPrice || 20)),
       }
     })
-    return results
+    return results.filter(({ price }) => price !== null)
   } catch {
     return []
   }
@@ -166,6 +165,12 @@ export async function GET() {
           priceMp3: true,
           priceWav: true,
           priceStems: true,
+          // Pour savoir quelles licences sont livrables, jamais renvoyés.
+          saleMode: true,
+          audioOriginal: true,
+          audioWav: true,
+          stemsUrl: true,
+          stemsFiles: true,
           producer: {
             select: { id: true, name: true, displayName: true, avatar: true },
           },
@@ -221,6 +226,7 @@ export async function GET() {
               streamUrl = getStreamUrl(parsed.bucket, parsed.path)
             }
           }
+          const offers = getDirectOffers(b, null)
           return {
             id: b.id,
             title: b.title,
@@ -229,8 +235,8 @@ export async function GET() {
             key: b.key,
             coverImage: b.coverImage,
             audioUrl: streamUrl,
-            directPrice: getLowestConfiguredPrice(b),
-            licensePrices: getConfiguredLicensePrices(b),
+            directPrice: getLowestOfferPrice(offers),
+            licensePrices: Object.fromEntries(offers.map(({ type, price }) => [type, price])),
             producer: {
               id: b.producer.id,
               name: b.producer.displayName || b.producer.name,

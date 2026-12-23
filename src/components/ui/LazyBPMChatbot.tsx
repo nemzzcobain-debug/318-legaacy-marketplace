@@ -44,6 +44,6 @@ export default function LazyBPMChatbot() {
   if (pathname?.startsWith('/live/')) return null
   // Sur l'accueil, les enchères et les fiches, la bulle couvrirait les boutons : l'assistant s'ouvre depuis « Poser une question ».
   if (asked) return <BPMChatbot initialOpen />
-  if (/^\/($|marketplace$|auction\/|beat\/)/.test(pathname ?? '')) return null
+  if (/^\/($|marketplace$|nouveautes$|auction\/|beat\/)/.test(pathname ?? '')) return null
   return ready ? <BPMChatbot /> : null
 }

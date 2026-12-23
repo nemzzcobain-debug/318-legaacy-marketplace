@@ -1,10 +1,10 @@
 import { prisma } from '@/lib/prisma'
 import { PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
-import { getConfiguredLicensePrices, toPublicLicenseType } from '@/lib/beat-pricing'
+import { toPublicLicenseType } from '@/lib/beat-pricing'
 import { getLegacyBeatFileType } from '@/lib/legacy-beat-files'
 import { normalizeBeatSaleMode, type BeatSaleMode } from '@/lib/beat-sale-mode'
 import { getStreamUrl, parseSupabaseUrl } from '@/lib/supabase'
-import { calculateFinalPrice } from '@/lib/stripe'
+import { getDirectOffers } from '@/lib/direct-offers'
 import { getPublicAudioFormats, type PublicAudioFormat } from '@/lib/public-license-summary'
 
 /**
@@ -180,25 +180,8 @@ export function toPublicBeat(
     : row.auctions.find((a) => a.status === 'SCHEDULED' || a.startTime > now) || null
 
   // Même règle que l'API d'achat : une enchère engagée bloque l'achat direct.
-  let offers: PublicBeatOffer[] = []
-  if (row.auctions.length === 0) {
-    const legacyFileType = getLegacyBeatFileType(row.audioUrl)
-    const prices = getConfiguredLicensePrices(row)
-    const available: Record<PublicLicense, boolean> = {
-      BASIC: Boolean(row.audioOriginal || legacyFileType === 'mp3'),
-      PREMIUM: Boolean(row.audioWav || legacyFileType === 'wav'),
-      EXCLUSIVE: saleMode !== 'LEASING' && Boolean(row.stemsUrl || row.stemsFiles),
-    }
-    offers = (['BASIC', 'PREMIUM', 'EXCLUSIVE'] as const).flatMap((type) => {
-      // Prix fixé par le producteur, sinon ancien calcul (jamais en leasing).
-      const price =
-        prices[type] ??
-        (saleMode !== 'LEASING' && legacyBasePrice !== null
-          ? calculateFinalPrice(legacyBasePrice, type)
-          : null)
-      return price !== null && available[type] ? [{ type, price }] : []
-    })
-  }
+  const offers: PublicBeatOffer[] =
+    row.auctions.length === 0 ? getDirectOffers(row, legacyBasePrice) : []
 
   return {
     id: row.id,

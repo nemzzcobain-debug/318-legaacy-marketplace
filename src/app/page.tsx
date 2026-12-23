@@ -46,7 +46,7 @@ interface FeaturedBeat {
   key: string | null
   coverImage: string | null
   audioUrl: string
-  licensePrices: Record<PublicLicenseType, number | null>
+  licensePrices: Partial<Record<PublicLicenseType, number>>
   producer: { id: string; name: string; avatar: string | null }
   auction: { id: string } | null
 }
