@@ -409,6 +409,15 @@ export default function BeatClient({ beat }: { beat: PublicBeat }) {
                   </dd>
                 </div>
                 <div>
+                  <dt>{l('Édition', 'Publishing')}</dt>
+                  <dd>
+                    {l(
+                      '318 LEGAACY perçoit 5 % de la seule part des revenus nets d’édition revenant au producteur/compositeur. Les parts de l’artiste et des autres auteurs ne sont pas touchées.',
+                      '318 LEGAACY receives 5% of the producer/composer’s share of net publishing income only. The shares of the artist and other writers are not affected.'
+                    )}
+                  </dd>
+                </div>
+                <div>
                   <dt>{l('Compte', 'Account')}</dt>
                   <dd>{l('Pas obligatoire pour acheter.', 'Not required to buy.')}</dd>
                 </div>

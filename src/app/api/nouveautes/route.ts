@@ -3,10 +3,8 @@ export const dynamic = 'force-dynamic'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { parseSupabaseUrl, getStreamUrl } from '@/lib/supabase'
-import { getConfiguredLicensePrices, getLowestConfiguredPrice } from '@/lib/beat-pricing'
-import { getLegacyBeatFileType } from '@/lib/legacy-beat-files'
+import { getDirectOffers } from '@/lib/direct-offers'
 import { PUBLIC_BEAT_WHERE } from '@/lib/public-catalog'
-import { getPublicAudioFormats } from '@/lib/public-license-summary'
 
 /**
  * Lazy finalization: auto-finalize expired auctions that the daily cron
@@ -369,13 +367,7 @@ export async function GET() {
 
         // Même base que l'API d'achat (startPrice) : le prix affiché = le prix facturé.
         const legacyBasePrice = lastAuction?.startPrice || 20
-        const legacyFileType = getLegacyBeatFileType(pb.beat.audioUrl)
-        const saleMode = pb.beat.saleMode === 'LEASING' ? 'LEASING' : 'AUCTION'
-        const configuredPrices = getConfiguredLicensePrices(pb.beat)
-        if (saleMode === 'LEASING') configuredPrices.EXCLUSIVE = null
-        const leasingPrices = [configuredPrices.BASIC, configuredPrices.PREMIUM].filter(
-          (price): price is number => price !== null
-        )
+        const offers = getDirectOffers(pb.beat, legacyBasePrice)
 
         return {
           id: pb.beat.id,
@@ -387,29 +379,19 @@ export async function GET() {
           duration: (pb.beat as any).duration || null,
           coverImage: (pb.beat as any).coverImage || null,
           audioUrl: streamUrl,
-          audioFormats: getPublicAudioFormats(pb.beat),
-          plays: (pb.beat as any).plays || 0,
           producer: pb.beat.producer,
-          saleMode,
-          basePrice:
-            saleMode === 'LEASING' && leasingPrices.length > 0
-              ? Math.min(...leasingPrices)
-              : (getLowestConfiguredPrice(pb.beat) ?? legacyBasePrice),
-          licensePrices: configuredPrices,
-          licenseAvailability: {
-            BASIC: Boolean(pb.beat.audioOriginal || legacyFileType === 'mp3'),
-            PREMIUM: Boolean(pb.beat.audioWav || legacyFileType === 'wav'),
-            EXCLUSIVE: saleMode !== 'LEASING' && Boolean(pb.beat.stemsUrl || pb.beat.stemsFiles),
-          },
+          offers,
           addedAt: pb.addedAt,
         }
       })
     )
 
+    // Sans licence achetable (fichier ou prix manquant), le beat n'est pas proposé.
+    const beats = beatsWithPrices.filter(({ offers }) => offers.length > 0)
     return NextResponse.json({
-      beats: beatsWithPrices,
+      beats,
       playlistId: fullPlaylist.id,
-      total: beatsWithPrices.length,
+      total: beats.length,
     })
   } catch (error) {
     console.error('Erreur API nouveautés:', error)

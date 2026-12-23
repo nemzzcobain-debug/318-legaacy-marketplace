@@ -36,7 +36,7 @@ export default function BeatSleeve({ id, title, bpm, image, sizes, priority }: B
   }
   const words = title.split(/\s+/).slice(0, 5)
   const longest = Math.max(...words.map((word) => word.length))
-  const size = Math.min(80 / words.length, 192 / longest)
+  const size = Math.min(80 / words.length, 180 / longest)
   const [background, color] = INKS[seedOf(id) % INKS.length]
   return (
     <span className="art" aria-hidden="true">
