@@ -2,6 +2,7 @@
 
 import { signIn } from 'next-auth/react'
 import { useState } from 'react'
+import { afterLoginPath } from '@/lib/pending-bid'
 
 interface SocialLoginButtonsProps {
   callbackUrl?: string
@@ -13,7 +14,8 @@ export default function SocialLoginButtons({ callbackUrl = '/marketplace', label
 
   const handleGoogleLogin = () => {
     setLoading(true)
-    signIn('google', { callbackUrl })
+    // L'inscription passe d'abord par le choix du profil.
+    signIn('google', { callbackUrl: label === 'login' ? afterLoginPath(callbackUrl) : callbackUrl })
   }
 
   const text = label === 'login' ? 'Continuer' : "S'inscrire"

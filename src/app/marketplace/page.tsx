@@ -543,7 +543,6 @@ function AuctionList({ fr }: { fr: boolean }) {
                   signedIn={status === 'authenticated'}
                   fr={fr}
                   money={money}
-                  onLogin={() => router.push('/login')}
                   onBidPlaced={bidPlaced}
                   onRefresh={refreshAuction}
                 />

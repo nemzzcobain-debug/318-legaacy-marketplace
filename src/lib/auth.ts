@@ -52,7 +52,7 @@ export const authOptions: NextAuthOptions = {
   },
   pages: {
     signIn: '/login',
-    newUser: '/register',
+    newUser: '/onboarding',
     error: '/login',
   },
   providers: [

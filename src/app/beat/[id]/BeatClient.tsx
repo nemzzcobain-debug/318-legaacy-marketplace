@@ -1,62 +1,33 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { Check, Clock, Gavel, Headphones, Loader2, Music, ShoppingCart, Tag } from 'lucide-react'
 import Header from '@/components/layout/Header'
-import Breadcrumbs from '@/components/ui/Breadcrumbs'
-import AudioPlayer from '@/components/audio/AudioPlayer'
+import BeatSleeve from '@/components/ui/BeatSleeve'
+import BeatWave from '@/components/ui/BeatWave'
+import PlayIcon from '@/components/ui/PlayIcon'
+import ShareButton from '@/components/ui/ShareButton'
+import { usePublicPreview } from '@/contexts/PublicPreviewContext'
+import { useTranslation } from '@/i18n/LanguageContext'
+import { cleanBeatTitle } from '@/lib/beat-title'
 import { LICENSE_DETAILS } from '@/lib/licenses'
-import {
-  getLicensedAudioFormats,
-  PUBLIC_LICENSE_RIGHTS,
-  type PublicAudioFormat,
-} from '@/lib/public-license-summary'
 import type { PublicBeat, PublicLicense } from '@/lib/public-beat'
+import { getLicensedAudioFormats, PUBLIC_LICENSE_RIGHTS } from '@/lib/public-license-summary'
 
 // En dessous de ce seuil, on n'affiche pas le compteur (pas de « 3 écoutes » qui dessert).
 const MIN_VISIBLE_PLAYS = 20
 
-function formatEuro(value: number) {
-  return `${Number.isInteger(value) ? value : value.toFixed(2)} €`
+type Translate = (french: string, english: string) => string
+interface PanelProps {
+  beat: PublicBeat
+  l: Translate
+  fr: boolean
+  money: (amount: number) => string
 }
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-function AuctionLicense({
-  type,
-  formats,
-}: {
-  type: PublicLicense | null
-  formats: PublicAudioFormat[]
-}) {
-  if (!type) return null
-  const files = getLicensedAudioFormats(formats, type)
-
-  return (
-    <div className="mt-4 rounded-lg border border-white/10 bg-black/20 p-3 text-xs leading-relaxed text-gray-300">
-      <p className="font-semibold text-white">
-        Licence fixée par le beatmaker : {LICENSE_DETAILS[type].label}
-      </p>
-      <p className="mt-1">{PUBLIC_LICENSE_RIGHTS[type]}</p>
-      <p className="mt-1">
-        {files.length ? `Fichiers inclus : ${files.join(' + ')}` : 'Fichiers inclus non renseignés'}
-      </p>
-    </div>
-  )
-}
-
-function PurchasePanel({ beat }: { beat: PublicBeat }) {
+function PurchasePanel({ beat, l, fr, money }: PanelProps) {
   const { data: session } = useSession()
   const router = useRouter()
   const [selected, setSelected] = useState<PublicLicense | null>(beat.offers[0]?.type ?? null)
@@ -65,78 +36,68 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
   const [purchasing, setPurchasing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (beat.liveAuction) {
+  const date = (iso: string) =>
+    new Date(iso).toLocaleString(fr ? 'fr-FR' : 'en-GB', {
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Europe/Paris',
+    })
+
+  const auction = beat.liveAuction ?? beat.upcomingAuction
+  if (auction) {
+    const live = beat.liveAuction
     return (
-      <div className="rounded-2xl border border-[#e11d48]/30 bg-[#e11d48]/[0.06] p-5">
-        <p className="flex items-center gap-2 text-sm font-bold text-[#fb7185]">
-          <Gavel size={16} /> Enchère en cours
+      <div>
+        <div className="pr" style={{ marginBottom: 24 }}>
+          <div>
+            <span className="dim" style={{ display: 'block', marginBottom: 14 }}>
+              {live ? l('Mise actuelle', 'Current bid') : l('Prix de départ', 'Starting price')}
+            </span>
+            <div className="p">
+              {money(live ? live.currentBid : (beat.upcomingAuction?.startPrice ?? 0))}
+            </div>
+          </div>
+        </div>
+        <p style={{ marginBottom: 16 }}>
+          {live
+            ? `${l('L’enchère se termine le', 'The auction ends on')} ${date(live.endTime)}.`
+            : `${l('L’enchère ouvre le', 'The auction opens on')} ${date(beat.upcomingAuction!.startTime)}.`}
         </p>
-        <p className="mt-3 text-3xl font-black text-white">
-          {formatEuro(beat.liveAuction.currentBid)}
-        </p>
-        <p className="text-xs text-gray-400">Mise actuelle (base)</p>
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-400">
-          <Clock size={13} /> Se termine le {formatDateTime(beat.liveAuction.endTime)}
-        </p>
-        <AuctionLicense type={beat.liveAuction.licenseType} formats={beat.audioFormats} />
-        {beat.liveAuction.buyNowPrice ? (
-          <p className="mt-1 text-xs text-gray-400">
-            Achat immédiat possible à {formatEuro(beat.liveAuction.buyNowPrice)}
+        <Link className={`btn ${live ? 'b' : 'f'}`} href={`/auction/${auction.id}`}>
+          {live
+            ? l('Enchérir sur ce beat', 'Bid on this beat')
+            : l('Voir l’enchère', 'See the auction')}
+        </Link>
+        {live?.buyNowPrice ? (
+          <p className="note">
+            {l('Achat immédiat possible à', 'Buy it now for')} {money(live.buyNowPrice)}.
           </p>
         ) : null}
-        <Link
-          href={`/auction/${beat.liveAuction.id}`}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#e11d48] py-3 text-sm font-bold text-white transition hover:bg-[#be123c]"
-        >
-          <Gavel size={16} /> Enchérir sur ce beat
-        </Link>
-        <p className="mt-3 text-[11px] leading-relaxed text-gray-500">
-          La fiche d&apos;enchère indique la mise minimale et le montant à payer si tu gagnes.
-        </p>
       </div>
     )
   }
 
-  if (beat.upcomingAuction) {
+  const selectedOffer = beat.offers.find((offer) => offer.type === selected) ?? beat.offers[0]
+  if (!selectedOffer) {
     return (
-      <div className="rounded-2xl border border-[#222222] bg-[#111111] p-5">
-        <p className="flex items-center gap-2 text-sm font-bold text-white">
-          <Clock size={16} className="text-[#fb7185]" /> Enchère programmée
+      <div>
+        <p style={{ marginBottom: 16 }}>
+          {l(
+            'Ce beat n’est pas disponible à l’achat pour le moment.',
+            'This beat is not available for purchase right now.'
+          )}
         </p>
-        <p className="mt-3 text-sm text-gray-300">
-          Début le {formatDateTime(beat.upcomingAuction.startTime)}, mise de départ{' '}
-          {formatEuro(beat.upcomingAuction.startPrice)}.
-        </p>
-        <AuctionLicense type={beat.upcomingAuction.licenseType} formats={beat.audioFormats} />
-        <Link
-          href={`/auction/${beat.upcomingAuction.id}`}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#e11d48]/50 py-3 text-sm font-bold text-white transition hover:bg-[#e11d48]/10"
-        >
-          Voir l&apos;enchère
+        <Link className="btn f" href={`/producer/${beat.producer.id}`}>
+          {l('Voir les autres beats de', 'More beats by')} {beat.producer.name}
         </Link>
       </div>
     )
   }
 
-  if (beat.offers.length === 0) {
-    return (
-      <div className="rounded-2xl border border-[#222222] bg-[#111111] p-5">
-        <p className="text-sm text-gray-300">
-          Ce beat n&apos;est pas disponible à l&apos;achat pour le moment.
-        </p>
-        <Link
-          href={`/producer/${beat.producer.id}`}
-          className="mt-4 inline-block text-sm font-semibold text-[#fb7185] hover:underline"
-        >
-          Voir les autres beats de {beat.producer.name}
-        </Link>
-      </div>
-    )
-  }
-
-  const selectedOffer = beat.offers.find((offer) => offer.type === selected) || beat.offers[0]
-
-  async function handlePurchase() {
+  const handlePurchase = async (event: React.FormEvent) => {
+    event.preventDefault()
     setError(null)
 
     if (!session?.user) {
@@ -145,7 +106,7 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
         return
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
-        setError('Entre un email valide pour continuer')
+        setError(l('Entre une adresse email valide.', 'Enter a valid email address.'))
         return
       }
     }
@@ -155,15 +116,14 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
       const payload: Record<string, string> = { licenseType: selectedOffer.type }
       if (!session?.user) payload.guestEmail = guestEmail.trim()
 
-      const res = await fetch(`/api/beats/${beat.id}/purchase`, {
+      const response = await fetch(`/api/beats/${beat.id}/purchase`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.error || "Erreur lors de l'achat")
+      const data = await response.json()
+      if (!response.ok) {
+        setError(data.error || l("Erreur lors de l'achat", 'Purchase failed'))
         return
       }
 
@@ -173,228 +133,300 @@ function PurchasePanel({ beat }: { beat: PublicBeat }) {
         `/checkout/beat/${beat.id}?pi=${data.paymentIntentId}&license=${selectedOffer.type}&price=${data.finalPrice}&title=${encodeURIComponent(data.beatTitle)}`
       )
     } catch {
-      setError('Erreur de connexion')
+      setError(l('Erreur de connexion', 'Connection error'))
     } finally {
       setPurchasing(false)
     }
   }
 
   return (
-    <div className="rounded-2xl border border-[#222222] bg-[#111111] p-5">
-      <p className="text-sm font-bold text-white">Licences disponibles à l’achat direct</p>
-      <div className="mt-3 space-y-2" role="radiogroup" aria-label="Licence">
+    <form onSubmit={handlePurchase} noValidate>
+      <div role="group" aria-label={l('Choisis ta licence', 'Choose your licence')}>
         {beat.offers.map((offer) => {
-          const details = LICENSE_DETAILS[offer.type]
           const files = getLicensedAudioFormats(beat.audioFormats, offer.type)
-          const active = offer.type === selectedOffer.type
           return (
             <button
               key={offer.type}
               type="button"
-              role="radio"
-              aria-checked={active}
+              className="li"
+              aria-pressed={offer.type === selectedOffer.type}
               onClick={() => setSelected(offer.type)}
-              className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
-                active
-                  ? 'border-[#e11d48] bg-[#e11d48]/10'
-                  : 'border-[#2a2a2a] hover:border-[#3a3a3a]'
-              }`}
             >
               <span>
-                <span className="flex items-center gap-1.5 text-sm font-bold text-white">
-                  {active && <Check size={14} className="text-[#fb7185]" />}
-                  {details.label}
-                </span>
-                <span className="mt-1 block text-xs text-gray-300">
+                <b>{LICENSE_DETAILS[offer.type].label}</b>
+                <small>
+                  {files.length > 0 && `${files.join(', ')}. `}
                   {PUBLIC_LICENSE_RIGHTS[offer.type]}
-                </span>
-                {files.length > 0 && (
-                  <span className="mt-0.5 block text-xs text-gray-300">
-                    Fichiers inclus : {files.join(' + ')}
-                  </span>
-                )}
+                </small>
               </span>
-              <span className="text-base font-black text-white">{formatEuro(offer.price)}</span>
+              <em className="num">{money(offer.price)}</em>
             </button>
           )
         })}
       </div>
 
       {showGuestForm && !session?.user && (
-        <div className="mt-4">
-          <label htmlFor="guest-email" className="text-xs text-gray-400">
-            Ton email (pour recevoir les fichiers et la licence)
+        <>
+          <label className="em">
+            {l(
+              'Ton email, pour recevoir les fichiers et le contrat',
+              'Your email, to receive the files and the contract'
+            )}
+            <input
+              type="email"
+              autoComplete="email"
+              autoFocus
+              value={guestEmail}
+              onChange={(event) => setGuestEmail(event.target.value)}
+              placeholder="nom@exemple.fr"
+            />
           </label>
-          <input
-            id="guest-email"
-            type="email"
-            autoComplete="email"
-            value={guestEmail}
-            onChange={(e) => setGuestEmail(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handlePurchase()
-            }}
-            placeholder="toi@exemple.com"
-            className="mt-1 w-full rounded-xl border border-[#2a2a2a] bg-[#0a0a0a] px-3 py-2.5 text-sm text-white outline-none focus:border-[#e11d48]"
-          />
-          <p className="mt-1.5 text-[11px] text-gray-500">
-            Déjà un compte ?{' '}
-            <Link
-              href={`/login?callbackUrl=${encodeURIComponent(`/beat/${beat.id}`)}`}
-              className="text-[#fb7185] hover:underline"
-            >
-              Connecte-toi
+          <p className="note">
+            {l('Déjà un compte ?', 'Already have an account?')}{' '}
+            <Link className="txt" href="/login">
+              {l('Connecte-toi', 'Log in')}
             </Link>
           </p>
-        </div>
+        </>
       )}
-
       {error && (
-        <p role="alert" className="mt-3 text-xs text-red-400">
+        <p role="alert" className="err">
           {error}
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={handlePurchase}
-        disabled={purchasing}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#e11d48] py-3 text-sm font-bold text-white transition hover:bg-[#be123c] disabled:opacity-60"
-      >
-        {purchasing ? <Loader2 size={16} className="animate-spin" /> : <ShoppingCart size={16} />}
-        Acheter · {formatEuro(selectedOffer.price)}
-      </button>
+      <div className="alt" style={{ marginTop: 20 }}>
+        <button type="submit" className="btn f" disabled={purchasing}>
+          {purchasing
+            ? l('Un instant…', 'One moment…')
+            : `${l('Acheter pour', 'Buy for')} ${money(selectedOffer.price)}`}
+        </button>
+        <span className="dim">
+          {l('Paiement par carte, contrat inclus.', 'Card payment, contract included.')}
+        </span>
+      </div>
       {selectedOffer.type === 'EXCLUSIVE' && (
-        <p className="mt-3 text-xs text-gray-300">
-          Les licences non exclusives déjà accordées restent valables.
+        <p className="note">
+          {l(
+            'Les licences non exclusives déjà accordées restent valables.',
+            'Non-exclusive licences already granted remain valid.'
+          )}
         </p>
       )}
-      <p className="mt-3 text-[11px] leading-relaxed text-gray-500">
-        Paiement sécurisé par Stripe. Fichiers et contrat de licence envoyés par email.
-      </p>
-    </div>
+    </form>
   )
 }
 
 export default function BeatClient({ beat }: { beat: PublicBeat }) {
-  const details = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : null, beat.key, beat.mood].filter(
-    (item): item is string => Boolean(item)
-  )
+  const { locale } = useTranslation()
+  const { playingId, togglePlay } = usePublicPreview()
+  const fr = locale === 'fr'
+  const l: Translate = (french, english) => (fr ? french : english)
+  const money = (amount: number) =>
+    new Intl.NumberFormat(fr ? 'fr-FR' : 'en-IE', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    }).format(amount)
+
+  const title = cleanBeatTitle(beat.title, beat.producer.name)
+  const playing = playingId === beat.id
+  const play = () => {
+    if (beat.previewUrl) togglePlay(beat.id, beat.previewUrl, title, beat.producer.name)
+  }
+  const auction = beat.liveAuction ?? beat.upcomingAuction
+  const auctionLicense = auction?.licenseType
+  const auctionFiles = auctionLicense
+    ? getLicensedAudioFormats(beat.audioFormats, auctionLicense)
+    : []
+  const status = beat.liveAuction
+    ? l('Aux enchères maintenant', 'Up for auction now')
+    : beat.upcomingAuction
+      ? l('Enchère programmée', 'Scheduled auction')
+      : beat.offers.length > 0
+        ? l('En achat direct', 'Buy now')
+        : l('Indisponible', 'Unavailable')
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="s3 page">
       <Header />
+      <main id="main-content" className="page-end">
+        <div className="crumb w">
+          <Link className="txt" href="/nouveautes">
+            {l('Tous les beats en achat direct', 'All beats to buy now')}
+          </Link>
+          <div className="tools">
+            <ShareButton
+              url={`/beat/${beat.id}`}
+              title={`${title} - 318 LEGAACY`}
+              description={`« ${title} » par ${beat.producer.name} sur 318 LEGAACY Marketplace`}
+            />
+          </div>
+        </div>
 
-      <main className="mx-auto max-w-5xl px-4 py-8">
-        <Breadcrumbs
-          items={[
-            { label: 'Producteurs', href: '/producers' },
-            { label: beat.producer.name, href: `/producer/${beat.producer.id}` },
-            { label: beat.title },
-          ]}
-        />
-
-        <div className="grid gap-8 md:grid-cols-[1fr_340px]">
-          <article className="min-w-0">
-            <div className="flex flex-col gap-5 sm:flex-row">
-              <div className="relative aspect-square w-full max-w-[220px] shrink-0 overflow-hidden rounded-2xl bg-[#111111]">
-                {beat.coverImage ? (
-                  <Image
-                    src={beat.coverImage}
-                    alt={`Pochette de ${beat.title}`}
-                    fill
-                    priority
-                    className="object-cover"
-                    sizes="220px"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center">
-                    <Music size={48} className="text-gray-700" />
-                  </div>
-                )}
-              </div>
-
-              <div className="min-w-0">
-                <h1 className="text-3xl font-black leading-tight text-white md:text-4xl">
-                  {beat.title}
-                </h1>
-                <p className="mt-2 text-sm text-gray-400">
-                  Instrumentale produite par{' '}
-                  <Link
-                    href={`/producer/${beat.producer.id}`}
-                    className="font-semibold text-white hover:text-[#fb7185]"
-                  >
-                    {beat.producer.name}
-                  </Link>
-                </p>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {details.map((item) => (
-                    <li
-                      key={item}
-                      className="rounded-full border border-[#2a2a2a] px-2.5 py-1 text-xs text-gray-300"
-                    >
-                      {item}
-                    </li>
-                  ))}
-                  <li className="rounded-full border border-emerald-500/30 px-2.5 py-1 text-xs text-emerald-400">
-                    {beat.saleMode === 'LEASING' ? 'Leasing non exclusif' : 'Vente exclusive'}
-                  </li>
-                </ul>
-                {beat.plays >= MIN_VISIBLE_PLAYS && (
-                  <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-500">
-                    <Headphones size={13} /> {beat.plays.toLocaleString('fr-FR')} écoutes
-                  </p>
-                )}
-              </div>
+        <article className="lot">
+          <div className="pic">
+            <BeatSleeve
+              id={beat.id}
+              title={title}
+              bpm={beat.bpm}
+              image={beat.coverImage}
+              sizes="(max-width: 680px) 100vw, 45vw"
+              priority
+            />
+          </div>
+          <div className="inf">
+            <div>
+              <span>{status}</span>
+              <h1 className={title.length > 22 ? 'long' : undefined}>{title}</h1>
+              <p>
+                <Link className="txt" href={`/producer/${beat.producer.id}`}>
+                  {beat.producer.name}
+                </Link>
+                <span className="dim">
+                  ,{' '}
+                  {[beat.genre, beat.bpm ? `${beat.bpm} BPM` : null, beat.key, beat.mood]
+                    .filter(Boolean)
+                    .join(', ')}
+                </span>
+              </p>
             </div>
-
             {beat.previewUrl && (
-              <section className="mt-6" aria-label="Écouter l'extrait">
-                <AudioPlayer
-                  src={beat.previewUrl}
-                  title={beat.title}
-                  producer={beat.producer.name}
-                  coverImage={beat.coverImage || undefined}
-                />
+              <div>
+                <div className="wv">
+                  <button
+                    type="button"
+                    className="pb"
+                    onClick={play}
+                    aria-label={`${playing ? l('Mettre en pause', 'Pause') : l('Écouter', 'Play')} ${title}`}
+                  >
+                    <PlayIcon playing={playing} />
+                  </button>
+                  <BeatWave id={beat.id} bars={110} onStart={play} />
+                </div>
                 {beat.previewIsExcerpt && (
-                  <p className="mt-2 text-[11px] text-gray-500">
-                    Extrait de 60 secondes. Le fichier complet est livré après l&apos;achat.
+                  <p className="note">
+                    {l(
+                      'Extrait de 60 secondes. Tu reçois le fichier complet après l’achat.',
+                      '60-second preview. You receive the full file after purchase.'
+                    )}
                   </p>
                 )}
-              </section>
+              </div>
             )}
+            <PurchasePanel beat={beat} l={l} fr={fr} money={money} />
+          </div>
+        </article>
 
+        <div className="sec w two">
+          {auctionLicense && (
+            <section>
+              <div className="st">
+                <h2>{l('Ce que tu gagnes', 'What you win')}</h2>
+              </div>
+              <dl className="facts">
+                <div>
+                  <dt>{l('Licence', 'Licence')}</dt>
+                  <dd>
+                    {LICENSE_DETAILS[auctionLicense].label}. {PUBLIC_LICENSE_RIGHTS[auctionLicense]}
+                    .
+                  </dd>
+                </div>
+                <div>
+                  <dt>{l('Fichiers', 'Files')}</dt>
+                  <dd>
+                    {auctionFiles.length
+                      ? auctionFiles.join(', ')
+                      : l('Non renseignés', 'Not specified')}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          )}
+          <section>
+            <div className="st">
+              <h2>{l('À propos du beat', 'About the beat')}</h2>
+            </div>
             {beat.description && (
-              <section className="reveal mt-8">
-                <h2 className="text-lg font-bold text-white">À propos de ce beat</h2>
-                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-300">
-                  {beat.description}
-                </p>
-              </section>
+              <p className="lead" style={{ whiteSpace: 'pre-line', marginBottom: 20 }}>
+                {beat.description}
+              </p>
             )}
-
-            {beat.tags.length > 0 && (
-              <section className="reveal mt-8">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-                  <Tag size={16} /> Tags
-                </h2>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {beat.tags.map((tag) => (
-                    <li
-                      key={tag}
-                      className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-gray-300"
-                    >
-                      {tag}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </article>
-
-          <aside className="md:sticky md:top-24 md:self-start">
-            <PurchasePanel beat={beat} />
-          </aside>
+            <dl className="facts">
+              <div>
+                <dt>{l('Style', 'Style')}</dt>
+                <dd>{beat.genre}</dd>
+              </div>
+              {beat.bpm > 0 && (
+                <div>
+                  <dt>Tempo</dt>
+                  <dd>{beat.bpm} BPM</dd>
+                </div>
+              )}
+              {beat.key && (
+                <div>
+                  <dt>{l('Tonalité', 'Key')}</dt>
+                  <dd>{beat.key}</dd>
+                </div>
+              )}
+              {beat.mood && (
+                <div>
+                  <dt>{l('Ambiance', 'Mood')}</dt>
+                  <dd>{beat.mood}</dd>
+                </div>
+              )}
+              {beat.plays >= MIN_VISIBLE_PLAYS && (
+                <div>
+                  <dt>{l('Écoutes', 'Plays')}</dt>
+                  <dd>{beat.plays.toLocaleString(fr ? 'fr-FR' : 'en-GB')}</dd>
+                </div>
+              )}
+              {beat.tags.length > 0 && (
+                <div>
+                  <dt>{l('Mots-clés', 'Tags')}</dt>
+                  <dd>{beat.tags.join(', ')}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+          {!auction && (
+            <section>
+              <div className="st">
+                <h2>{l('Après ton achat', 'After you buy')}</h2>
+              </div>
+              <dl className="facts">
+                <div>
+                  <dt>{l('Paiement', 'Payment')}</dt>
+                  <dd>{l('Par carte, sécurisé par Stripe.', 'By card, secured by Stripe.')}</dd>
+                </div>
+                <div>
+                  <dt>{l('Livraison', 'Delivery')}</dt>
+                  <dd>
+                    {l(
+                      'Les fichiers et le contrat de licence arrivent par email.',
+                      'The files and the licence contract arrive by email.'
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{l('Compte', 'Account')}</dt>
+                  <dd>{l('Pas obligatoire pour acheter.', 'Not required to buy.')}</dd>
+                </div>
+              </dl>
+              <div className="lks">
+                <Link className="txt" href="/faq?section=licenses">
+                  {l('Comprendre les licences', 'Licences explained')}
+                </Link>
+                <button
+                  type="button"
+                  className="txt"
+                  onClick={() => window.dispatchEvent(new Event('open-bpm'))}
+                >
+                  {l('Poser une question', 'Ask a question')}
+                </button>
+              </div>
+            </section>
+          )}
         </div>
       </main>
     </div>

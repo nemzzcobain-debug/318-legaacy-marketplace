@@ -8,7 +8,6 @@ import { placeBidSchema } from '@/lib/validations'
 import { getAuctionPrice } from '@/lib/auction-price'
 import { sendOutbidEmail, sendAdminNewBidEmail } from '@/lib/emails/resend'
 import { sendPushToUser } from '@/lib/web-push'
-import { randomBytes } from 'crypto'
 import { enforceProducerStripeAccess } from '@/lib/producer-stripe-access'
 
 // POST /api/auctions/bid?auctionId=xxx - Placer une enchère
@@ -25,56 +24,12 @@ export async function POST(request: Request) {
 
     const body = await request.json()
 
-    let userId: string
-    let isGuest = false
-
-    if (session?.user) {
-      userId = (session.user as any).id
-    } else {
-      // Tenter le mode invité
-      const guestEmail = body.guestEmail
-
-      if (!guestEmail || typeof guestEmail !== 'string') {
-        return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
-      }
-
-      const emailLower = guestEmail.toLowerCase().trim()
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      if (!emailRegex.test(emailLower)) {
-        return NextResponse.json({ error: 'Email invalide' }, { status: 400 })
-      }
-
-      let guestUser = await prisma.user.findUnique({
-        where: { email: emailLower },
-        select: { id: true },
-      })
-
-      if (!guestUser) {
-        const namePart = emailLower.split('@')[0]
-        guestUser = await prisma.user.create({
-          data: {
-            email: emailLower,
-            name: namePart,
-            role: 'ARTIST',
-            emailVerified: null,
-          },
-          select: { id: true },
-        })
-
-        // Générer un magic token pour le nouveau compte
-        const magicToken = randomBytes(32).toString('hex')
-        await prisma.user.update({
-          where: { id: guestUser.id },
-          data: {
-            magicToken,
-            magicTokenExpiry: new Date(Date.now() + 24 * 60 * 60 * 1000),
-          } as any,
-        })
-      }
-
-      userId = guestUser.id
-      isGuest = true
+    // Une mise engage : il faut un compte. Un simple email permettait de miser
+    // au nom de quelqu'un d'autre.
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Connecte-toi pour enchérir' }, { status: 401 })
     }
+    const userId = (session.user as any).id as string
     const validated = placeBidSchema.safeParse(body)
     if (!validated.success) {
       return NextResponse.json({ error: validated.error.errors[0].message }, { status: 400 })
@@ -360,7 +315,6 @@ export async function POST(request: Request) {
         totalBids: result.auction.totalBids,
         endTime: result.auction.endTime,
       },
-      ...(isGuest && { isGuest: true, guestUserId: userId }),
     })
   } catch (error) {
     const msg = String(error)

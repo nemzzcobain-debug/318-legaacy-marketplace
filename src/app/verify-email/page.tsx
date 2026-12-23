@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
+import PendingBidNote from '@/components/auction/PendingBidNote'
 import { Mail, CheckCircle, AlertCircle, Loader2 } from 'lucide-react'
 
 export default function VerifyEmailPage() {
@@ -143,6 +144,7 @@ export default function VerifyEmailPage() {
 
           {status === 'waiting' && email && (
             <>
+              <PendingBidNote />
               <div className="flex justify-center mb-6">
                 <Mail size={48} className="text-[#e11d48]" />
               </div>
