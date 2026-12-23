@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import { Heart } from 'lucide-react'
 
 interface Props {
@@ -46,7 +47,7 @@ export default function LikeButton({
     e.stopPropagation()
 
     if (!session?.user) {
-      router.push('/login')
+      router.push(loginPath())
       return
     }
 

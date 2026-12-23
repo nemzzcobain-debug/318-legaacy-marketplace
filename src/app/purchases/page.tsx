@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import Link from 'next/link'
 import Header from '@/components/layout/Header'
 import { useExclusiveAudioPlayer } from '@/hooks/useExclusiveAudioPlayer'
@@ -83,7 +84,7 @@ export default function PurchasesPage() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      router.push(loginPath())
       return
     }
     if (status === 'authenticated') {

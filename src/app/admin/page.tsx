@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import Link from 'next/link'
 
 interface Stats {
@@ -891,7 +892,7 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') router.push(loginPath())
     if (status === 'authenticated') {
       if (session?.user?.role !== 'ADMIN') router.push('/')
       else {

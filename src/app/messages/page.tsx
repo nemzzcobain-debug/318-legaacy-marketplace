@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import Header from '@/components/layout/Header'
 import ConversationList from '@/components/chat/ConversationList'
 import ChatWindow from '@/components/chat/ChatWindow'
@@ -90,7 +91,7 @@ function MessagesPageContent() {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.push('/login')
+      router.push(loginPath())
     }
   }, [status, router])
 

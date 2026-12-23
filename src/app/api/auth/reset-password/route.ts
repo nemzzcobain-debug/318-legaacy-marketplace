@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     // Find user by email
     const user = await prisma.user.findUnique({
       where: { email: resetToken.email },
-      select: { id: true, email: true },
+      select: { id: true, email: true, emailVerified: true },
     })
 
     if (!user) {
@@ -70,7 +70,8 @@ export async function POST(request: Request) {
     // Update user's password
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash },
+      // Le lien reçu prouve que l'adresse est bien la sienne.
+      data: { passwordHash, emailVerified: user.emailVerified ?? new Date() },
     })
 
     // Delete all reset tokens for this email

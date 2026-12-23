@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useParams } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import Header from '@/components/layout/Header'
@@ -123,7 +124,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!auctionId || status === 'loading') return
     if (status === 'unauthenticated') {
-      router.push('/login')
+      router.push(loginPath())
       return
     }
 

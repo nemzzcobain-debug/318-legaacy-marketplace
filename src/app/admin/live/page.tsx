@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import { useSession } from 'next-auth/react'
 
 type Candidate = {
@@ -46,7 +47,7 @@ export default function AdminLivePage() {
   const [copied, setCopied] = useState<string | null>(null)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
+    if (status === 'unauthenticated') router.push(loginPath())
     if (status === 'authenticated' && session?.user?.role !== 'ADMIN') router.push('/')
   }, [status, session, router])
 

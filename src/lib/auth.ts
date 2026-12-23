@@ -75,9 +75,11 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Email et mot de passe requis')
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-        })
+        // Beaucoup de claviers mettent une majuscule au début de l'email.
+        const email = credentials.email.trim()
+        const user =
+          (await prisma.user.findUnique({ where: { email } })) ??
+          (await prisma.user.findUnique({ where: { email: email.toLowerCase() } }))
 
         if (!user) {
           throw new Error('Aucun compte avec cet email')
@@ -87,9 +89,11 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Ce compte a été désactivé. Contacte 318 LEGAACY.')
         }
 
-        // OAuth users trying to login with credentials
+        // Compte créé avec Google ou lors d'un achat sans compte
         if (!user.passwordHash) {
-          throw new Error('Ce compte utilise une connexion Google. Connecte-toi avec Google.')
+          throw new Error(
+            'Ce compte n’a pas encore de mot de passe. Continue avec Google, ou crée-en un avec « Mot de passe oublié ».'
+          )
         }
 
         const isValid = await bcrypt.compare(credentials.password, user.passwordHash)

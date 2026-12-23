@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { loginPath } from '@/lib/login-path'
 import { useSession } from 'next-auth/react'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
@@ -247,7 +248,7 @@ export default function AuctionClient({ auctionId }: { auctionId: string }) {
 
   const buyNow = async () => {
     if (!session) {
-      router.push('/login')
+      router.push(loginPath())
       return
     }
     setBuyingNow(true)
