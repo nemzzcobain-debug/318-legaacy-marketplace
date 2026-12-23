@@ -41,7 +41,7 @@ const PreviewProgressContext = createContext<{
 
 const previewRoutes = new Set(['/', '/marketplace', '/nouveautes', '/selection-semaine'])
 const canPreview = (pathname: string) =>
-  previewRoutes.has(pathname) || /^\/(beat|auction)\/[^/]+$/.test(pathname)
+  previewRoutes.has(pathname) || /^\/(beat|auction|producer)\/[^/]+$/.test(pathname)
 
 export function PublicPreviewProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()

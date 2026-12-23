@@ -1489,3 +1489,104 @@
     grid-template-columns: 100px minmax(0, 1fr);
   }
 }
+/* beatmakers */
+.s3 .ph .ini,
+.s3 .pic .ini {
+  color: var(--t1);
+}
+.s3 .sell {
+  border-top: 1px solid var(--ln);
+  padding-top: clamp(28px, 4vw, 48px);
+}
+.s3 .sell h2 {
+  font-size: clamp(44px, 5vw, 80px);
+  margin-bottom: 14px;
+}
+.s3 .sell .btn {
+  margin-top: 20px;
+}
+.s3 .frm {
+  max-width: 620px;
+}
+.s3 .frm .em input,
+.s3 .frm textarea {
+  max-width: none;
+}
+.s3 textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 14px;
+  background: none;
+  border: 1px solid var(--ln2);
+  border-radius: 3px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--t1);
+  resize: vertical;
+}
+.s3 textarea:focus {
+  outline: 0;
+  border-color: var(--t1);
+}
+.s3 .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.s3 .chips legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--t2);
+}
+.s3 .chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ln2);
+  border-radius: 3px;
+}
+.s3 .chip[aria-pressed='true'] {
+  background: var(--t1);
+  border-color: var(--t1);
+  color: var(--bg);
+}
+.s3 .stars {
+  display: inline-flex;
+  gap: 2px;
+  letter-spacing: 0;
+}
+.s3 .stars button {
+  min-width: 40px;
+  height: 40px;
+  font-size: 26px;
+  line-height: 1;
+}
+.s3 .rev {
+  border-top: 1px solid var(--ln);
+  padding: 18px 0;
+  max-width: 760px;
+}
+.s3 .rev:last-child {
+  border-bottom: 1px solid var(--ln);
+}
+.s3 .rev p {
+  margin-top: 6px;
+  font-size: 17px;
+}
+.s3 .tag {
+  font-size: 13px;
+  border: 1px solid var(--ln2);
+  border-radius: 3px;
+  padding: 1px 7px;
+  margin-left: 8px;
+  font-weight: 400;
+}
+@media (min-width: 641px) {
+  .s3 .row .t .sm {
+    display: none;
+  }
+}

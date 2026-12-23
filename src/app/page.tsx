@@ -8,6 +8,7 @@ import Header from '@/components/layout/Header'
 import HomeBidForm, { type BidUpdate } from '@/components/auction/HomeBidForm'
 import BeatSleeve from '@/components/ui/BeatSleeve'
 import BeatWave from '@/components/ui/BeatWave'
+import MakerFace from '@/components/ui/MakerFace'
 import PlayIcon from '@/components/ui/PlayIcon'
 import WatchlistButton from '@/components/ui/WatchlistButton'
 import { usePublicPreview } from '@/contexts/PublicPreviewContext'
@@ -101,18 +102,6 @@ const LICENSES: { type: PublicLicenseType; fr: [string, string]; en: [string, st
     en: ['Exclusive', 'MP3, WAV, stems and exclusive rights'],
   },
 ]
-
-function makerFace(maker: Maker, sizes: string) {
-  return (
-    <span className="art" aria-hidden="true">
-      {maker.avatar ? (
-        <Image src={maker.avatar} alt="" fill sizes={sizes} />
-      ) : (
-        <span className="ini">{maker.name.trim().charAt(0)}</span>
-      )}
-    </span>
-  )
-}
 
 export default function Home() {
   const { data: session, status } = useSession()
@@ -736,7 +725,7 @@ export default function Home() {
                   onPointerEnter={() => setShownMaker(index)}
                   onFocus={() => setShownMaker(index)}
                 >
-                  {makerFace(maker, '56px')}
+                  <MakerFace name={maker.name} avatar={maker.avatar} sizes="56px" />
                   <Link className="d n" href={`/producer/${maker.id}`}>
                     {maker.name}
                   </Link>
@@ -759,7 +748,11 @@ export default function Home() {
                 </Link>
               </div>
             </div>
-            {shown && <div className="ph">{makerFace(shown, '38vw')}</div>}
+            {shown && (
+              <div className="ph">
+                <MakerFace name={shown.name} avatar={shown.avatar} sizes="38vw" />
+              </div>
+            )}
           </div>
         </section>
       </main>
