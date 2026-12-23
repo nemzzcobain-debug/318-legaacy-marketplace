@@ -24,15 +24,16 @@ export default function CountdownTimer({ endTime, size = 'md', showIcon = true }
 
   return (
     <div className="flex items-center gap-1.5">
-      {showIcon && urgent && <Flame size={size === 'lg' ? 20 : 14} className="text-[#ff4757]" />}
+      {showIcon && urgent && <Flame size={size === 'lg' ? 20 : 14} className="text-gray-400" />}
       {showIcon && !urgent && <Clock size={size === 'lg' ? 18 : 12} className="text-gray-400" />}
       <span
         className={`
           font-mono font-bold rounded-md inline-flex items-center
           ${sizeClasses[size]}
-          ${urgent
-            ? 'text-[#ff4757] bg-[#ff475720] border border-[#ff475740] animate-countdown-urgent'
-            : 'text-white bg-white/5 border border-[#1e1e2e]'
+          ${
+            urgent
+              ? 'text-red-400 bg-ink/10 border border-ink/30 animate-countdown-urgent'
+              : 'text-white bg-white/5 border border-line'
           }
         `}
       >

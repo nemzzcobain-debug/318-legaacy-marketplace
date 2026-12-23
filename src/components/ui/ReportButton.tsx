@@ -15,7 +15,7 @@ const REASONS = [
   { value: 'SPAM', label: 'Spam', icon: '🚫' },
   { value: 'INAPPROPRIATE', label: 'Contenu inapproprié', icon: '⚠️' },
   { value: 'FRAUD', label: 'Fraude / Arnaque', icon: '🔒' },
-  { value: 'COPYRIGHT', label: 'Violation de droits d\'auteur', icon: '©️' },
+  { value: 'COPYRIGHT', label: "Violation de droits d'auteur", icon: '©️' },
   { value: 'OTHER', label: 'Autre raison', icon: '📝' },
 ]
 
@@ -103,7 +103,7 @@ export default function ReportButton({
       {/* Trigger button */}
       <button
         onClick={() => setIsOpen(true)}
-        className={`${btnSize} text-zinc-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all`}
+        className={`${btnSize} text-zinc-500 hover:text-ink hover:bg-ink/10 rounded-lg transition-all`}
         aria-label="Signaler ce contenu"
       >
         <Flag size={iconSize} />
@@ -111,7 +111,7 @@ export default function ReportButton({
 
       {/* Modal overlay */}
       {isOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
           <div
             ref={modalRef}
             className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-md overflow-hidden"
@@ -141,9 +141,7 @@ export default function ReportButton({
               {/* Step 1: Choose reason */}
               {step === 'reason' && (
                 <div className="space-y-2">
-                  <p className="text-sm text-zinc-400 mb-3">
-                    Pourquoi signalez-vous ce contenu ?
-                  </p>
+                  <p className="text-sm text-zinc-400 mb-3">Pourquoi signalez-vous ce contenu ?</p>
                   {REASONS.map((r) => (
                     <button
                       key={r.value}
@@ -186,7 +184,7 @@ export default function ReportButton({
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Décrivez le problème..."
-                      className="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 text-white text-sm placeholder-zinc-500 focus:outline-none focus:border-purple-500 resize-none"
+                      className="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-purple-500 resize-none"
                       rows={3}
                       maxLength={500}
                     />
@@ -211,7 +209,7 @@ export default function ReportButton({
                     <button
                       onClick={handleSubmit}
                       disabled={loading}
-                      className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-medium transition disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium transition disabled:opacity-50 flex items-center justify-center gap-2 bg-ink text-paper hover:opacity-85"
                     >
                       {loading ? (
                         <>
@@ -232,15 +230,13 @@ export default function ReportButton({
                   <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                     <span className="text-3xl">✓</span>
                   </div>
-                  <h4 className="text-white font-semibold mb-2">
-                    Signalement envoyé
-                  </h4>
+                  <h4 className="text-white font-semibold mb-2">Signalement envoyé</h4>
                   <p className="text-sm text-zinc-400 mb-4">
                     Notre équipe va examiner votre signalement dans les plus brefs délais.
                   </p>
                   <button
                     onClick={handleClose}
-                    className="px-6 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-sm font-medium transition"
+                    className="px-6 py-2.5 rounded-xl text-sm font-medium transition bg-ink text-paper hover:opacity-85"
                   >
                     Fermer
                   </button>

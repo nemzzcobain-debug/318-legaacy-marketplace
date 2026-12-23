@@ -104,7 +104,8 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
         setMessages(data.messages || [])
         sendRead()
       }
-    } catch {} finally {
+    } catch {
+    } finally {
       setLoading(false)
     }
   }, [conversationId, sendRead])
@@ -180,9 +181,7 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
 
       if (res.ok) {
         const data = await res.json()
-        setMessages((prev) =>
-          prev.map((m) => (m.id === tempMessage.id ? data.message : m))
-        )
+        setMessages((prev) => prev.map((m) => (m.id === tempMessage.id ? data.message : m)))
       } else {
         // Rollback
         setMessages((prev) => prev.filter((m) => m.id !== tempMessage.id))
@@ -219,11 +218,8 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-[#1e1e2e] bg-[#111111]">
-        <button
-          onClick={onBack}
-          className="md:hidden p-1.5 rounded-lg hover:bg-white/5 transition"
-        >
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-line bg-panel">
+        <button onClick={onBack} className="md:hidden p-1.5 rounded-lg hover:bg-white/5 transition">
           <ArrowLeft size={18} className="text-gray-400" />
         </button>
 
@@ -233,23 +229,23 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
         >
           {/* Avatar avec indicateur en ligne */}
           <div className="relative flex-shrink-0">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#667eea] to-[#764ba2] flex items-center justify-center text-sm font-bold text-white">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold bg-panel2 text-ink">
               {otherName[0]?.toUpperCase() || 'U'}
             </div>
             {isOtherOnline && (
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-[#111111] rounded-full" />
+              <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-line rounded-full" />
             )}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-white truncate">{otherName}</span>
               {isProducer && (
-                <span className="text-[9px] font-bold bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded">
                   PRODUCTEUR
                 </span>
               )}
             </div>
-            <span className="text-[11px] text-gray-500">
+            <span className="text-xs text-gray-500">
               {isOtherTyping ? (
                 <span className="text-red-400 animate-pulse">ecrit...</span>
               ) : isOtherOnline ? (
@@ -266,7 +262,7 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
         {isProducer && (
           <Link
             href={`/producer/${otherUser.id}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-gray-400 bg-white/5 hover:bg-white/10 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 bg-white/5 hover:bg-white/10 transition"
           >
             <Music size={12} /> Profil
           </Link>
@@ -282,11 +278,9 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mb-4">
-              <Music size={28} className="text-red-500" />
+              <Music size={28} className="text-gray-400" />
             </div>
-            <h3 className="text-sm font-bold text-gray-300 mb-1">
-              Debut de la conversation
-            </h3>
+            <h3 className="text-sm font-bold text-gray-300 mb-1">Debut de la conversation</h3>
             <p className="text-xs text-gray-500 max-w-xs">
               Envoie un message a {otherName} pour demarrer la discussion
             </p>
@@ -296,19 +290,18 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
             <div key={group.date}>
               {/* Date separator */}
               <div className="flex items-center gap-3 my-4">
-                <div className="flex-1 h-px bg-[#1e1e2e]" />
-                <span className="text-[10px] text-gray-600 font-semibold uppercase tracking-wider">
+                <div className="flex-1 h-px bg-panel2" />
+                <span className="text-xs text-gray-600 font-semibold">
                   {formatDateSeparator(group.messages[0].createdAt)}
                 </span>
-                <div className="flex-1 h-px bg-[#1e1e2e]" />
+                <div className="flex-1 h-px bg-panel2" />
               </div>
 
               {/* Messages */}
               {group.messages.map((msg, i) => {
                 const isMine = msg.senderId === userId
                 const showAvatar =
-                  !isMine &&
-                  (i === 0 || group.messages[i - 1]?.senderId !== msg.senderId)
+                  !isMine && (i === 0 || group.messages[i - 1]?.senderId !== msg.senderId)
 
                 return (
                   <div
@@ -319,7 +312,7 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
                     {!isMine && (
                       <div className="w-7 flex-shrink-0">
                         {showAvatar && (
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#667eea] to-[#764ba2] flex items-center justify-center text-[10px] font-bold text-white">
+                          <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-panel2 text-ink">
                             {otherName[0]?.toUpperCase()}
                           </div>
                         )}
@@ -330,20 +323,20 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
                     <div
                       className={`max-w-[75%] px-3.5 py-2 rounded-2xl ${
                         isMine
-                          ? 'bg-red-600 text-white rounded-br-md'
-                          : 'bg-[#1a1a2e] text-gray-200 rounded-bl-md'
+                          ? 'rounded-br-md bg-ink text-paper hover:opacity-85'
+                          : 'bg-panel2 text-gray-200 rounded-bl-md'
                       }`}
                     >
                       <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
                         {msg.content}
                       </p>
-                      <div className={`flex items-center gap-1 mt-1 ${isMine ? 'justify-end' : 'justify-start'}`}>
-                        <span className={`text-[9px] ${isMine ? 'text-red-200/60' : 'text-gray-600'}`}>
+                      <div
+                        className={`flex items-center gap-1 mt-1 ${isMine ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <span className={`text-xs ${isMine ? 'text-red-200/60' : 'text-gray-600'}`}>
                           {formatTime(msg.createdAt)}
                         </span>
-                        {isMine && msg.read && (
-                          <span className="text-[9px] text-red-200/60">✓✓</span>
-                        )}
+                        {isMine && msg.read && <span className="text-xs text-red-200/60">✓✓</span>}
                       </div>
                     </div>
                   </div>
@@ -357,15 +350,24 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
         {isOtherTyping && (
           <div className="flex gap-2 mb-1.5 justify-start">
             <div className="w-7 flex-shrink-0">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#667eea] to-[#764ba2] flex items-center justify-center text-[10px] font-bold text-white">
+              <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-panel2 text-ink">
                 {otherName[0]?.toUpperCase()}
               </div>
             </div>
-            <div className="bg-[#1a1a2e] rounded-2xl rounded-bl-md px-4 py-3">
+            <div className="bg-panel2 rounded-2xl rounded-bl-md px-4 py-3">
               <div className="flex gap-1">
-                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span
+                  className="w-2 h-2 bg-gray-500 rounded-full animate-bounce"
+                  style={{ animationDelay: '0ms' }}
+                />
+                <span
+                  className="w-2 h-2 bg-gray-500 rounded-full animate-bounce"
+                  style={{ animationDelay: '150ms' }}
+                />
+                <span
+                  className="w-2 h-2 bg-gray-500 rounded-full animate-bounce"
+                  style={{ animationDelay: '300ms' }}
+                />
               </div>
             </div>
           </div>
@@ -375,7 +377,7 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
       </div>
 
       {/* Input */}
-      <div className="border-t border-[#1e1e2e] p-3 bg-[#111111]">
+      <div className="border-t border-line p-3 bg-panel">
         <div className="flex items-end gap-2">
           <textarea
             ref={inputRef}
@@ -384,7 +386,7 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
             onKeyDown={handleKeyDown}
             placeholder={`Message a ${otherName}...`}
             rows={1}
-            className="flex-1 bg-[#0a0a0a] border border-[#222] rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 resize-none focus:border-red-500/50 focus:outline-none transition max-h-32"
+            className="flex-1 bg-paper border border-line rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 resize-none focus:border-ink focus:outline-none transition max-h-32"
             style={{ minHeight: '42px' }}
             onInput={(e) => {
               const target = e.target as HTMLTextAreaElement
@@ -396,16 +398,10 @@ export default function ChatWindow({ conversationId, otherUser, onBack, isOtherO
             onClick={handleSend}
             disabled={!newMessage.trim() || sending}
             className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all flex-shrink-0 ${
-              newMessage.trim()
-                ? 'bg-red-600 hover:bg-red-500 text-white'
-                : 'bg-white/5 text-gray-600'
+              newMessage.trim() ? 'bg-panel2 text-ink' : 'bg-white/5 text-gray-600'
             }`}
           >
-            {sending ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Send size={16} />
-            )}
+            {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
           </button>
         </div>
       </div>

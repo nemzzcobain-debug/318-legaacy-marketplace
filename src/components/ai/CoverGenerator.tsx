@@ -54,7 +54,7 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
   }
 
   return (
-    <div className="bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-5 space-y-4">
+    <div className="bg-panel border border-line rounded-2xl p-5 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="font-bold text-white">Créer une pochette avec l&apos;IA</h3>
@@ -82,9 +82,9 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
           rows={2}
           maxLength={500}
           disabled={generating}
-          className="w-full bg-[#0a0a0a] border border-[#1e1e2e] rounded-xl px-3 py-2.5 text-white placeholder-gray-600 text-sm outline-none focus:border-white/40 transition resize-none disabled:opacity-50"
+          className="w-full bg-paper border border-line rounded-xl px-3 py-2.5 text-white placeholder-gray-500 text-sm outline-none focus:border-white/40 transition resize-none disabled:opacity-50"
         />
-        <div className="text-right text-[10px] text-gray-600 mt-0.5">{prompt.length}/500</div>
+        <div className="text-right text-xs text-gray-600 mt-0.5">{prompt.length}/500</div>
       </div>
 
       {/* Style Selection */}
@@ -100,7 +100,7 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
               className={`px-3 py-2 rounded-lg text-sm font-semibold border transition ${
                 style === s.id
                   ? 'text-black bg-white border-white'
-                  : 'text-gray-400 bg-white/[0.02] border-[#1e1e2e] hover:text-white hover:border-white/10'
+                  : 'text-gray-400 bg-white/[0.02] border-line hover:text-white hover:border-white/10'
               } disabled:opacity-50`}
             >
               {s.label}
@@ -130,7 +130,10 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
 
       {/* Error */}
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm" role="alert">
+        <div
+          className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-red-400 text-sm"
+          role="alert"
+        >
           {error}
         </div>
       )}
@@ -138,7 +141,7 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
       {/* Preview */}
       {generatedUrl && (
         <div className="space-y-3">
-          <div className="relative rounded-xl overflow-hidden border border-[#1e1e2e]">
+          <div className="relative rounded-xl overflow-hidden border border-line">
             <Image
               src={generatedUrl}
               alt="Pochette créée avec l'IA"
@@ -151,7 +154,7 @@ export default function CoverGenerator({ onSelect, onCancel }: CoverGeneratorPro
           <button
             type="button"
             onClick={handleUse}
-            className="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-red-600 text-white hover:bg-red-500"
+            className="w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-ink text-paper hover:opacity-85"
           >
             Utiliser cette pochette
           </button>

@@ -45,7 +45,10 @@ export default function AddToPlaylistButton({ beatId, size = 'sm' }: Props) {
     try {
       const res = await fetch('/api/playlists?mode=mine')
       if (res.ok) setPlaylists(await res.json())
-    } catch {} finally { setLoading(false) }
+    } catch {
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function addToPlaylist(playlistId: string) {
@@ -57,9 +60,12 @@ export default function AddToPlaylistButton({ beatId, size = 'sm' }: Props) {
         body: JSON.stringify({ beatId }),
       })
       if (res.ok || res.status === 409) {
-        setAdded(prev => new Set(prev).add(playlistId))
+        setAdded((prev) => new Set(prev).add(playlistId))
       }
-    } catch {} finally { setAdding(null) }
+    } catch {
+    } finally {
+      setAdding(null)
+    }
   }
 
   async function createAndAdd() {
@@ -77,7 +83,10 @@ export default function AddToPlaylistButton({ beatId, size = 'sm' }: Props) {
         setNewName('')
         fetchPlaylists()
       }
-    } catch {} finally { setCreating(false) }
+    } catch {
+    } finally {
+      setCreating(false)
+    }
   }
 
   const iconSize = size === 'sm' ? 14 : 18
@@ -98,29 +107,33 @@ export default function AddToPlaylistButton({ beatId, size = 'sm' }: Props) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-64 glass rounded-xl border border-[#1e1e2e] shadow-xl z-50 overflow-hidden">
-          <div className="p-3 border-b border-[#1e1e2e] flex items-center justify-between">
+        <div className="absolute right-0 top-full mt-2 w-64 glass rounded-xl border border-line z-50 overflow-hidden">
+          <div className="p-3 border-b border-line flex items-center justify-between">
             <span className="text-sm font-bold text-white">Ajouter à une playlist</span>
-            <button onClick={() => setOpen(false)} className="p-0.5 hover:bg-white/5 rounded" aria-label="Fermer">
+            <button
+              onClick={() => setOpen(false)}
+              className="p-0.5 hover:bg-white/5 rounded"
+              aria-label="Fermer"
+            >
               <X size={14} className="text-gray-400" />
             </button>
           </div>
 
           {/* Create new */}
-          <div className="p-2 border-b border-[#1e1e2e]">
+          <div className="p-2 border-b border-line">
             <div className="flex gap-1.5">
               <input
                 type="text"
                 value={newName}
-                onChange={e => setNewName(e.target.value)}
+                onChange={(e) => setNewName(e.target.value)}
                 placeholder="Nouvelle playlist..."
-                className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#0a0a0f] border border-[#1e1e2e] text-xs text-white focus:outline-none focus:border-red-500"
-                onKeyDown={e => e.key === 'Enter' && createAndAdd()}
+                className="flex-1 px-2.5 py-1.5 rounded-lg bg-paper border border-line text-xs text-white focus:outline-none focus:border-ink"
+                onKeyDown={(e) => e.key === 'Enter' && createAndAdd()}
               />
               <button
                 onClick={createAndAdd}
                 disabled={creating || !newName.trim()}
-                className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs font-semibold hover:bg-red-500/30 disabled:opacity-50"
+                className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs font-semibold hover:bg-ink/30 disabled:opacity-50"
               >
                 {creating ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
               </button>
@@ -130,11 +143,13 @@ export default function AddToPlaylistButton({ beatId, size = 'sm' }: Props) {
           {/* Playlist list */}
           <div className="max-h-48 overflow-y-auto">
             {loading ? (
-              <div className="py-6 flex justify-center"><Loader2 size={20} className="animate-spin text-gray-400" /></div>
+              <div className="py-6 flex justify-center">
+                <Loader2 size={20} className="animate-spin text-gray-400" />
+              </div>
             ) : playlists.length === 0 ? (
               <p className="py-4 text-center text-xs text-gray-400">Aucune playlist</p>
             ) : (
-              playlists.map(p => (
+              playlists.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => !added.has(p.id) && addToPlaylist(p.id)}
@@ -143,7 +158,7 @@ export default function AddToPlaylistButton({ beatId, size = 'sm' }: Props) {
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-white truncate">{p.name}</p>
-                    <p className="text-[10px] text-gray-400">{p._count.beats} beats</p>
+                    <p className="text-xs text-gray-400">{p._count.beats} beats</p>
                   </div>
                   {adding === p.id ? (
                     <Loader2 size={14} className="animate-spin text-gray-400" />

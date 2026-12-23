@@ -80,10 +80,7 @@ export default function PromoCodeInput({ auctionId, price, onPromoApplied }: Pro
         </div>
         <div className="flex items-center gap-3">
           <span className="text-sm font-bold text-green-400">-{applied.discount.toFixed(2)}€</span>
-          <button
-            onClick={removePromo}
-            className="p-1 hover:bg-green-500/20 rounded-lg transition"
-          >
+          <button onClick={removePromo} className="p-1 hover:bg-green-500/20 rounded-lg transition">
             <X size={14} className="text-green-400" />
           </button>
         </div>
@@ -99,10 +96,13 @@ export default function PromoCodeInput({ auctionId, price, onPromoApplied }: Pro
           <input
             type="text"
             value={code}
-            onChange={(e) => { setCode(e.target.value.toUpperCase()); setError('') }}
+            onChange={(e) => {
+              setCode(e.target.value.toUpperCase())
+              setError('')
+            }}
             onKeyDown={(e) => e.key === 'Enter' && validateCode()}
             placeholder="Code promo"
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-red-500/50 focus:outline-none uppercase tracking-wider font-bold"
+            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none font-bold"
             maxLength={20}
           />
         </div>
@@ -114,9 +114,7 @@ export default function PromoCodeInput({ auctionId, price, onPromoApplied }: Pro
           {loading ? <Loader2 size={16} className="animate-spin" /> : 'Appliquer'}
         </button>
       </div>
-      {error && (
-        <p className="text-xs text-red-400 mt-1.5 pl-1">{error}</p>
-      )}
+      {error && <p className="text-xs text-red-400 mt-1.5 pl-1">{error}</p>}
     </div>
   )
 }

@@ -173,19 +173,17 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
       {track && canPreview(pathname) && (
         <aside
           aria-label={t('preview.label')}
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-[5.25rem] z-50 grid gap-x-3 gap-y-1 rounded-xl border border-white/15 bg-[#161616] p-2.5 text-[#f4efe7] shadow-xl sm:left-6 sm:max-w-xl sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-[5.25rem] z-50 grid gap-x-3 gap-y-1 rounded-xl border border-white/15 bg-panel p-2.5 text-ink sm:left-6 sm:max-w-xl sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
         >
           <div className="flex min-w-0 items-center gap-2">
             <Headphones
               size={17}
-              className="hidden shrink-0 text-red-400 sm:block"
+              className="hidden shrink-0 text-gray-400 sm:block"
               aria-hidden="true"
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">{track.title}</p>
-              {track.producer && (
-                <p className="truncate text-xs text-[#b8afa6]">{track.producer}</p>
-              )}
+              {track.producer && <p className="truncate text-xs text-mut">{track.producer}</p>}
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -201,7 +199,7 @@ export function PublicPreviewProvider({ children }: { children: React.ReactNode 
             )}
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#f4efe7] text-[#171513]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-ink text-paper"
               onClick={() => togglePlay(track.id, track.url, track.title, track.producer)}
               aria-label={t(playingId ? 'preview.pause' : 'preview.play')}
             >

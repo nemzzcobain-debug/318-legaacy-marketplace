@@ -131,10 +131,7 @@ const AI_USAGE_LABELS: Record<string, string> = {
   GENERATIVE: 'IA générative déclarée',
 }
 
-const AI_REVIEW_DISPLAY: Record<
-  string,
-  { symbol: string; label: string; classes: string }
-> = {
+const AI_REVIEW_DISPLAY: Record<string, { symbol: string; label: string; classes: string }> = {
   NOT_ANALYZED: {
     symbol: '?',
     label: 'Pas encore vérifiée',
@@ -260,8 +257,7 @@ function isBeatDeletionProtected(beat: any) {
     beat.status === 'SOLD' ||
     (beat._count?.purchases || 0) > 0 ||
     beat.auctions?.some(
-      (auction: any) =>
-        (auction.totalBids || 0) > 0 || (auction._count?.bids || 0) > 0
+      (auction: any) => (auction.totalBids || 0) > 0 || (auction._count?.bids || 0) > 0
     )
   )
 }
@@ -269,7 +265,6 @@ function isBeatDeletionProtected(beat: any) {
 function StatCard({
   label,
   value,
-  color = 'purple',
   onClick,
 }: {
   label: string
@@ -277,25 +272,14 @@ function StatCard({
   color?: string
   onClick?: () => void
 }) {
-  const colors: Record<string, string> = {
-    purple: 'from-[#e11d48] to-[#9f1239]',
-    orange: 'from-[#b91c1c] to-[#7f1d1d]',
-    green: 'from-green-600 to-green-800',
-    blue: 'from-[#e11d48]/80 to-[#881337]',
-    red: 'from-[#e11d48] to-[#be123c]',
-    yellow: 'from-[#dc2626] to-[#991b1b]',
-  }
-
   return (
     <div
       onClick={onClick}
-      className={`bg-gradient-to-br ${colors[color] || colors.purple} rounded-xl p-5 text-white shadow-lg ${onClick ? 'cursor-pointer hover:scale-105 hover:shadow-xl transition-all duration-200' : ''}`}
+      className={`rounded-xl border border-line bg-panel p-5 text-white ${onClick ? 'cursor-pointer transition-all duration-200' : ''}`}
     >
       <p className="text-sm opacity-80 mb-1">{label}</p>
       <p className="text-2xl font-bold">{value}</p>
-      {onClick && (
-        <p className="text-[10px] mt-2 opacity-60 uppercase tracking-wider">Cliquer pour voir →</p>
-      )}
+      {onClick && <p className="text-xs mt-2 opacity-60">Cliquer pour voir →</p>}
     </div>
   )
 }
@@ -625,22 +609,28 @@ export default function AdminPage() {
 
     let note = ''
     if (
-      ['REQUEST_EVIDENCE', 'MARK_EVIDENCE_RECEIVED', 'MARK_CONFLICT', 'QUARANTINE', 'MARK_AI_REJECTED'].includes(
-        action
-      )
+      [
+        'REQUEST_EVIDENCE',
+        'MARK_EVIDENCE_RECEIVED',
+        'MARK_CONFLICT',
+        'QUARANTINE',
+        'MARK_AI_REJECTED',
+      ].includes(action)
     ) {
       note =
-        window.prompt(
-          action === 'REQUEST_EVIDENCE'
-            ? 'Indique les preuves demandées (projet DAW, captures, exports intermédiaires…) :'
-            : action === 'MARK_EVIDENCE_RECEIVED'
-              ? 'Indique les éléments reçus et où ils sont conservés :'
-              : action === 'MARK_CONFLICT'
-                ? 'Décris le conflit ou les informations contradictoires :'
-                : action === 'QUARANTINE'
-                  ? 'Indique le motif précis de la mise en quarantaine :'
-                  : 'Indique le motif précis du refus :'
-        )?.trim() || ''
+        window
+          .prompt(
+            action === 'REQUEST_EVIDENCE'
+              ? 'Indique les preuves demandées (projet DAW, captures, exports intermédiaires…) :'
+              : action === 'MARK_EVIDENCE_RECEIVED'
+                ? 'Indique les éléments reçus et où ils sont conservés :'
+                : action === 'MARK_CONFLICT'
+                  ? 'Décris le conflit ou les informations contradictoires :'
+                  : action === 'QUARANTINE'
+                    ? 'Indique le motif précis de la mise en quarantaine :'
+                    : 'Indique le motif précis du refus :'
+          )
+          ?.trim() || ''
       if (!note) return
     } else if (destructive) {
       note = window.prompt('Note administrative facultative :')?.trim() || ''
@@ -670,7 +660,7 @@ export default function AdminPage() {
   const runIrcamAudioScan = async (beat: any) => {
     if (!aiAudioDetectorConfigured) {
       window.alert(
-        "Le détecteur IRCAM est intégré mais son jeton API doit encore être ajouté dans Vercel."
+        'Le détecteur IRCAM est intégré mais son jeton API doit encore être ajouté dans Vercel.'
       )
       return
     }
@@ -696,7 +686,7 @@ export default function AdminPage() {
         const statusResponse = await fetch(`/api/admin/beats/${beat.id}/ai-scan`)
         const statusData = await statusResponse.json()
         if (!statusResponse.ok) {
-          window.alert(statusData.error || "Impossible de récupérer le résultat IRCAM")
+          window.alert(statusData.error || 'Impossible de récupérer le résultat IRCAM')
           return
         }
 
@@ -733,7 +723,7 @@ export default function AdminPage() {
       const response = await fetch(`/api/admin/beats/${beat.id}/ai-scan`)
       const data = await response.json()
       if (!response.ok) {
-        window.alert(data.error || "Impossible de récupérer le résultat IRCAM")
+        window.alert(data.error || 'Impossible de récupérer le résultat IRCAM')
         return
       }
       await Promise.all([fetchAllBeats(beatsPagination.page), fetchAiAuditStats()])
@@ -1028,16 +1018,16 @@ export default function AdminPage() {
 
   if (loading || status === 'loading') {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+      <div className="min-h-screen bg-paper flex items-center justify-center">
         <div className="text-white text-xl">Chargement...</div>
       </div>
     )
   }
 
   const tabs = [
-    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'dashboard', label: 'Vue d’ensemble' },
     { id: 'producers', label: 'Producteurs' },
-    { id: 'auctions', label: 'Encheres' },
+    { id: 'auctions', label: 'Enchères' },
     { id: 'users', label: 'Utilisateurs' },
     { id: 'beats', label: 'Beats' },
     { id: 'featured', label: 'En vedette' },
@@ -1077,22 +1067,20 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white">
+    <div className="min-h-screen bg-paper text-white">
       {/* Header */}
-      <div className="bg-[#111] border-b border-[#1e1e2e] px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <div className="bg-panel border-b border-line px-6 py-4">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-[#e11d48] to-[#ff0033] bg-clip-text text-transparent">
-              318 LEGAACY Admin
-            </h1>
+            <h1 className="h1">318 LEGAACY Admin</h1>
             <p className="text-gray-400 text-sm">Panneau d&apos;administration</p>
           </div>
           <div className="flex items-center gap-4">
             <Link
               href="/admin/live"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#e11d48] px-4 py-2 text-sm font-bold text-white hover:bg-[#be123c]"
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold bg-ink text-paper hover:opacity-85"
             >
-              <span className="live-dot h-2 w-2 rounded-full bg-white" />
+              <span className="live-dot h-2 w-2 rounded-full bg-red-500" />
               Enchère live TikTok
             </Link>
             <a href="/" className="text-gray-400 hover:text-white transition text-sm">
@@ -1103,8 +1091,8 @@ export default function AdminPage() {
       </div>
 
       {/* Tabs */}
-      <div className="bg-[#0d0d0d] border-b border-[#1e1e2e]">
-        <div className="max-w-7xl mx-auto px-6 flex gap-1">
+      <div className="bg-paper border-b border-line">
+        <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-6">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -1114,15 +1102,15 @@ export default function AdminPage() {
                 setFilterStatus('')
                 setPreviousTab(null)
               }}
-              className={`px-4 py-3 text-sm font-medium transition-colors ${
+              className={`shrink-0 px-4 py-3 text-sm font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'text-[#e11d48] border-b-2 border-[#e11d48]'
+                  ? 'text-ink border-b-2 border-ink'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
               {tab.label}
               {tab.id === 'producers' && stats && stats.pendingProducers > 0 && (
-                <span className="ml-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                <span className="ml-2 text-xs px-2 py-0.5 rounded bg-ink text-paper hover:opacity-85">
                   {stats.pendingProducers}
                 </span>
               )}
@@ -1167,7 +1155,7 @@ export default function AdminPage() {
                 onClick={() => navigateToTab('producers', 'PENDING')}
               />
               <StatCard
-                label="Encheres actives"
+                label="Enchères actives"
                 value={stats.activeAuctions}
                 color="green"
                 onClick={() => navigateToTab('auctions', 'ACTIVE')}
@@ -1185,13 +1173,13 @@ export default function AdminPage() {
                 onClick={() => navigateToTab('beats')}
               />
               <StatCard
-                label="Total bids"
+                label="Mises"
                 value={stats.totalBids}
                 color="purple"
                 onClick={() => navigateToTab('auctions')}
               />
               <StatCard
-                label="Ventes completees"
+                label="Ventes terminées"
                 value={stats.completedAuctionsCount}
                 color="green"
                 onClick={() => navigateToTab('auctions', 'COMPLETED')}
@@ -1236,12 +1224,12 @@ export default function AdminPage() {
                 placeholder="Rechercher..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-[#e11d48] focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
               />
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white focus:border-[#e11d48] focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white focus:border-ink focus:outline-none"
               >
                 <option value="">Tous les statuts</option>
                 <option value="PENDING">En attente</option>
@@ -1253,34 +1241,34 @@ export default function AdminPage() {
 
             <div className="space-y-3">
               {producers.map((p) => (
-                <div key={p.id} className="bg-[#13131a] border border-[#1e1e2e] rounded-lg p-5">
+                <div key={p.id} className="bg-panel border border-line rounded-lg p-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex-1 min-w-[250px]">
                       <div className="flex items-center gap-2 mb-1">
                         <Link
                           href={`/producer/${p.id}?from=admin`}
-                          className="font-bold text-lg text-white underline decoration-transparent underline-offset-4 transition hover:text-[#fb7185] hover:decoration-[#e11d48] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e11d48] focus-visible:ring-offset-2 focus-visible:ring-offset-[#13131a] rounded"
+                          className="font-bold text-lg text-white underline decoration-transparent underline-offset-4 transition hover:text-ink hover:decoration-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-[#13131a] rounded"
                           aria-label={`Voir le profil de ${p.displayName || p.name}`}
                         >
                           {p.displayName || p.name}
                         </Link>
                         <span
-                          className={`${statusColors[p.producerStatus || 'PENDING']} text-white text-xs px-2 py-0.5 rounded-full`}
+                          className={`${statusColors[p.producerStatus || 'PENDING'] || 'bg-gray-400'} text-paper text-xs px-2 py-0.5 rounded`}
                         >
                           {p.deletedAt ? 'DÉSACTIVÉ' : p.producerStatus || 'PENDING'}
                         </span>
                       </div>
                       <p className="text-gray-400 text-sm">{p.email}</p>
                       {p.producerStatus === 'SUSPENDED' && p.stripeGraceSuspendedAt ? (
-                        <p className="mt-1 inline-flex rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                        <p className="mt-1 inline-flex rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-300">
                           Bloqué par Stripe — délai expiré
                         </p>
                       ) : p.stripeAccountId ? (
-                        <p className="mt-1 text-[11px] font-semibold text-blue-300">
+                        <p className="mt-1 text-xs font-semibold text-blue-300">
                           Inscription Stripe Connect commencée
                         </p>
                       ) : p.producerStatus === 'APPROVED' ? (
-                        <p className="mt-1 text-[11px] font-semibold text-amber-300">
+                        <p className="mt-1 text-xs font-semibold text-amber-300">
                           Stripe Connect à terminer
                         </p>
                       ) : null}
@@ -1296,7 +1284,7 @@ export default function AdminPage() {
                           setActiveTab('beats')
                           setPreviousTab('producers')
                         }}
-                        className="rounded-lg border border-[#343447] px-3 py-1.5 text-xs font-bold text-gray-200 hover:border-[#e11d48]/60"
+                        className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-gray-200 hover:border-ink/60"
                       >
                         Voir ses beats
                       </button>
@@ -1322,19 +1310,19 @@ export default function AdminPage() {
                               producerName: p.displayName || p.name,
                             })
                           }
-                          className="bg-green-600 hover:bg-green-700 text-white text-xs px-3 py-1.5 rounded-lg transition"
+                          className="text-xs px-3 py-1.5 rounded-lg transition bg-ink text-paper hover:opacity-85"
                         >
                           {p.producerStatus === 'SUSPENDED' && p.stripeGraceSuspendedAt
                             ? 'Accorder 14 jours'
                             : p.deletedAt
                               ? 'Réactiver'
-                            : 'Approuver'}
+                              : 'Approuver'}
                         </button>
                       )}
                       {p.producerStatus !== 'REJECTED' && p.producerStatus !== 'SUSPENDED' && (
                         <button
                           onClick={() => updateProducerStatus(p.id, 'REJECTED')}
-                          className="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-1.5 rounded-lg transition"
+                          className="text-xs px-3 py-1.5 rounded-lg transition bg-ink text-paper hover:opacity-85"
                         >
                           Refuser
                         </button>
@@ -1359,25 +1347,21 @@ export default function AdminPage() {
                   </div>
                   {/* Détails candidature */}
                   {(p.producerBio || p.portfolio) && (
-                    <div className="mt-3 pt-3 border-t border-[#1e1e2e] space-y-2">
+                    <div className="mt-3 pt-3 border-t border-line space-y-2">
                       {p.producerBio && (
                         <div>
-                          <span className="text-gray-500 text-xs font-semibold uppercase tracking-wider">
-                            Bio
-                          </span>
+                          <span className="text-gray-500 text-xs font-semibold">Bio</span>
                           <p className="text-gray-300 text-sm mt-0.5">{p.producerBio}</p>
                         </div>
                       )}
                       {p.portfolio && (
                         <div>
-                          <span className="text-gray-500 text-xs font-semibold uppercase tracking-wider">
-                            Portfolio
-                          </span>
+                          <span className="text-gray-500 text-xs font-semibold">Portfolio</span>
                           <a
                             href={p.portfolio}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="block text-[#e11d48] hover:text-[#ff2d5a] text-sm mt-0.5 underline truncate"
+                            className="block text-ink hover:text-ink text-sm mt-0.5 underline truncate"
                           >
                             {p.portfolio}
                           </a>
@@ -1401,12 +1385,12 @@ export default function AdminPage() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white focus:border-[#e11d48] focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white focus:border-ink focus:outline-none"
               >
                 <option value="">Tous les statuts</option>
                 <option value="ACTIVE">Active</option>
                 <option value="SCHEDULED">Planifiee</option>
-                <option value="ENDED">Terminee</option>
+                <option value="ENDED">Terminée</option>
                 <option value="COMPLETED">Completee</option>
                 <option value="CANCELLED">Annulee</option>
               </select>
@@ -1416,7 +1400,7 @@ export default function AdminPage() {
               {auctions.map((a) => (
                 <div
                   key={a.id}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-lg p-4 flex flex-wrap items-center justify-between gap-4"
+                  className="bg-panel border border-line rounded-lg p-4 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="flex-1 min-w-[200px]">
                     <p className="font-semibold">{a.beat.title}</p>
@@ -1429,7 +1413,7 @@ export default function AdminPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`${statusColors[a.status]} text-white text-xs px-2 py-1 rounded-full`}
+                      className={`${statusColors[a.status] || 'bg-gray-400'} text-paper text-xs px-2 py-1 rounded`}
                     >
                       {a.status}
                     </span>
@@ -1438,7 +1422,7 @@ export default function AdminPage() {
                     {a.status === 'ACTIVE' && (
                       <button
                         onClick={() => updateAuctionStatus(a.id, 'CANCELLED')}
-                        className="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-1.5 rounded-lg transition"
+                        className="text-xs px-3 py-1.5 rounded-lg transition bg-ink text-paper hover:opacity-85"
                       >
                         Annuler
                       </button>
@@ -1462,14 +1446,14 @@ export default function AdminPage() {
                 placeholder="Rechercher..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-[#e11d48] focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
               />
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-gray-400 border-b border-[#1e1e2e]">
+                  <tr className="text-gray-400 border-b border-line">
                     <th className="text-left py-3 px-4">Nom</th>
                     <th className="text-left py-3 px-4">Email</th>
                     <th className="text-left py-3 px-4">Role</th>
@@ -1480,12 +1464,12 @@ export default function AdminPage() {
                 </thead>
                 <tbody>
                   {users.map((u) => (
-                    <tr key={u.id} className="border-b border-[#1e1e2e]/50 hover:bg-white/[0.02]">
+                    <tr key={u.id} className="border-b border-line hover:bg-white/[0.02]">
                       <td className="py-3 px-4">{u.displayName || u.name}</td>
                       <td className="py-3 px-4 text-gray-400">{u.email}</td>
                       <td className="py-3 px-4">
                         <span
-                          className={`text-xs px-2 py-1 rounded-full ${u.role === 'ADMIN' ? 'bg-red-500/20 text-red-400' : u.role === 'PRODUCER' ? 'bg-[#e11d48]/20 text-[#e11d48]' : 'bg-blue-500/20 text-blue-400'}`}
+                          className={`text-xs px-2 py-1 rounded ${u.role === 'ADMIN' ? 'bg-red-500/20 text-red-400' : u.role === 'PRODUCER' ? 'bg-ink/20 text-ink' : 'bg-blue-500/20 text-blue-400'}`}
                         >
                           {u.role}
                         </span>
@@ -1513,7 +1497,7 @@ export default function AdminPage() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white focus:border-[#e11d48] focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white focus:border-ink focus:outline-none"
               >
                 <option value="">Tous les statuts</option>
                 <option value="PENDING">En attente</option>
@@ -1528,19 +1512,19 @@ export default function AdminPage() {
 
             <div className="space-y-3">
               {reports.map((r) => (
-                <div key={r.id} className="bg-[#13131a] border border-[#1e1e2e] rounded-lg p-4">
+                <div key={r.id} className="bg-panel border border-line rounded-lg p-4">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex-1 min-w-[250px]">
                       <div className="flex items-center gap-2 mb-2">
                         <span
-                          className={`text-xs px-2 py-1 rounded-full text-white ${statusColors[r.status] || 'bg-gray-500'}`}
+                          className={`text-xs px-2 py-1 rounded text-paper ${statusColors[r.status] || 'bg-gray-400'}`}
                         >
                           {r.status}
                         </span>
-                        <span className="text-xs px-2 py-1 rounded-full bg-[#e11d48]/20 text-[#e11d48]">
+                        <span className="text-xs px-2 py-1 rounded bg-ink/20 text-ink">
                           {reportTypeLabels[r.type] || r.type}
                         </span>
-                        <span className="text-xs px-2 py-1 rounded-full bg-[#e11d48]/20 text-[#e11d48]">
+                        <span className="text-xs px-2 py-1 rounded bg-ink/20 text-ink">
                           {reportReasonLabels[r.reason] || r.reason}
                         </span>
                       </div>
@@ -1569,13 +1553,13 @@ export default function AdminPage() {
                       <div className="flex gap-2">
                         <button
                           onClick={() => updateReportStatus(r.id, 'REVIEWED')}
-                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition"
+                          className="px-3 py-1.5 text-xs rounded-lg transition bg-ink text-paper hover:opacity-85"
                         >
                           Examiner
                         </button>
                         <button
                           onClick={() => updateReportStatus(r.id, 'RESOLVED')}
-                          className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs rounded-lg transition"
+                          className="px-3 py-1.5 text-xs rounded-lg transition bg-ink text-paper hover:opacity-85"
                         >
                           Resoudre
                         </button>
@@ -1591,7 +1575,7 @@ export default function AdminPage() {
                       <div className="flex gap-2">
                         <button
                           onClick={() => updateReportStatus(r.id, 'RESOLVED')}
-                          className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs rounded-lg transition"
+                          className="px-3 py-1.5 text-xs rounded-lg transition bg-ink text-paper hover:opacity-85"
                         >
                           Resoudre
                         </button>
@@ -1620,8 +1604,8 @@ export default function AdminPage() {
                     onClick={() => fetchReports(p)}
                     className={`px-3 py-1.5 rounded-lg text-sm transition ${
                       p === reportsPagination.page
-                        ? 'bg-[#e11d48] text-white'
-                        : 'bg-[#1a1a2e] text-gray-400 hover:bg-[#25253d]'
+                        ? 'bg-ink text-paper hover:opacity-85'
+                        : 'bg-panel2 text-gray-400 hover:bg-ink/10'
                     }`}
                   >
                     {p}
@@ -1635,10 +1619,10 @@ export default function AdminPage() {
         {/* BEATS TAB */}
         {activeTab === 'beats' && (
           <div>
-            <div className="mb-6 rounded-2xl border border-[#e11d48]/25 bg-gradient-to-br from-[#1b0b12] to-[#101018] p-5">
+            <div className="mb-6 rounded-2xl border border-ink/25 p-5 bg-panel2">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <h2 className="text-xl font-black text-white">Catalogue et contrôle d’authenticité</h2>
+                  <h2 className="h2">Catalogue et contrôle d’authenticité</h2>
                   <p className="mt-1 max-w-3xl text-sm leading-relaxed text-gray-400">
                     Toutes les instrumentales et tous les fichiers sont réunis ici. Le score sert
                     uniquement à prioriser ton contrôle : aucune prod n’est supprimée
@@ -1658,7 +1642,7 @@ export default function AdminPage() {
                 <button
                   onClick={runAuthenticityAudit}
                   disabled={auditingCatalogue}
-                  className="shrink-0 rounded-xl bg-[#e11d48] px-5 py-3 text-sm font-black text-white hover:bg-[#be123c] disabled:opacity-50"
+                  className="shrink-0 rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-50 bg-ink text-paper hover:opacity-85"
                 >
                   {auditingCatalogue ? 'Audit en cours…' : 'Auditer toutes les prods'}
                 </button>
@@ -1688,16 +1672,19 @@ export default function AdminPage() {
                       'text-gray-300',
                     ],
                   ].map(([label, value, color]) => (
-                    <div key={String(label)} className="rounded-xl border border-white/10 bg-black/20 p-3">
+                    <div
+                      key={String(label)}
+                      className="rounded-xl border border-white/10 bg-ink/5 p-3"
+                    >
                       <p className="text-xs text-gray-500">{String(label)}</p>
-                      <p className={`mt-1 text-2xl font-black ${color}`}>{String(value)}</p>
+                      <p className={`mt-1 text-2xl font-bold ${color}`}>{String(value)}</p>
                     </div>
                   ))}
                 </div>
               )}
               <p className="mt-3 text-xs leading-relaxed text-gray-500">
-                Vert et rouge correspondent à une décision administrative confirmée. Orange
-                signale uniquement un doute ou un contrôle à terminer ; ce n’est jamais une preuve
+                Vert et rouge correspondent à une décision administrative confirmée. Orange signale
+                uniquement un doute ou un contrôle à terminer ; ce n’est jamais une preuve
                 automatique d’utilisation de l’IA.
               </p>
             </div>
@@ -1709,7 +1696,7 @@ export default function AdminPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchAllBeats(1)}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-[#e11d48] focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
               />
               <select
                 value={beatsFilter}
@@ -1717,7 +1704,7 @@ export default function AdminPage() {
                   setBeatsFilter(e.target.value)
                   fetchAllBeats(1)
                 }}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
               >
                 <option value="">Tous les genres</option>
                 {[
@@ -1740,7 +1727,7 @@ export default function AdminPage() {
               <select
                 value={aiStatusFilter}
                 onChange={(e) => setAiStatusFilter(e.target.value)}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
               >
                 <option value="">Tous les contrôles IA</option>
                 {Object.entries(AI_REVIEW_LABELS).map(([value, label]) => (
@@ -1752,7 +1739,7 @@ export default function AdminPage() {
               <select
                 value={beatStatusFilter}
                 onChange={(e) => setBeatStatusFilter(e.target.value)}
-                className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
+                className="bg-panel border border-line rounded-lg px-3 py-2 text-sm text-white focus:outline-none"
               >
                 <option value="">Tous les statuts</option>
                 <option value="PENDING">À valider</option>
@@ -1762,7 +1749,7 @@ export default function AdminPage() {
               </select>
               <button
                 onClick={() => fetchAllBeats(1)}
-                className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold rounded-lg transition"
+                className="px-4 py-2 text-sm font-bold rounded-lg transition bg-ink text-paper hover:opacity-85"
               >
                 Filtrer
               </button>
@@ -1782,9 +1769,8 @@ export default function AdminPage() {
                 const authenticityValidated = beat.aiReviewStatus === 'HUMAN_CONFIRMED'
                 const ircamScanCoolingDown = Boolean(
                   beat.aiAudioScanStatus !== 'PROCESSING' &&
-                    beat.aiAudioScannedAt &&
-                    Date.now() - new Date(beat.aiAudioScannedAt).getTime() <
-                      IRCAM_SCAN_COOLDOWN_MS
+                  beat.aiAudioScannedAt &&
+                  Date.now() - new Date(beat.aiAudioScannedAt).getTime() < IRCAM_SCAN_COOLDOWN_MS
                 )
                 const canRequestEvidence = [
                   'REVIEW_RECOMMENDED',
@@ -1812,7 +1798,7 @@ export default function AdminPage() {
                 return (
                   <div
                     key={beat.id}
-                    className={`p-4 bg-gray-900 border rounded-lg transition ${isPlaying ? 'border-[#e11d48]/50 bg-[#e11d48]/5' : 'border-[#1e1e2e] hover:border-[#e11d48]/30'}`}
+                    className={`p-4 bg-gray-900 border rounded-lg transition ${isPlaying ? 'border-ink/50 bg-ink/5' : 'border-line hover:border-ink/30'}`}
                   >
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                       <div className="flex min-w-0 items-center gap-4">
@@ -1838,13 +1824,13 @@ export default function AdminPage() {
                           )}
                           {beat.audioUrl && (
                             <div
-                              className={`absolute inset-0 flex items-center justify-center bg-black/40 ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}
+                              className={`absolute inset-0 flex items-center justify-center bg-ink/5 ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}
                             >
                               <span className="text-white text-xl">{isPlaying ? '⏸' : '▶'}</span>
                             </div>
                           )}
                           {isPlaying && (
-                            <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#e11d48] animate-pulse" />
+                            <div className="absolute bottom-0 left-0 right-0 h-1 bg-ink animate-pulse" />
                           )}
                         </button>
 
@@ -1871,7 +1857,7 @@ export default function AdminPage() {
                           className={`rounded px-2 py-1 text-xs font-bold ${
                             beat.saleMode === 'LEASING'
                               ? 'bg-emerald-500/15 text-emerald-400'
-                              : 'bg-[#e11d48]/15 text-[#fb7185]'
+                              : 'bg-ink/15 text-ink'
                           }`}
                         >
                           {beat.saleMode === 'LEASING'
@@ -1892,7 +1878,7 @@ export default function AdminPage() {
                           {BEAT_STATUS_LABELS[beat.status] || beat.status}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-black ${authenticity.classes}`}
+                          className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-bold ${authenticity.classes}`}
                           aria-label={authenticity.label}
                           title={`${authenticity.label} — ${AI_REVIEW_LABELS[beat.aiReviewStatus] || 'Non audité'}`}
                         >
@@ -1918,7 +1904,7 @@ export default function AdminPage() {
                         <button
                           disabled={catalogueActionId === beat.id || deletionProtected}
                           onClick={() => runCatalogueAction(beat, 'DELETE')}
-                          className="rounded-lg border border-red-500/50 bg-red-950/30 px-3 py-1.5 text-xs font-black text-red-300 hover:bg-red-900/40 disabled:cursor-not-allowed disabled:opacity-35"
+                          className="rounded-lg border border-red-500/50 bg-red-950/30 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-900/40 disabled:cursor-not-allowed disabled:opacity-35"
                           title={
                             deletionProtected
                               ? 'Suppression impossible : historique de vente ou d’enchères à conserver'
@@ -1937,7 +1923,7 @@ export default function AdminPage() {
                                 return next
                               })
                             }
-                            className="rounded-lg border border-[#343447] px-3 py-1.5 text-xs font-bold text-gray-200 hover:border-[#e11d48]/60 hover:text-white"
+                            className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-gray-200 hover:border-ink/60 hover:text-white"
                             aria-expanded={isExpanded}
                           >
                             {isExpanded ? 'Masquer les détails' : 'Voir tous les détails'}
@@ -1951,15 +1937,13 @@ export default function AdminPage() {
                           className={`px-3 py-1 text-xs font-bold rounded transition ${
                             beat.isFeatured
                               ? 'bg-red-500/20 text-red-400 hover:bg-red-500/40'
-                              : 'bg-[#e11d48]/20 text-[#e11d48] hover:bg-[#e11d48]/40'
+                              : 'bg-ink/20 text-ink hover:bg-ink/40'
                           }`}
                         >
                           {beat.isFeatured ? '★ Retirer vedette' : '☆ Mettre en vedette'}
                         </button>
                         <span className="text-xs text-gray-500">{beat.plays || 0} écoutes</span>
-                        <span className="text-xs text-gray-500">
-                          {beat._count?.likes || 0} ♥
-                        </span>
+                        <span className="text-xs text-gray-500">{beat._count?.likes || 0} ♥</span>
                         {beat.auctions?.[0]?.totalBids ? (
                           <span className="text-xs text-gray-500">
                             {beat.auctions[0].totalBids} enchères
@@ -1969,8 +1953,8 @@ export default function AdminPage() {
                     </div>
 
                     {isExpanded && (
-                      <div className="mt-5 space-y-4 border-t border-[#29293a] pt-5">
-                        <section className="rounded-xl border border-[#343447] bg-[#101018] p-4">
+                      <div className="mt-5 space-y-4 border-t border-line pt-5">
+                        <section className="rounded-xl border border-line bg-panel p-4">
                           <h3 className="text-sm font-bold text-white">Actions administratives</h3>
                           <p className="mt-1 text-xs text-gray-500">
                             Les retraits sont confirmés et journalisés. Une prod avec un achat ou
@@ -2034,23 +2018,23 @@ export default function AdminPage() {
                               )}
                             {beat.status !== 'SOLD' &&
                               !['QUARANTINED', 'AI_REJECTED'].includes(beat.aiReviewStatus) && (
-                              <button
-                                disabled={catalogueActionId === beat.id}
-                                onClick={() => runCatalogueAction(beat, 'QUARANTINE')}
-                                className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25 disabled:opacity-50"
-                              >
-                                Mettre en quarantaine
-                              </button>
-                            )}
-                            {canConfirmHuman && (
                                 <button
                                   disabled={catalogueActionId === beat.id}
-                                  onClick={() => runCatalogueAction(beat, 'MARK_HUMAN')}
-                                  className="rounded-lg bg-green-500/15 px-3 py-2 text-xs font-bold text-green-300 hover:bg-green-500/25 disabled:opacity-50"
+                                  onClick={() => runCatalogueAction(beat, 'QUARANTINE')}
+                                  className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25 disabled:opacity-50"
                                 >
-                                  Confirmer création humaine
+                                  Mettre en quarantaine
                                 </button>
                               )}
+                            {canConfirmHuman && (
+                              <button
+                                disabled={catalogueActionId === beat.id}
+                                onClick={() => runCatalogueAction(beat, 'MARK_HUMAN')}
+                                className="rounded-lg bg-green-500/15 px-3 py-2 text-xs font-bold text-green-300 hover:bg-green-500/25 disabled:opacity-50"
+                              >
+                                Confirmer création humaine
+                              </button>
+                            )}
                             {beat.status !== 'PENDING' && beat.status !== 'SOLD' && (
                               <button
                                 disabled={catalogueActionId === beat.id}
@@ -2097,7 +2081,7 @@ export default function AdminPage() {
                           className={`rounded-xl border px-4 py-3 ${
                             beat.saleMode === 'LEASING'
                               ? 'border-emerald-500/25 bg-emerald-500/5'
-                              : 'border-[#e11d48]/25 bg-[#e11d48]/5'
+                              : 'border-ink/25 bg-ink/5'
                           }`}
                         >
                           <p className="text-sm font-bold text-white">
@@ -2112,10 +2096,12 @@ export default function AdminPage() {
                           </p>
                         </div>
 
-                        <section className="rounded-xl border border-[#e11d48]/25 bg-[#160c12] p-4">
+                        <section className="rounded-xl border border-ink/25 bg-panel2 p-4">
                           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                             <div className="min-w-0 flex-1">
-                              <h3 className="text-sm font-bold text-white">Authenticité et usage de l’IA</h3>
+                              <h3 className="text-sm font-bold text-white">
+                                Authenticité et usage de l’IA
+                              </h3>
                               <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                                 <div>
                                   <dt className="text-xs text-gray-500">Déclaration</dt>
@@ -2154,10 +2140,10 @@ export default function AdminPage() {
                                 beat.aiEvidenceCode &&
                                 beat.aiEvidenceExpiresAt && (
                                   <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-                                    <p className="text-xs font-bold uppercase tracking-wide text-amber-300">
+                                    <p className="text-xs font-bold text-amber-300">
                                       Challenge de preuve en cours
                                     </p>
-                                    <p className="mt-2 font-mono text-lg font-black tracking-wider text-white">
+                                    <p className="mt-2 font-mono text-lg font-bold text-white">
                                       {beat.aiEvidenceCode}
                                     </p>
                                     <p className="mt-1 text-xs text-gray-300">
@@ -2165,22 +2151,23 @@ export default function AdminPage() {
                                     </p>
                                   </div>
                                 )}
-                              {Array.isArray(beat.aiRiskReasons) && beat.aiRiskReasons.length > 0 && (
-                                <div className="mt-3 rounded-lg bg-black/25 p-3">
-                                  <p className="text-xs font-bold uppercase tracking-wide text-gray-400">
-                                    Signaux relevés — indicateurs, pas preuves
-                                  </p>
-                                  <ul className="mt-2 space-y-1 text-xs text-gray-300">
-                                    {beat.aiRiskReasons.map((reason: string) => (
-                                      <li key={reason}>— {reason}</li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
+                              {Array.isArray(beat.aiRiskReasons) &&
+                                beat.aiRiskReasons.length > 0 && (
+                                  <div className="mt-3 rounded-lg bg-ink/5 p-3">
+                                    <p className="text-xs font-bold text-gray-400">
+                                      Signaux relevés — indicateurs, pas preuves
+                                    </p>
+                                    <ul className="mt-2 space-y-1 text-xs text-gray-300">
+                                      {beat.aiRiskReasons.map((reason: string) => (
+                                        <li key={reason}>— {reason}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
                               <div className="mt-3 rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-3">
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                   <div>
-                                    <p className="text-xs font-bold uppercase tracking-wide text-cyan-300">
+                                    <p className="text-xs font-bold text-cyan-300">
                                       Analyse acoustique IRCAM Amplify
                                     </p>
                                     {beat.aiAudioScanStatus === 'COMPLETED' ? (
@@ -2217,7 +2204,9 @@ export default function AdminPage() {
                                         </p>
                                       </div>
                                     ) : beat.aiAudioScanStatus === 'PROCESSING' ? (
-                                      <p className="mt-2 text-xs text-cyan-200">Analyse en cours…</p>
+                                      <p className="mt-2 text-xs text-cyan-200">
+                                        Analyse en cours…
+                                      </p>
                                     ) : beat.aiAudioScanStatus === 'FAILED' ? (
                                       <p className="mt-2 text-xs text-red-300">
                                         Échec : {beat.aiAudioScanError || 'raison inconnue'}
@@ -2229,8 +2218,8 @@ export default function AdminPage() {
                                     )}
                                     {beat.aiReviewStatus === 'CONFLICT_REVIEW_REQUIRED' && (
                                       <p className="mt-2 rounded-lg border border-red-500/30 bg-red-500/10 p-2 text-xs font-bold text-red-200">
-                                        Résultat contradictoire : le beat est temporairement masqué et
-                                        doit être réexaminé avant toute remise en ligne.
+                                        Résultat contradictoire : le beat est temporairement masqué
+                                        et doit être réexaminé avant toute remise en ligne.
                                       </p>
                                     )}
                                   </div>
@@ -2246,28 +2235,29 @@ export default function AdminPage() {
                                         ? refreshIrcamAudioScan(beat)
                                         : runIrcamAudioScan(beat)
                                     }
-                                    className="shrink-0 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-black text-cyan-200 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="shrink-0 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                                     title={
                                       ircamScanCoolingDown
                                         ? 'Une nouvelle analyse sera disponible 15 minutes après la précédente.'
                                         : aiAudioDetectorConfigured
-                                        ? 'Le résultat est un indice et ne provoque aucune suppression automatique.'
-                                        : 'Ajouter IRCAM_AMPLIFY_API_TOKEN dans Vercel pour activer le scan.'
+                                          ? 'Le résultat est un indice et ne provoque aucune suppression automatique.'
+                                          : 'Ajouter IRCAM_AMPLIFY_API_TOKEN dans Vercel pour activer le scan.'
                                     }
                                   >
                                     {audioAiScanId === beat.id
                                       ? 'Analyse…'
                                       : ircamScanCoolingDown
                                         ? 'Nouvelle analyse bientôt'
-                                      : beat.aiAudioScanStatus === 'PROCESSING'
-                                        ? 'Actualiser le résultat'
-                                        : beat.aiAudioScanStatus === 'COMPLETED'
-                                          ? "Relancer l'analyse"
-                                          : "Analyser l'audio"}
+                                        : beat.aiAudioScanStatus === 'PROCESSING'
+                                          ? 'Actualiser le résultat'
+                                          : beat.aiAudioScanStatus === 'COMPLETED'
+                                            ? "Relancer l'analyse"
+                                            : "Analyser l'audio"}
                                   </button>
                                 </div>
-                                <p className="mt-2 text-[11px] text-gray-500">
-                                  Résultat indicatif : la décision finale reste une validation humaine.
+                                <p className="mt-2 text-xs text-gray-500">
+                                  Résultat indicatif : la décision finale reste une validation
+                                  humaine.
                                 </p>
                               </div>
                               {beat.aiAdminNote && (
@@ -2276,9 +2266,9 @@ export default function AdminPage() {
                                 </p>
                               )}
                             </div>
-                            <div className="rounded-xl border border-white/10 bg-black/25 p-4 text-center lg:w-40">
+                            <div className="rounded-xl border border-white/10 bg-ink/5 p-4 text-center lg:w-40">
                               <p className="text-xs text-gray-500">Priorité de contrôle</p>
-                              <p className="mt-1 text-3xl font-black text-white">
+                              <p className="mt-1 text-3xl font-bold text-white">
                                 {typeof beat.aiRiskScore === 'number' ? beat.aiRiskScore : '—'}
                               </p>
                               <p className="text-xs text-gray-500">sur 100</p>
@@ -2287,7 +2277,7 @@ export default function AdminPage() {
                         </section>
 
                         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                          <section className="rounded-xl border border-[#29293a] bg-[#101018] p-4">
+                          <section className="rounded-xl border border-line bg-panel p-4">
                             <h3 className="mb-3 text-sm font-bold text-white">Fichiers fournis</h3>
                             <div className="space-y-2 text-sm">
                               {[
@@ -2309,7 +2299,7 @@ export default function AdminPage() {
                                 >
                                   <span className="text-gray-300">{String(label)}</span>
                                   <span
-                                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                                    className={`rounded px-2.5 py-1 text-xs font-bold ${
                                       available
                                         ? 'bg-green-500/15 text-green-400'
                                         : 'bg-gray-500/15 text-gray-500'
@@ -2322,7 +2312,7 @@ export default function AdminPage() {
                             </div>
 
                             {beat.files?.stems?.length > 0 && (
-                              <details className="mt-3 rounded-lg bg-[#181822] p-3">
+                              <details className="mt-3 rounded-lg bg-panel2 p-3">
                                 <summary className="cursor-pointer text-xs font-bold text-gray-200">
                                   Voir la liste des stems ({beat.files.stems.length})
                                 </summary>
@@ -2352,13 +2342,13 @@ export default function AdminPage() {
                             <button
                               onClick={() => beat.audioUrl && togglePlay(beat.id, beat.audioUrl)}
                               disabled={!beat.audioUrl}
-                              className="mt-4 w-full rounded-lg bg-[#e11d48] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#be123c] disabled:cursor-not-allowed disabled:bg-gray-700 disabled:text-gray-500"
+                              className="mt-4 w-full rounded-lg px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:bg-gray-700 disabled:text-gray-500 bg-ink text-paper hover:opacity-85"
                             >
                               {isPlaying ? '⏸ Mettre en pause' : '▶ Écouter l’aperçu'}
                             </button>
                           </section>
 
-                          <section className="rounded-xl border border-[#29293a] bg-[#101018] p-4">
+                          <section className="rounded-xl border border-line bg-panel p-4">
                             <h3 className="mb-3 text-sm font-bold text-white">
                               {beat.saleMode === 'LEASING'
                                 ? 'Prix des licences leasing'
@@ -2374,7 +2364,7 @@ export default function AdminPage() {
                               ].map(([label, price, fileAvailable]) => (
                                 <div
                                   key={String(label)}
-                                  className="rounded-lg bg-[#181822] px-3 py-2.5"
+                                  className="rounded-lg bg-panel2 px-3 py-2.5"
                                 >
                                   <div className="flex items-center justify-between gap-3">
                                     <span className="text-xs text-gray-400">{String(label)}</span>
@@ -2398,7 +2388,7 @@ export default function AdminPage() {
                             </div>
                           </section>
 
-                          <section className="rounded-xl border border-[#29293a] bg-[#101018] p-4">
+                          <section className="rounded-xl border border-line bg-panel p-4">
                             <h3 className="mb-3 text-sm font-bold text-white">
                               Informations du beat
                             </h3>
@@ -2441,7 +2431,7 @@ export default function AdminPage() {
                                 {tags.map((tag) => (
                                   <span
                                     key={tag}
-                                    className="rounded-full bg-[#252536] px-2.5 py-1 text-xs text-gray-300"
+                                    className="rounded bg-ink/10 px-2.5 py-1 text-xs text-gray-300"
                                   >
                                     {tag}
                                   </span>
@@ -2451,7 +2441,7 @@ export default function AdminPage() {
                             {beat.producer?.id && (
                               <Link
                                 href={`/producer/${beat.producer.id}`}
-                                className="mt-4 inline-flex text-xs font-bold text-[#fb7185] hover:text-[#fda4af]"
+                                className="mt-4 inline-flex text-xs font-bold text-ink hover:text-ink"
                               >
                                 Voir le profil du beatmaker →
                               </Link>
@@ -2459,7 +2449,7 @@ export default function AdminPage() {
                           </section>
                         </div>
 
-                        <section className="rounded-xl border border-[#29293a] bg-[#101018] p-4">
+                        <section className="rounded-xl border border-line bg-panel p-4">
                           <h3 className="mb-3 text-sm font-bold text-white">
                             {beat.saleMode === 'LEASING'
                               ? 'Vente en leasing'
@@ -2475,13 +2465,13 @@ export default function AdminPage() {
                               {beat.auctions.map((auction: any) => (
                                 <div
                                   key={auction.id}
-                                  className="rounded-lg border border-[#29293a] bg-[#181822] p-3"
+                                  className="rounded-lg border border-line bg-panel2 p-3"
                                 >
                                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-sm font-bold text-white">
                                       {LICENSE_LABELS[auction.licenseType] || auction.licenseType}
                                     </span>
-                                    <span className="rounded-full bg-[#e11d48]/10 px-2.5 py-1 text-xs font-bold text-[#fb7185]">
+                                    <span className="rounded bg-ink/10 px-2.5 py-1 text-xs font-bold text-ink">
                                       {AUCTION_STATUS_LABELS[auction.status] || auction.status}
                                     </span>
                                   </div>
@@ -2534,11 +2524,11 @@ export default function AdminPage() {
                         </section>
 
                         {beat.status === 'PENDING' && (
-                          <div className="sticky bottom-3 z-10 flex flex-col gap-2 rounded-xl border border-[#343447] bg-[#111119]/95 p-3 shadow-2xl backdrop-blur sm:flex-row sm:items-center sm:justify-end">
+                          <div className="sticky bottom-3 z-10 flex flex-col gap-2 rounded-xl border border-line bg-panel2/95 p-3 sm:flex-row sm:items-center sm:justify-end">
                             {!authenticityValidated && (
                               <p className="text-xs font-semibold text-orange-300 sm:mr-auto sm:max-w-md">
-                                Validation anti-IA obligatoire : contrôle le beat puis utilise
-                                « Confirmer création humaine » avant de le publier.
+                                Validation anti-IA obligatoire : contrôle le beat puis utilise «
+                                Confirmer création humaine » avant de le publier.
                               </p>
                             )}
                             <button
@@ -2551,7 +2541,7 @@ export default function AdminPage() {
                             <button
                               disabled={reviewingBeatId === beat.id || !authenticityValidated}
                               onClick={() => reviewBeat(beat.id, 'APPROVE')}
-                              className="rounded-lg bg-green-500 px-6 py-3 text-sm font-bold text-black hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="rounded-lg px-6 py-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40 bg-ink text-paper hover:opacity-85"
                               title={
                                 authenticityValidated
                                   ? 'Approuver et publier ce beat'
@@ -2581,8 +2571,8 @@ export default function AdminPage() {
                     onClick={() => fetchAllBeats(p)}
                     className={`px-3 py-1 rounded text-sm ${
                       p === beatsPagination.page
-                        ? 'bg-orange-600 text-white'
-                        : 'bg-[#1a1a2e] text-gray-400 hover:bg-[#25253d]'
+                        ? 'bg-ink text-paper hover:opacity-85'
+                        : 'bg-panel2 text-gray-400 hover:bg-ink/10'
                     }`}
                   >
                     {p}
@@ -2597,7 +2587,7 @@ export default function AdminPage() {
         {activeTab === 'featured' && (
           <div>
             {/* Recherche de beats */}
-            <div className="bg-[#13131a] border border-[#1e1e2e] rounded-lg p-6 mb-6">
+            <div className="bg-panel border border-line rounded-lg p-6 mb-6">
               <h3 className="text-lg font-bold text-white mb-4">Ajouter un beat en vedette</h3>
               <div className="flex gap-3 mb-4">
                 <input
@@ -2606,12 +2596,12 @@ export default function AdminPage() {
                   value={beatSearch}
                   onChange={(e) => setBeatSearch(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && searchBeats()}
-                  className="flex-1 bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-red-500 focus:outline-none"
+                  className="flex-1 bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
                 />
                 <button
                   onClick={searchBeats}
                   disabled={searchingBeats || !beatSearch.trim()}
-                  className="px-6 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-lg transition disabled:opacity-40"
+                  className="px-6 py-2 text-sm font-bold rounded-lg transition disabled:opacity-40 bg-ink text-paper hover:opacity-85"
                 >
                   {searchingBeats ? 'Recherche...' : 'Rechercher'}
                 </button>
@@ -2629,7 +2619,7 @@ export default function AdminPage() {
                         className={`flex items-center justify-between p-3 rounded-lg border ${
                           isAlreadyFeatured
                             ? 'bg-red-900/20 border-red-800/40'
-                            : 'bg-[#13131a] border-[#1e1e2e]'
+                            : 'bg-panel border-line'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -2657,7 +2647,7 @@ export default function AdminPage() {
                           className={`px-4 py-1.5 text-xs font-bold rounded-lg transition ${
                             isAlreadyFeatured
                               ? 'bg-gray-600 hover:bg-gray-500 text-white'
-                              : 'bg-red-600 hover:bg-red-700 text-white'
+                              : 'bg-ink text-paper hover:opacity-85'
                           }`}
                         >
                           {isAlreadyFeatured ? 'Retirer' : 'Mettre en vedette'}
@@ -2670,7 +2660,7 @@ export default function AdminPage() {
             </div>
 
             {/* Liste des beats en vedette actuels */}
-            <div className="bg-[#13131a] border border-[#1e1e2e] rounded-lg p-6">
+            <div className="bg-panel border border-line rounded-lg p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold text-white">
                   Beats en vedette ({featuredBeats.length}/10)
@@ -2685,10 +2675,10 @@ export default function AdminPage() {
                   {featuredBeats.map((beat: any, index: number) => (
                     <div
                       key={beat.id}
-                      className="flex items-center justify-between p-4 bg-[#13131a] border border-[#1e1e2e] rounded-lg"
+                      className="flex items-center justify-between p-4 bg-panel border border-line rounded-lg"
                     >
                       <div className="flex items-center gap-4">
-                        <span className="text-2xl font-black text-red-500 w-8 text-center">
+                        <span className="text-2xl font-bold text-red-500 w-8 text-center">
                           {index + 1}
                         </span>
                         {beat.coverImage ? (
@@ -2744,20 +2734,20 @@ export default function AdminPage() {
         {activeTab === 'promos' && (
           <div>
             {/* Créer un code promo */}
-            <div className="bg-[#13131a] border border-[#1e1e2e] rounded-lg p-6 mb-6">
-              <h3 className="text-lg font-bold text-white mb-4">Creer un code promo</h3>
+            <div className="bg-panel border border-line rounded-lg p-6 mb-6">
+              <h3 className="text-lg font-bold text-white mb-4">Créer un code promo</h3>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
                 <input
                   type="text"
                   placeholder="Code (ex: LEGAACY20)"
                   value={newPromo.code}
                   onChange={(e) => setNewPromo({ ...newPromo, code: e.target.value.toUpperCase() })}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-[#e11d48] focus:outline-none uppercase"
+                  className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
                 />
                 <select
                   value={newPromo.type}
                   onChange={(e) => setNewPromo({ ...newPromo, type: e.target.value })}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white focus:border-[#e11d48] focus:outline-none"
+                  className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white focus:border-ink focus:outline-none"
                 >
                   <option value="PERCENTAGE">Pourcentage (%)</option>
                   <option value="FIXED">Montant fixe (EUR)</option>
@@ -2769,36 +2759,36 @@ export default function AdminPage() {
                   }
                   value={newPromo.value}
                   onChange={(e) => setNewPromo({ ...newPromo, value: e.target.value })}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-[#e11d48] focus:outline-none"
+                  className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
                 />
                 <input
                   type="number"
                   placeholder="Prix min (optionnel)"
                   value={newPromo.minPrice}
                   onChange={(e) => setNewPromo({ ...newPromo, minPrice: e.target.value })}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-[#e11d48] focus:outline-none"
+                  className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
                 />
                 <input
                   type="number"
                   placeholder="Max utilisations (optionnel)"
                   value={newPromo.maxUses}
                   onChange={(e) => setNewPromo({ ...newPromo, maxUses: e.target.value })}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-[#e11d48] focus:outline-none"
+                  className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
                 />
                 <input
                   type="date"
                   placeholder="Expiration"
                   value={newPromo.expiresAt}
                   onChange={(e) => setNewPromo({ ...newPromo, expiresAt: e.target.value })}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-[#e11d48] focus:outline-none"
+                  className="bg-panel border border-line rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500 focus:border-ink focus:outline-none"
                 />
               </div>
               <button
                 onClick={createPromo}
                 disabled={!newPromo.code || !newPromo.value}
-                className="px-6 py-2 bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold rounded-lg transition disabled:opacity-40"
+                className="px-6 py-2 text-sm font-bold rounded-lg transition disabled:opacity-40 bg-ink text-paper hover:opacity-85"
               >
-                Creer le code
+                Créer le code
               </button>
             </div>
 
@@ -2807,13 +2797,13 @@ export default function AdminPage() {
               {promos.map((p: any) => (
                 <div
                   key={p.id}
-                  className="bg-[#13131a] border border-[#1e1e2e] rounded-lg p-4 flex flex-wrap items-center justify-between gap-4"
+                  className="bg-panel border border-line rounded-lg p-4 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="flex-1 min-w-[200px]">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-lg font-black text-white tracking-wider">{p.code}</span>
+                      <span className="text-lg font-bold text-white">{p.code}</span>
                       <span
-                        className={`text-xs px-2 py-0.5 rounded-full ${
+                        className={`text-xs px-2 py-0.5 rounded ${
                           p.status === 'ACTIVE'
                             ? 'bg-green-500/20 text-green-400'
                             : p.status === 'EXPIRED'
@@ -2839,14 +2829,14 @@ export default function AdminPage() {
                     {p.status === 'ACTIVE' ? (
                       <button
                         onClick={() => updatePromoStatus(p.id, 'DISABLED')}
-                        className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs rounded-lg transition"
+                        className="px-3 py-1.5 text-xs rounded-lg transition bg-ink text-paper hover:opacity-85"
                       >
                         Desactiver
                       </button>
                     ) : (
                       <button
                         onClick={() => updatePromoStatus(p.id, 'ACTIVE')}
-                        className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs rounded-lg transition"
+                        className="px-3 py-1.5 text-xs rounded-lg transition bg-ink text-paper hover:opacity-85"
                       >
                         Activer
                       </button>

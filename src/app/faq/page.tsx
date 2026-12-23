@@ -5,16 +5,34 @@ import Header from '@/components/layout/Header'
 import Link from 'next/link'
 import { PUBLIC_LICENSE_RIGHTS } from '@/lib/public-license-summary'
 import {
-  ChevronDown, Gavel, Music, CreditCard, Shield, Users,
-  FileText, HelpCircle, Zap, DollarSign, Clock, Award
+  ChevronDown,
+  Gavel,
+  Music,
+  CreditCard,
+  Shield,
+  Users,
+  FileText,
+  HelpCircle,
+  Zap,
+  DollarSign,
+  Clock,
+  Award,
 } from 'lucide-react'
 
 // ─── Accordion Component ───
-function AccordionItem({ question, answer, defaultOpen = false }: { question: string; answer: React.ReactNode; defaultOpen?: boolean }) {
+function AccordionItem({
+  question,
+  answer,
+  defaultOpen = false,
+}: {
+  question: string
+  answer: React.ReactNode
+  defaultOpen?: boolean
+}) {
   const [open, setOpen] = useState(defaultOpen)
 
   return (
-    <div className="border border-[#1e1e2e] rounded-xl overflow-hidden">
+    <div className="border border-line rounded-xl overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
         className="flex items-center justify-between w-full px-5 py-4 text-left hover:bg-white/[0.02] transition-colors"
@@ -26,7 +44,7 @@ function AccordionItem({ question, answer, defaultOpen = false }: { question: st
         />
       </button>
       {open && (
-        <div className="px-5 pb-4 text-sm text-gray-400 leading-relaxed border-t border-[#1e1e2e] pt-3">
+        <div className="px-5 pb-4 text-sm text-gray-400 leading-relaxed border-t border-line pt-3">
           {answer}
         </div>
       )}
@@ -35,15 +53,25 @@ function AccordionItem({ question, answer, defaultOpen = false }: { question: st
 }
 
 // ─── Step Card ───
-function StepCard({ step, title, description, icon: Icon }: { step: number; title: string; description: string; icon: any }) {
+function StepCard({
+  step,
+  title,
+  description,
+  icon: Icon,
+}: {
+  step: number
+  title: string
+  description: string
+  icon: any
+}) {
   return (
-    <div className="relative bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5 hover:border-[#e11d4830] transition-colors">
+    <div className="relative bg-panel border border-line rounded-xl p-5 hover:border-ink/20 transition-colors">
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 rounded-xl bg-[#e11d4815] flex items-center justify-center shrink-0">
-          <Icon size={18} className="text-[#e11d48]" />
+        <div className="w-10 h-10 rounded-xl bg-ink/10 flex items-center justify-center shrink-0">
+          <Icon size={18} className="text-ink" />
         </div>
         <div>
-          <div className="text-[10px] text-[#e11d48] font-bold uppercase tracking-wider mb-1">Etape {step}</div>
+          <div className="text-xs text-ink font-bold mb-1">Étape {step}</div>
           <h3 className="text-sm font-bold text-white mb-1">{title}</h3>
           <p className="text-xs text-gray-500 leading-relaxed">{description}</p>
         </div>
@@ -53,16 +81,30 @@ function StepCard({ step, title, description, icon: Icon }: { step: number; titl
 }
 
 // ─── License Card ───
-function LicenseCard({ name, price, features, color, popular }: { name: string; price: string; features: string[]; color: string; popular?: boolean }) {
+function LicenseCard({
+  name,
+  price,
+  features,
+  color,
+  popular,
+}: {
+  name: string
+  price: string
+  features: string[]
+  color: string
+  popular?: boolean
+}) {
   return (
-    <div className={`relative bg-[#13131a] border rounded-xl p-5 ${popular ? 'border-[#e11d48]' : 'border-[#1e1e2e]'}`}>
+    <div
+      className={`relative bg-panel border rounded-xl p-5 ${popular ? 'border-ink' : 'border-line'}`}
+    >
       {popular && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-bold text-black" style={{ background: 'linear-gradient(135deg, #e11d48, #ff0033)' }}>
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded text-xs font-bold bg-ink text-paper hover:opacity-85">
           Populaire
         </div>
       )}
       <div className="text-center mb-4">
-        <h3 className="text-lg font-extrabold text-white">{name}</h3>
+        <h3 className="text-lg font-bold text-white">{name}</h3>
         <p className="text-xs text-gray-500 mt-1">{price}</p>
       </div>
       <div className="space-y-2">
@@ -95,20 +137,21 @@ export default function FAQPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-paper">
       <Header />
 
       <main className="max-w-4xl mx-auto px-4 py-8">
         {/* Hero */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#e11d4810] border border-[#e11d4820] text-[#e11d48] text-xs font-bold mb-4">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded bg-ink/10 border border-ink/10 text-ink text-xs font-bold mb-4">
             <HelpCircle size={14} /> Centre d'aide
           </div>
-          <h1 className="text-3xl md:text-4xl font-black text-white mb-3">
-            Comment fonctionne <span className="text-[#e11d48]">318 LEGAACY</span> ?
+          <h1 className="h1 mb-3">
+            Comment fonctionne <span className="text-ink">318 LEGAACY</span> ?
           </h1>
           <p className="text-gray-400 text-sm max-w-xl mx-auto">
-            La première plateforme d'enchères de beats en France. Découvre comment acheter, vendre et enchérir sur des instrumentales uniques.
+            La première plateforme d'enchères de beats en France. Découvre comment acheter, vendre
+            et enchérir sur des instrumentales uniques.
           </p>
         </div>
 
@@ -120,7 +163,7 @@ export default function FAQPage() {
               onClick={() => setActiveSection(id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                 activeSection === id
-                  ? 'bg-[#e11d4815] text-[#e11d48] border border-[#e11d4830]'
+                  ? 'bg-ink/10 text-ink border border-ink/20'
                   : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
               }`}
             >
@@ -134,10 +177,12 @@ export default function FAQPage() {
           <div className="space-y-8">
             {/* For Buyers */}
             <div>
-              <h2 className="text-lg font-extrabold text-white mb-1 flex items-center gap-2">
-                <Gavel size={18} className="text-[#e11d48]" /> Pour les acheteurs
+              <h2 className="h2 mb-1 flex items-center gap-2">
+                <Gavel size={18} className="text-ink" /> Pour les acheteurs
               </h2>
-              <p className="text-xs text-gray-500 mb-4">Trouve et achète des beats uniques aux enchères</p>
+              <p className="text-xs text-gray-500 mb-4">
+                Trouve et achète des beats uniques aux enchères
+              </p>
 
               <div className="grid gap-3">
                 <StepCard
@@ -169,10 +214,12 @@ export default function FAQPage() {
 
             {/* For Producers */}
             <div>
-              <h2 className="text-lg font-extrabold text-white mb-1 flex items-center gap-2">
-                <Music size={18} className="text-[#667eea]" /> Pour les producteurs
+              <h2 className="h2 mb-1 flex items-center gap-2">
+                <Music size={18} className="text-ink" /> Pour les producteurs
               </h2>
-              <p className="text-xs text-gray-500 mb-4">Vends tes beats aux enchères et développe ta fanbase</p>
+              <p className="text-xs text-gray-500 mb-4">
+                Vends tes beats aux enchères et développe ta fanbase
+              </p>
 
               <div className="grid gap-3">
                 <StepCard
@@ -203,12 +250,14 @@ export default function FAQPage() {
             </div>
 
             {/* Anti-snipe */}
-            <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
+            <div className="bg-panel border border-line rounded-xl p-5">
               <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2">
                 <Zap size={14} className="text-yellow-400" /> Système Anti-Snipe
               </h3>
               <p className="text-xs text-gray-400 leading-relaxed">
-                Pour éviter les enchères de dernière seconde, notre système anti-snipe prolonge automatiquement le temps de 2 minutes si une enchère est placée dans les 2 dernières minutes. Cela garantit une compétition équitable pour tous les participants.
+                Pour éviter les enchères de dernière seconde, notre système anti-snipe prolonge
+                automatiquement le temps de 2 minutes si une enchère est placée dans les 2 dernières
+                minutes. Cela garantit une compétition équitable pour tous les participants.
               </p>
             </div>
           </div>
@@ -218,7 +267,10 @@ export default function FAQPage() {
         {activeSection === 'licenses' && (
           <div className="space-y-6">
             <p className="text-sm text-gray-400">
-              Aux enchères, la licence est définie par le beatmaker et ne peut pas être changée par l&apos;enchérisseur. En achat direct, tu choisis parmi les licences effectivement proposées sur la fiche. En leasing, seules les licences Basique et Premium peuvent être proposées.
+              Aux enchères, la licence est définie par le beatmaker et ne peut pas être changée par
+              l&apos;enchérisseur. En achat direct, tu choisis parmi les licences effectivement
+              proposées sur la fiche. En leasing, seules les licences Basique et Premium peuvent
+              être proposées.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -232,7 +284,10 @@ export default function FAQPage() {
                 name="Premium"
                 price="Enchère : tu paies ta mise"
                 color="#f59e0b"
-                features={['MP3 et WAV selon les fichiers disponibles', PUBLIC_LICENSE_RIGHTS.PREMIUM]}
+                features={[
+                  'MP3 et WAV selon les fichiers disponibles',
+                  PUBLIC_LICENSE_RIGHTS.PREMIUM,
+                ]}
               />
               <LicenseCard
                 name="Exclusive"
@@ -246,12 +301,12 @@ export default function FAQPage() {
               />
             </div>
 
-            <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
+            <div className="bg-panel border border-line rounded-xl p-5">
               <h3 className="text-sm font-bold text-white mb-2">Quel montant vais-je payer ?</h3>
               <p className="text-xs text-gray-400 leading-relaxed">
                 Aux enchères, tu paies exactement ta mise. Si tu mises 50 € et que tu gagnes, tu
-                paies 50 €, quelle que soit la licence du lot.
-                En achat direct, le prix final de chaque licence disponible est indiqué sur la fiche.
+                paies 50 €, quelle que soit la licence du lot. En achat direct, le prix final de
+                chaque licence disponible est indiqué sur la fiche.
               </p>
             </div>
           </div>
@@ -261,18 +316,20 @@ export default function FAQPage() {
         {activeSection === 'payments' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
-                <CreditCard size={20} className="text-[#635bff] mb-3" />
+              <div className="bg-panel border border-line rounded-xl p-5">
+                <CreditCard size={20} className="text-ink mb-3" />
                 <h3 className="text-sm font-bold text-white mb-2">Paiement sécurisé par Stripe</h3>
                 <p className="text-xs text-gray-400 leading-relaxed">
-                  Tous les paiements sont traités via Stripe, leader mondial du paiement en ligne. Tes informations bancaires sont protégées et jamais stockées sur nos serveurs.
+                  Tous les paiements sont traités via Stripe, leader mondial du paiement en ligne.
+                  Tes informations bancaires sont protégées et jamais stockées sur nos serveurs.
                 </p>
               </div>
-              <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
-                <DollarSign size={20} className="text-[#2ed573] mb-3" />
+              <div className="bg-panel border border-line rounded-xl p-5">
+                <DollarSign size={20} className="text-green-400 mb-3" />
                 <h3 className="text-sm font-bold text-white mb-2">Commission 15%</h3>
                 <p className="text-xs text-gray-400 leading-relaxed">
-                  La plateforme 318 LEGAACY prend une commission de 15% sur chaque vente. Le producteur recoit 85% du prix final directement sur son compte Stripe.
+                  La plateforme 318 LEGAACY prend une commission de 15% sur chaque vente. Le
+                  producteur recoit 85% du prix final directement sur son compte Stripe.
                 </p>
               </div>
             </div>
@@ -281,26 +338,42 @@ export default function FAQPage() {
               <AccordionItem
                 question="Comment payer après avoir gagné une enchère ?"
                 answer={
-                  <p>Après avoir gagné une enchère, un bouton &quot;Payer&quot; apparaît sur la page de l'enchère et sur ta page &quot;Mes Enchères&quot;. Clique dessus pour être redirigé vers le paiement sécurisé Stripe. Une fois le paiement confirmé, tu peux télécharger tes fichiers et ton contrat de licence PDF dans &quot;Mes Achats&quot;. Le contrat est également joint à l&apos;email de confirmation.</p>
+                  <p>
+                    Après avoir gagné une enchère, un bouton &quot;Payer&quot; apparaît sur la page
+                    de l'enchère et sur ta page &quot;Mes Enchères&quot;. Clique dessus pour être
+                    redirigé vers le paiement sécurisé Stripe. Une fois le paiement confirmé, tu
+                    peux télécharger tes fichiers et ton contrat de licence PDF dans &quot;Mes
+                    Achats&quot;. Le contrat est également joint à l&apos;email de confirmation.
+                  </p>
                 }
                 defaultOpen
               />
               <AccordionItem
                 question="Quand est-ce que le producteur reçoit son paiement ?"
                 answer={
-                  <p>Le producteur reçoit son paiement (85% du prix final) automatiquement via Stripe Connect. Les virements sont effectués chaque semaine sur le compte bancaire du producteur.</p>
+                  <p>
+                    Le producteur reçoit son paiement (85% du prix final) automatiquement via Stripe
+                    Connect. Les virements sont effectués chaque semaine sur le compte bancaire du
+                    producteur.
+                  </p>
                 }
               />
               <AccordionItem
                 question="Quels moyens de paiement sont acceptés ?"
                 answer={
-                  <p>Stripe accepte les cartes bancaires (Visa, Mastercard, American Express), ainsi que Apple Pay, Google Pay et les virements SEPA selon ta région.</p>
+                  <p>
+                    Stripe accepte les cartes bancaires (Visa, Mastercard, American Express), ainsi
+                    que Apple Pay, Google Pay et les virements SEPA selon ta région.
+                  </p>
                 }
               />
               <AccordionItem
                 question="Puis-je obtenir un remboursement ?"
                 answer={
-                  <p>Les ventes de licences musicales sont des achats de biens numériques. Contacte le support via la messagerie si tu rencontres un problème avec un achat.</p>
+                  <p>
+                    Les ventes de licences musicales sont des achats de biens numériques. Contacte
+                    le support via la messagerie si tu rencontres un problème avec un achat.
+                  </p>
                 }
               />
             </div>
@@ -310,25 +383,38 @@ export default function FAQPage() {
         {/* ═══ PRODUCTEURS ═══ */}
         {activeSection === 'producers' && (
           <div className="space-y-6">
-            <div className="bg-[#13131a] border border-[#1e1e2e] rounded-xl p-5">
-              <h3 className="text-sm font-bold text-white mb-3">Devenir producteur sur 318 LEGAACY</h3>
+            <div className="bg-panel border border-line rounded-xl p-5">
+              <h3 className="text-sm font-bold text-white mb-3">
+                Devenir producteur sur 318 LEGAACY
+              </h3>
               <div className="space-y-3 text-xs text-gray-400 leading-relaxed">
-                <p>Pour vendre tes beats sur la plateforme, tu dois obtenir le statut de producteur vérifié. Voici les étapes :</p>
+                <p>
+                  Pour vendre tes beats sur la plateforme, tu dois obtenir le statut de producteur
+                  vérifié. Voici les étapes :
+                </p>
                 <div className="space-y-2">
                   <div className="flex items-start gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#e11d4815] text-[#e11d48] flex items-center justify-center text-[10px] font-bold shrink-0">1</span>
+                    <span className="w-5 h-5 rounded-full bg-ink/10 text-ink flex items-center justify-center text-xs font-bold shrink-0">
+                      1
+                    </span>
                     <span>Crée un compte et accède à ton dashboard</span>
                   </div>
                   <div className="flex items-start gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#e11d4815] text-[#e11d48] flex items-center justify-center text-[10px] font-bold shrink-0">2</span>
+                    <span className="w-5 h-5 rounded-full bg-ink/10 text-ink flex items-center justify-center text-xs font-bold shrink-0">
+                      2
+                    </span>
                     <span>Ta demande est automatiquement envoyée aux administrateurs</span>
                   </div>
                   <div className="flex items-start gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#e11d4815] text-[#e11d48] flex items-center justify-center text-[10px] font-bold shrink-0">3</span>
+                    <span className="w-5 h-5 rounded-full bg-ink/10 text-ink flex items-center justify-center text-xs font-bold shrink-0">
+                      3
+                    </span>
                     <span>Une fois approuvé, connecte ton compte Stripe dans les paramètres</span>
                   </div>
                   <div className="flex items-start gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#e11d4815] text-[#e11d48] flex items-center justify-center text-[10px] font-bold shrink-0">4</span>
+                    <span className="w-5 h-5 rounded-full bg-ink/10 text-ink flex items-center justify-center text-xs font-bold shrink-0">
+                      4
+                    </span>
                     <span>Upload tes beats et lance tes premières enchères !</span>
                   </div>
                 </div>
@@ -338,24 +424,58 @@ export default function FAQPage() {
             <div className="space-y-3">
               <AccordionItem
                 question="Combien coûte l'inscription en tant que producteur ?"
-                answer={<p>L&apos;inscription est gratuite. Pour les règles de commission sur les ventes et la participation distincte aux revenus d&apos;édition du producteur, consulte les <Link href="/cgv" className="text-red-300 underline underline-offset-2">CGV</Link>.</p>}
+                answer={
+                  <p>
+                    L&apos;inscription est gratuite. Pour les règles de commission sur les ventes et
+                    la participation distincte aux revenus d&apos;édition du producteur, consulte
+                    les{' '}
+                    <Link href="/cgv" className="text-red-300 underline underline-offset-2">
+                      CGV
+                    </Link>
+                    .
+                  </p>
+                }
                 defaultOpen
               />
               <AccordionItem
                 question="Quels formats de fichiers puis-je uploader ?"
-                answer={<p>Tu peux uploader des fichiers MP3 (obligatoire), WAV (pour les licences Premium/Exclusive) et un ZIP contenant les Stems (pistes séparées) pour les licences Exclusive.</p>}
+                answer={
+                  <p>
+                    Tu peux uploader des fichiers MP3 (obligatoire), WAV (pour les licences
+                    Premium/Exclusive) et un ZIP contenant les Stems (pistes séparées) pour les
+                    licences Exclusive.
+                  </p>
+                }
               />
               <AccordionItem
                 question="Comment fonctionnent les badges et niveaux ?"
-                answer={<p>Les badges sont attribués automatiquement en fonction de tes performances : nombre de beats, ventes, followers, notes, etc. Le système de niveaux (XP) récompense ton activité globale sur la plateforme. Plus tu es actif, plus ton niveau augmente.</p>}
+                answer={
+                  <p>
+                    Les badges sont attribués automatiquement en fonction de tes performances :
+                    nombre de beats, ventes, followers, notes, etc. Le système de niveaux (XP)
+                    récompense ton activité globale sur la plateforme. Plus tu es actif, plus ton
+                    niveau augmente.
+                  </p>
+                }
               />
               <AccordionItem
                 question="Puis-je fixer un prix de réserve ?"
-                answer={<p>Oui ! Le prix de réserve est un montant minimum en dessous duquel le beat ne sera pas vendu, même s'il y a des enchères. C'est optionnel mais recommandé pour protéger la valeur de tes productions.</p>}
+                answer={
+                  <p>
+                    Oui ! Le prix de réserve est un montant minimum en dessous duquel le beat ne
+                    sera pas vendu, même s'il y a des enchères. C'est optionnel mais recommandé pour
+                    protéger la valeur de tes productions.
+                  </p>
+                }
               />
               <AccordionItem
                 question="Que se passe-t-il si mon enchère n'a pas d'acheteur ?"
-                answer={<p>Si l'enchère se termine sans enchère ou en dessous du prix de réserve, le beat reste dans ton catalogue et tu peux relancer une nouvelle enchère quand tu veux.</p>}
+                answer={
+                  <p>
+                    Si l'enchère se termine sans enchère ou en dessous du prix de réserve, le beat
+                    reste dans ton catalogue et tu peux relancer une nouvelle enchère quand tu veux.
+                  </p>
+                }
               />
             </div>
           </div>
@@ -366,35 +486,72 @@ export default function FAQPage() {
           <div className="space-y-3">
             <AccordionItem
               question="Qu'est-ce que 318 LEGAACY Marketplace ?"
-              answer={<p>318 LEGAACY Marketplace est la première plateforme française d'enchères de beats. Elle permet aux producteurs de vendre leurs instrumentales aux enchères et aux artistes de les acquérir à prix compétitif avec différents niveaux de licence.</p>}
+              answer={
+                <p>
+                  318 LEGAACY Marketplace est la première plateforme française d'enchères de beats.
+                  Elle permet aux producteurs de vendre leurs instrumentales aux enchères et aux
+                  artistes de les acquérir à prix compétitif avec différents niveaux de licence.
+                </p>
+              }
               defaultOpen
             />
             <AccordionItem
               question="Est-ce que je peux écouter les beats avant d'enchérir ?"
-              answer={<p>Oui ! Chaque beat dispose d'un lecteur audio avec une preview complète. Tu peux écouter autant de fois que tu veux avant de placer une enchère.</p>}
+              answer={
+                <p>
+                  Oui ! Chaque beat dispose d'un lecteur audio avec une preview complète. Tu peux
+                  écouter autant de fois que tu veux avant de placer une enchère.
+                </p>
+              }
             />
             <AccordionItem
               question="Comment fonctionne la messagerie ?"
-              answer={<p>Tu peux contacter n'importe quel producteur via la messagerie privée. Clique sur &quot;Contacter&quot; sur le profil d'un producteur pour démarrer une conversation.</p>}
+              answer={
+                <p>
+                  Tu peux contacter n'importe quel producteur via la messagerie privée. Clique sur
+                  &quot;Contacter&quot; sur le profil d'un producteur pour démarrer une
+                  conversation.
+                </p>
+              }
             />
             <AccordionItem
               question="Comment suivre un producteur ?"
-              answer={<p>Clique sur le bouton &quot;Suivre&quot; sur le profil d&apos;un producteur. Tu recevras une notification a chaque fois qu&apos;il uploade un nouveau beat ou lance une enchère.</p>}
+              answer={
+                <p>
+                  Clique sur le bouton &quot;Suivre&quot; sur le profil d&apos;un producteur. Tu
+                  recevras une notification a chaque fois qu&apos;il uploade un nouveau beat ou
+                  lance une enchère.
+                </p>
+              }
             />
             <AccordionItem
               question="Puis-je laisser un avis sur un producteur ?"
-              answer={<p>Oui, après avoir gagné et payé une enchère, tu peux laisser un avis et une note (1 à 5 étoiles) sur le profil du producteur. Les avis aident la communauté à identifier les meilleurs producteurs.</p>}
+              answer={
+                <p>
+                  Oui, après avoir gagné et payé une enchère, tu peux laisser un avis et une note (1
+                  à 5 étoiles) sur le profil du producteur. Les avis aident la communauté à
+                  identifier les meilleurs producteurs.
+                </p>
+              }
             />
             <AccordionItem
               question="Y a-t-il une application mobile ?"
-              answer={<p>Pas encore, mais le site est entièrement responsive et optimisé pour mobile. Tu peux l'utiliser directement depuis le navigateur de ton téléphone.</p>}
+              answer={
+                <p>
+                  Pas encore, mais le site est entièrement responsive et optimisé pour mobile. Tu
+                  peux l'utiliser directement depuis le navigateur de ton téléphone.
+                </p>
+              }
             />
             <AccordionItem
               question="Comment contacter le support ?"
               answer={
                 <div>
                   <p className="mb-2">Tu peux nous contacter de plusieurs manières :</p>
-                  <p>Via la messagerie de la plateforme, par email, ou sur nos réseaux sociaux. Nous répondons généralement sous 24h.</p>
+                  <p>
+                    Via la messagerie de la plateforme, par email, ou sur nos réseaux sociaux. Nous
+                    répondons généralement sous 24h.
+                  </p>
                 </div>
               }
             />
@@ -402,20 +559,19 @@ export default function FAQPage() {
         )}
 
         {/* CTA */}
-        <div className="mt-12 text-center bg-[#13131a] border border-[#1e1e2e] rounded-2xl p-8">
-          <h2 className="text-xl font-extrabold text-white mb-2">Tu as d'autres questions ?</h2>
+        <div className="mt-12 text-center bg-panel border border-line rounded-2xl p-8">
+          <h2 className="h2 mb-2">Tu as d'autres questions ?</h2>
           <p className="text-sm text-gray-400 mb-5">Notre équipe est là pour t'aider</p>
           <div className="flex items-center justify-center gap-3 flex-wrap">
             <Link
               href="/marketplace"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-black"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
             >
               <Gavel size={16} /> Explorer le marketplace
             </Link>
             <Link
               href="/register"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-white border border-[#1e1e2e] hover:border-[#e11d48] transition-colors"
+              className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-white border border-line hover:border-ink transition-colors"
             >
               <Users size={16} /> Créer un compte
             </Link>

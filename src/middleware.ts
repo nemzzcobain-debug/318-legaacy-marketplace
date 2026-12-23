@@ -152,7 +152,10 @@ function getRouteType(pathname: string, method: string): RouteType {
   // de la navigation lorsqu'un formulaire doit être corrigé.
   if (pathname.startsWith('/api/auth/register') && method === 'POST') return 'register'
   if (pathname.includes('/bid') && method === 'POST') return 'bid'
-  if (pathname.includes('/upload') || pathname.includes('/beats/upload')) return 'upload'
+  // Seulement les envois de fichiers : compter aussi la page /producers/upload (préchargée
+  // par le menu à chaque navigation) finissait par la bloquer pour les beatmakers.
+  if (pathname.startsWith('/api/') && pathname.includes('/upload') && method !== 'GET')
+    return 'upload'
   if (pathname.startsWith('/api/admin')) return 'admin'
   if (pathname.startsWith('/api/notifications') && method === 'GET') return 'notifications'
   if (pathname.startsWith('/api/')) return 'api'

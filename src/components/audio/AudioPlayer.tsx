@@ -32,7 +32,7 @@ export default function AudioPlayer({
   isPlaying: externalIsPlaying,
   onPlayToggle,
   compact = false,
-  accentColor = '#e11d48',
+  accentColor = 'rgb(var(--c-ink))',
 }: AudioPlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -177,13 +177,16 @@ export default function AudioPlayer({
     const barWidth = width / waveformData.length
     const gap = 1
     const progress = duration > 0 ? currentTime / duration : 0
+    // Le canvas ne lit pas les variables CSS : on prend la couleur du texte de la page.
+    const played = getComputedStyle(canvas).color
+    const rest = played.replace(/^rgb\((.+)\)$/, 'rgba($1, 0.28)')
     ctx2d.clearRect(0, 0, width, height)
     waveformData.forEach((val, i) => {
       const barHeight = val * height * 0.85
       const x = i * barWidth
       const y = (height - barHeight) / 2
       const isPlayed = i / waveformData.length <= progress
-      ctx2d.fillStyle = isPlayed ? accentColor : 'rgba(255, 255, 255, 0.15)'
+      ctx2d.fillStyle = isPlayed ? played : rest
       ctx2d.beginPath()
       ctx2d.roundRect(x + gap / 2, y, barWidth - gap, barHeight, 1)
       ctx2d.fill()
@@ -296,7 +299,8 @@ export default function AudioPlayer({
     isSeekingRef.current = true
     if (isPlaying) {
       const ctx = audioContextRef.current
-      if (ctx && sourceNodeRef.current) offsetRef.current = ctx.currentTime - startedAtCtxTimeRef.current
+      if (ctx && sourceNodeRef.current)
+        offsetRef.current = ctx.currentTime - startedAtCtxTimeRef.current
       stopSource()
     }
   }
@@ -336,8 +340,8 @@ export default function AudioPlayer({
           <button
             onClick={togglePlay}
             disabled={audioError}
-            className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-transform hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ backgroundColor: audioError ? '#666' : accentColor }}
+            className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ backgroundColor: audioError ? 'rgb(var(--c-mut))' : accentColor }}
             aria-label={isPlaying ? 'Arrêter la lecture' : 'Lire le beat'}
             aria-pressed={isPlaying}
           >
@@ -353,7 +357,7 @@ export default function AudioPlayer({
         </div>
         {progressBar}
         {audioError && (
-          <p className="text-[10px] text-red-400 mt-1">Impossible de lire ce fichier audio</p>
+          <p className="text-xs text-red-400 mt-1">Impossible de lire ce fichier audio</p>
         )}
       </div>
     )
@@ -361,7 +365,7 @@ export default function AudioPlayer({
 
   // Full mode
   return (
-    <div className="w-full bg-[#13131a] border border-[#1e1e2e] rounded-2xl overflow-hidden">
+    <div className="w-full bg-panel border border-line rounded-2xl overflow-hidden">
       {(title || coverImage) && (
         <div className="flex items-center gap-3 p-4 pb-2">
           {coverImage && (
@@ -399,8 +403,8 @@ export default function AudioPlayer({
           <button
             onClick={togglePlay}
             disabled={audioError}
-            className="w-10 h-10 rounded-full flex items-center justify-center transition-transform hover:scale-105 disabled:opacity-50"
-            style={{ backgroundColor: audioError ? '#666' : accentColor }}
+            className="w-10 h-10 rounded-full flex items-center justify-center transition-transform disabled:opacity-50"
+            style={{ backgroundColor: audioError ? 'rgb(var(--c-mut))' : accentColor }}
             aria-label={isPlaying ? 'Arrêter la lecture' : 'Lire le beat'}
             aria-pressed={isPlaying}
           >
@@ -432,7 +436,7 @@ export default function AudioPlayer({
               setVolume(parseFloat(e.target.value))
               setMuted(false)
             }}
-            className="w-16 h-1 accent-[#e11d48] cursor-pointer"
+            className="w-16 h-1 accent-ink cursor-pointer"
             aria-label="Volume"
           />
         </div>

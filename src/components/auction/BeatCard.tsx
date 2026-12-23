@@ -23,17 +23,17 @@ export default function BeatCard({ auction, onPlay, isPlaying }: Props) {
 
   // Couleurs de fond par genre
   const genreGradients: Record<string, string> = {
-    Trap: 'from-[#1a0a2e] to-[#16213e]',
-    Drill: 'from-[#0d0d0d] to-[#1a0000]',
-    'R&B': 'from-[#1a0a2e] to-[#2d1b4e]',
-    Afrobeat: 'from-[#1a2e0a] to-[#0a2e1a]',
-    'Lo-Fi': 'from-[#0a1a2e] to-[#1a2e3e]',
-    Pop: 'from-[#2e0a2e] to-[#1a0a3e]',
-    'Boom Bap': 'from-[#1a1a0a] to-[#2e1a0a]',
-    Dancehall: 'from-[#0a2e2e] to-[#0a1a2e]',
+    Trap: '',
+    Drill: '',
+    'R&B': '',
+    Afrobeat: '',
+    'Lo-Fi': '',
+    Pop: '',
+    'Boom Bap': '',
+    Dancehall: '',
   }
 
-  const gradient = genreGradients[beat.genre] || 'from-[#0a0a1e] to-[#1a1a2e]'
+  const gradient = genreGradients[beat.genre] || ''
   const isEndingSoon = auction.status === 'ENDING_SOON'
   const priceIncrease = Math.round(
     ((auction.currentBid - auction.startPrice) / auction.startPrice) * 100
@@ -45,15 +45,14 @@ export default function BeatCard({ auction, onPlay, isPlaying }: Props) {
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
         className={`
-          bg-brand-card border rounded-2xl overflow-hidden cursor-pointer
-          transition-all duration-300
-          ${isEndingSoon ? 'border-[#ff4757]' : 'border-brand-border'}
-          ${hovering ? 'translate-y-[-4px] shadow-[0_12px_40px_rgba(0,0,0,0.4)] bg-brand-card-hover' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'}
+          bg-brand-card border rounded-2xl overflow-hidden cursor-pointer transition-all duration-300
+          ${isEndingSoon ? 'border-ink' : 'border-brand-border'}
+          ${hovering ? 'translate-y-[-4px] bg-brand-card-hover' : ''}
         `}
       >
         {/* Cover Area */}
         <div
-          className={`h-44 bg-gradient-to-br ${gradient} flex items-center justify-center relative overflow-hidden`}
+          className={`h-44 bg-panel2 ${gradient} flex items-center justify-center relative overflow-hidden`}
         >
           {/* Cover Image */}
           {beat.coverImage ? (
@@ -70,16 +69,13 @@ export default function BeatCard({ auction, onPlay, isPlaying }: Props) {
 
           {/* Hot Badge */}
           {auction.totalBids > 10 && (
-            <div
-              className="absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-black flex items-center gap-1"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-            >
+            <div className="absolute top-2.5 left-2.5 rounded px-2.5 py-0.5 text-xs font-bold flex items-center gap-1 bg-ink text-paper hover:opacity-85">
               <Flame size={10} /> HOT
             </div>
           )}
 
           {/* Genre Badge */}
-          <div className="absolute top-2.5 right-2.5 bg-white/10 backdrop-blur-md rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-white">
+          <div className="absolute top-2.5 right-2.5 bg-white/10 rounded px-2.5 py-0.5 text-xs font-semibold text-white">
             {beat.genre}
           </div>
 
@@ -91,8 +87,7 @@ export default function BeatCard({ auction, onPlay, isPlaying }: Props) {
               onPlay?.(beat.id)
             }}
             className={`
-              w-14 h-14 rounded-full bg-[#e11d48] flex items-center justify-center
-              shadow-[0_4px_20px_rgba(225,29,72,0.4)] transition-transform
+              w-14 h-14 rounded-full bg-ink flex items-center justify-center transition-transform
               ${hovering ? 'scale-110' : 'scale-100'}
             `}
             aria-label={isPlaying ? 'Arrêter la lecture' : 'Lire le beat'}
@@ -107,11 +102,11 @@ export default function BeatCard({ auction, onPlay, isPlaying }: Props) {
 
           {/* BPM & Key */}
           <div className="absolute bottom-2.5 left-2.5 flex gap-1.5">
-            <span className="bg-black/60 rounded-md px-2 py-0.5 text-[10px] text-gray-300">
+            <span className="bg-black/60 rounded-md px-2 py-0.5 text-xs text-gray-300">
               {beat.bpm} BPM
             </span>
             {beat.key && (
-              <span className="bg-black/60 rounded-md px-2 py-0.5 text-[10px] text-gray-300">
+              <span className="bg-black/60 rounded-md px-2 py-0.5 text-xs text-gray-300">
                 {beat.key}
               </span>
             )}
@@ -136,13 +131,11 @@ export default function BeatCard({ auction, onPlay, isPlaying }: Props) {
               {beat.title}
             </h3>
             <div className="flex items-center gap-1.5 mt-1">
-              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[#667eea] to-[#764ba2] flex items-center justify-center text-[9px] font-bold text-white">
+              <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold bg-panel2 text-ink">
                 {producer.name[0]}
               </div>
               <span className="text-xs text-gray-400">{producer.displayName || producer.name}</span>
-              {producer.producerStatus === 'APPROVED' && (
-                <Shield size={11} className="text-[#e11d48]" />
-              )}
+              {producer.producerStatus === 'APPROVED' && <Shield size={11} className="text-ink" />}
             </div>
           </div>
 
@@ -166,33 +159,28 @@ export default function BeatCard({ auction, onPlay, isPlaying }: Props) {
 
           {/* Countdown */}
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] text-gray-400 flex items-center gap-1">
+            <span className="text-xs text-gray-400 flex items-center gap-1">
               <Clock size={11} /> Fin dans
             </span>
             <CountdownTimer endTime={auction.endTime} size="sm" showIcon={false} />
           </div>
 
           {/* Bid Info */}
-          <div className="bg-[#e11d4808] border border-[#e11d4820] rounded-xl p-2.5 flex items-center justify-between">
+          <div className="bg-ink/5 border border-ink/10 rounded-xl p-2.5 flex items-center justify-between">
             <div>
-              <div className="text-[10px] text-gray-400 mb-0.5">Enchere actuelle</div>
-              <div className="text-lg font-extrabold text-[#e11d48]">
-                {auction.currentBid}&euro;
-              </div>
+              <div className="text-xs text-gray-400 mb-0.5">Enchère actuelle</div>
+              <div className="text-lg font-bold text-ink">{auction.currentBid}&euro;</div>
             </div>
             <div className="text-right">
-              <div className="text-[10px] text-gray-400 mb-1">{auction.totalBids} enchères</div>
-              <span
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-black"
-                style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
-              >
+              <div className="text-xs text-gray-400 mb-1">{auction.totalBids} enchères</div>
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-ink text-paper hover:opacity-85">
                 <Gavel size={12} /> Encherir
               </span>
             </div>
           </div>
 
           {/* Stats */}
-          <div className="flex justify-between mt-2.5 text-[10px] text-gray-400">
+          <div className="flex justify-between mt-2.5 text-xs text-gray-400">
             <span className="flex items-center gap-1">
               <Play size={10} /> {beat.plays >= 20 ? beat.plays.toLocaleString() : '—'}
             </span>

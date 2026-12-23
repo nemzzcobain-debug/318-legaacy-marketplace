@@ -57,7 +57,11 @@ export default function LiveOverlay({ initial, qrSvg, siteLabel, transparent }: 
           const next: LiveSnapshot = await res.json()
           setOffset(Date.parse(next.serverNow) - Date.now())
           if (next.totalBids > lastTotal.current) {
-            setBanner({ who: next.lastBidder || 'Quelqu’un', amount: next.currentBid, key: Date.now() })
+            setBanner({
+              who: next.lastBidder || 'Quelqu’un',
+              amount: next.currentBid,
+              key: Date.now(),
+            })
             setPulseKey((k) => k + 1)
           }
           lastTotal.current = next.totalBids
@@ -100,8 +104,11 @@ export default function LiveOverlay({ initial, qrSvg, siteLabel, transparent }: 
 
   return (
     <main
+      data-theme="dark"
       className={`live-root min-h-[100dvh] w-full flex items-end justify-center p-[3vmin] text-white ${
-        transparent ? 'bg-transparent' : 'bg-[radial-gradient(ellipse_at_top,#2a0610_0%,#0a0a0a_60%)]'
+        transparent
+          ? 'bg-transparent'
+          : 'bg-[radial-gradient(ellipse_at_top,#2a0610_0%,#0a0a0a_60%)]'
       }`}
     >
       <div className="relative w-full max-w-[680px]">
@@ -129,7 +136,9 @@ export default function LiveOverlay({ initial, qrSvg, siteLabel, transparent }: 
               <span className="live-dot h-[1.4vmin] w-[1.4vmin] rounded-full bg-white" />
               {isEnded ? 'Terminé' : isScheduled ? 'Bientôt' : 'Enchère en direct'}
             </span>
-            <span className="text-[2.2vmin] font-black tracking-[0.2em] text-white/70">318 LEGAACY</span>
+            <span className="text-[2.2vmin] font-black tracking-[0.2em] text-white/70">
+              318 LEGAACY
+            </span>
           </div>
 
           {/* Beat */}
@@ -141,7 +150,9 @@ export default function LiveOverlay({ initial, qrSvg, siteLabel, transparent }: 
               )}
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-[4.4vmin] font-black leading-tight">{snap.beat.title}</h1>
+              <h1 className="truncate text-[4.4vmin] font-black leading-tight">
+                {snap.beat.title}
+              </h1>
               <p className="truncate text-[2.6vmin] text-white/60">
                 {snap.beat.producer} · {snap.beat.genre} · {snap.beat.bpm} BPM
               </p>
@@ -155,9 +166,18 @@ export default function LiveOverlay({ initial, qrSvg, siteLabel, transparent }: 
           <div className="mt-[2.8vmin] grid grid-cols-[1fr_auto] items-end gap-[2vmin]">
             <div>
               <div className="text-[2.2vmin] font-bold uppercase tracking-[0.18em] text-white/50">
-                {isEnded ? (hasBids ? 'Adjugé à' : 'Prix de départ') : hasBids ? 'Enchère actuelle' : 'Mise de départ'}
+                {isEnded
+                  ? hasBids
+                    ? 'Adjugé à'
+                    : 'Prix de départ'
+                  : hasBids
+                    ? 'Enchère actuelle'
+                    : 'Mise de départ'}
               </div>
-              <div key={pulseKey} className="live-price text-[11vmin] font-black leading-none tabular-nums">
+              <div
+                key={pulseKey}
+                className="live-price text-[11vmin] font-black leading-none tabular-nums"
+              >
                 {formatEuro(snap.currentBid)}
               </div>
               <div className="mt-[1vmin] text-[2.8vmin] text-white/80">

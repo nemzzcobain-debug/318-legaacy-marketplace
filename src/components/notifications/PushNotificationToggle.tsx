@@ -175,9 +175,9 @@ export default function PushNotificationToggle() {
           <Smartphone size={17} className="mt-0.5 shrink-0 text-blue-400" />
           <div>
             <p className="text-xs font-bold text-white">Notifications sur iPhone</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-gray-400">
-              Ajoute d’abord 318 LEGAACY à ton écran d’accueil, puis ouvre l’application
-              installée pour activer les alertes.
+            <p className="mt-1 text-xs leading-relaxed text-gray-400">
+              Ajoute d’abord 318 LEGAACY à ton écran d’accueil, puis ouvre l’application installée
+              pour activer les alertes.
             </p>
           </div>
         </div>
@@ -192,7 +192,7 @@ export default function PushNotificationToggle() {
           <BellOff size={17} className="mt-0.5 shrink-0 text-orange-400" />
           <div>
             <p className="text-xs font-bold text-white">Notifications bloquées</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-gray-400">
+            <p className="mt-1 text-xs leading-relaxed text-gray-400">
               Autorise 318 LEGAACY dans les réglages de notifications de ton téléphone.
             </p>
           </div>
@@ -218,7 +218,7 @@ export default function PushNotificationToggle() {
         <p className="text-xs font-bold text-white">
           {active ? 'Alertes téléphone activées' : 'Alertes sur ce téléphone'}
         </p>
-        <p className="mt-0.5 text-[10px] leading-relaxed text-gray-500">
+        <p className="mt-0.5 text-xs leading-relaxed text-gray-500">
           {active
             ? 'Tu seras prévenu immédiatement si ton offre est dépassée.'
             : state === 'error'
@@ -231,10 +231,10 @@ export default function PushNotificationToggle() {
         type="button"
         disabled={busy}
         onClick={active ? disablePush : activatePush}
-        className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-bold transition disabled:cursor-wait disabled:opacity-50 ${
+        className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition disabled:cursor-wait disabled:opacity-50 ${
           active
             ? 'bg-white/5 text-gray-300 hover:bg-white/10'
-            : 'bg-red-500 text-white hover:bg-red-600'
+            : 'bg-ink text-paper hover:opacity-85'
         }`}
       >
         {active ? 'Désactiver' : 'Activer'}

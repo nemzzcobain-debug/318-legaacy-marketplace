@@ -74,9 +74,9 @@ export default function InstallPWA() {
     <>
       {/* Install Banner */}
       <div className="fixed bottom-4 left-4 right-4 z-[9999] md:left-auto md:right-4 md:w-[380px] animate-slide-up">
-        <div className="glass rounded-2xl p-4 border border-red-500/20 shadow-2xl shadow-red-500/10">
+        <div className="glass rounded-2xl p-4 border border-red-500/20">
           <div className="flex items-start gap-3">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg text-white bg-gradient-to-br from-red-600 to-red-800 shrink-0">
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg shrink-0 bg-panel2 text-ink">
               3
             </div>
             <div className="flex-1 min-w-0">
@@ -87,8 +87,7 @@ export default function InstallPWA() {
               <div className="flex items-center gap-2 mt-3">
                 <button
                   onClick={handleInstall}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform hover:scale-105"
-                  style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-transform bg-ink text-paper hover:opacity-85"
                 >
                   <Download size={14} />
                   Installer
@@ -113,11 +112,17 @@ export default function InstallPWA() {
 
       {/* iOS Guide Modal */}
       {showIOSGuide && (
-        <div className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/60 backdrop-blur-sm" onClick={handleDismiss}>
-          <div className="w-full max-w-md mx-4 mb-4 glass rounded-2xl p-6 animate-slide-up" onClick={e => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/60"
+          onClick={handleDismiss}
+        >
+          <div
+            className="w-full max-w-md mx-4 mb-4 glass rounded-2xl p-6 animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold flex items-center gap-2">
-                <Smartphone size={20} className="text-red-500" />
+                <Smartphone size={20} className="text-gray-400" />
                 Installer sur iOS
               </h3>
               <button onClick={handleDismiss} className="p-1 hover:bg-white/5 rounded-lg">
@@ -126,24 +131,39 @@ export default function InstallPWA() {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#0a0a0f]">
-                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-sm font-bold text-blue-400">1</div>
-                <p className="text-sm text-gray-300">Appuie sur le bouton <strong className="text-white">Partager</strong> (icône carré avec flèche) en bas de Safari</p>
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-paper">
+                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-sm font-bold text-blue-400">
+                  1
+                </div>
+                <p className="text-sm text-gray-300">
+                  Appuie sur le bouton <strong className="text-white">Partager</strong> (icône carré
+                  avec flèche) en bas de Safari
+                </p>
               </div>
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#0a0a0f]">
-                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-sm font-bold text-blue-400">2</div>
-                <p className="text-sm text-gray-300">Scroll et appuie sur <strong className="text-white">&quot;Sur l&apos;écran d&apos;accueil&quot;</strong></p>
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-paper">
+                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-sm font-bold text-blue-400">
+                  2
+                </div>
+                <p className="text-sm text-gray-300">
+                  Scroll et appuie sur{' '}
+                  <strong className="text-white">
+                    &quot;Sur l&apos;écran d&apos;accueil&quot;
+                  </strong>
+                </p>
               </div>
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-[#0a0a0f]">
-                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-sm font-bold text-blue-400">3</div>
-                <p className="text-sm text-gray-300">Appuie sur <strong className="text-white">Ajouter</strong> en haut à droite</p>
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-paper">
+                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-sm font-bold text-blue-400">
+                  3
+                </div>
+                <p className="text-sm text-gray-300">
+                  Appuie sur <strong className="text-white">Ajouter</strong> en haut à droite
+                </p>
               </div>
             </div>
 
             <button
               onClick={handleDismiss}
-              className="w-full mt-4 py-3 rounded-xl text-sm font-bold text-white transition-transform hover:scale-[1.02]"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              className="w-full mt-4 py-3 rounded-xl text-sm font-bold transition-transform bg-ink text-paper hover:opacity-85"
             >
               J&apos;ai compris
             </button>
@@ -153,8 +173,14 @@ export default function InstallPWA() {
 
       <style jsx>{`
         @keyframes slide-up {
-          from { transform: translateY(100%); opacity: 0; }
-          to { transform: translateY(0); opacity: 1; }
+          from {
+            transform: translateY(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateY(0);
+            opacity: 1;
+          }
         }
         .animate-slide-up {
           animation: slide-up 0.4s ease-out;

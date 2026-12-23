@@ -9,9 +9,7 @@ import Header from '@/components/layout/Header'
 import CountdownTimer from '@/components/ui/CountdownTimer'
 import Link from 'next/link'
 import { useExclusiveAudioPlayer } from '@/hooks/useExclusiveAudioPlayer'
-import {
-  Eye, Trash2, Gavel, Clock, Shield, Loader2, Music, Play, Pause
-} from 'lucide-react'
+import { Eye, Trash2, Gavel, Clock, Shield, Loader2, Music, Play, Pause } from 'lucide-react'
 
 interface WatchlistItem {
   id: string
@@ -48,7 +46,10 @@ interface WatchlistItem {
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   ACTIVE: { label: 'En cours', color: 'bg-green-500/20 text-green-400 border-green-500/30' },
-  ENDING_SOON: { label: 'Fin bientôt', color: 'bg-orange-500/20 text-orange-400 border-orange-500/30' },
+  ENDING_SOON: {
+    label: 'Fin bientôt',
+    color: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+  },
   ENDED: { label: 'Terminée', color: 'bg-gray-500/20 text-gray-400 border-gray-500/30' },
   COMPLETED: { label: 'Vendue', color: 'bg-purple-500/20 text-purple-400 border-purple-500/30' },
   SCHEDULED: { label: 'Programmée', color: 'bg-blue-500/20 text-blue-400 border-blue-500/30' },
@@ -57,7 +58,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 
 const LICENSE_COLORS: Record<string, string> = {
   BASIC: 'bg-gray-500/20 text-gray-400',
-  PREMIUM: 'bg-yellow-500/20 text-yellow-400',
+  PREMIUM: 'bg-yellow-500/20 text-gray-400',
   EXCLUSIVE: 'bg-purple-500/20 text-purple-400',
 }
 
@@ -104,41 +105,45 @@ export default function WatchlistPage() {
   }
 
   const filtered = items.filter((item) => {
-    if (filter === 'active') return ['ACTIVE', 'ENDING_SOON', 'SCHEDULED'].includes(item.auction.status)
+    if (filter === 'active')
+      return ['ACTIVE', 'ENDING_SOON', 'SCHEDULED'].includes(item.auction.status)
     if (filter === 'ended') return ['ENDED', 'COMPLETED', 'CANCELLED'].includes(item.auction.status)
     return true
   })
 
-  const activeCount = items.filter((i) => ['ACTIVE', 'ENDING_SOON'].includes(i.auction.status)).length
+  const activeCount = items.filter((i) =>
+    ['ACTIVE', 'ENDING_SOON'].includes(i.auction.status)
+  ).length
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a]">
+      <div className="min-h-screen bg-paper">
         <Header />
         <div className="flex items-center justify-center h-[calc(100vh-80px)]">
-          <Loader2 className="animate-spin text-red-500" size={32} />
+          <Loader2 className="animate-spin text-gray-400" size={32} />
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-paper">
       <Header />
 
       <main className="max-w-5xl mx-auto px-4 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-white flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-yellow-500/10 flex items-center justify-center">
-                <Eye size={22} className="text-yellow-400" />
-              </div>
-              Ma Watchlist
-            </h1>
+            <h1 className="h1 flex items-center gap-3">Mes favoris</h1>
             <p className="text-sm text-gray-500 mt-1">
-              {items.length} enchère{items.length > 1 ? 's' : ''} suivie{items.length > 1 ? 's' : ''}
-              {activeCount > 0 && <span className="text-yellow-400"> · {activeCount} active{activeCount > 1 ? 's' : ''}</span>}
+              {items.length} enchère{items.length > 1 ? 's' : ''} suivie
+              {items.length > 1 ? 's' : ''}
+              {activeCount > 0 && (
+                <span className="text-gray-400">
+                  {' '}
+                  · {activeCount} active{activeCount > 1 ? 's' : ''}
+                </span>
+              )}
             </p>
           </div>
 
@@ -150,8 +155,8 @@ export default function WatchlistPage() {
                 onClick={() => setFilter(f)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition border ${
                   filter === f
-                    ? 'border-yellow-500/30 text-yellow-400 bg-yellow-500/10'
-                    : 'border-[#222] text-gray-500 hover:text-white'
+                    ? 'border-ink bg-ink text-paper'
+                    : 'border-line text-gray-500 hover:text-white'
                 }`}
               >
                 {f === 'all' ? 'Toutes' : f === 'active' ? 'En cours' : 'Terminées'}
@@ -162,18 +167,17 @@ export default function WatchlistPage() {
 
         {/* Liste */}
         {filtered.length === 0 ? (
-          <div className="text-center py-20 bg-[#111] border border-[#222] rounded-2xl">
+          <div className="text-center py-20 bg-panel border border-line rounded-2xl">
             <Eye size={48} className="text-gray-700 mx-auto mb-4" />
             <p className="text-gray-400 font-bold text-lg">
-              {items.length === 0 ? 'Ta watchlist est vide' : 'Aucune enchère dans ce filtre'}
+              {items.length === 0 ? 'Tu ne suis aucune enchère' : 'Aucune enchère dans ce filtre'}
             </p>
             <p className="text-gray-600 text-sm mt-1 mb-6">
-              Ajoute des enchères depuis le marketplace pour les suivre ici
+              Ajoute des enchères depuis la page des enchères pour les suivre ici
             </p>
             <Link
               href="/marketplace"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-black"
-              style={{ background: 'linear-gradient(135deg, #e11d48 0%, #ff0033 100%)' }}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-ink text-paper hover:opacity-85"
             >
               <Gavel size={16} /> Voir les enchères
             </Link>
@@ -191,14 +195,19 @@ export default function WatchlistPage() {
               return (
                 <div
                   key={item.id}
-                  className={`bg-[#111] border rounded-xl p-4 flex items-center gap-4 transition hover:border-[#333] ${
-                    isActive ? 'border-[#222]' : 'border-[#1a1a1a] opacity-70'
+                  className={`bg-panel border rounded-xl p-4 flex flex-wrap items-center gap-4 transition hover:border-line ${
+                    isActive ? 'border-line' : 'border-line opacity-70'
                   }`}
                 >
                   {/* Cover + Play */}
-                  <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-gradient-to-br from-[#1a0a2e] to-[#111] flex-shrink-0">
+                  <div className="relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-panel2">
                     {beat.coverImage && (
-                      <Image src={beat.coverImage} alt="" fill className="absolute inset-0 object-cover opacity-40" />
+                      <Image
+                        src={beat.coverImage}
+                        alt=""
+                        fill
+                        className="absolute inset-0 object-cover"
+                      />
                     )}
                     <button
                       onClick={() => togglePlay(auction.id, beat.audioUrl)}
@@ -213,22 +222,34 @@ export default function WatchlistPage() {
                   </div>
 
                   {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Link href={`/auction/${auction.id}`} className="text-sm font-bold text-white truncate hover:text-red-500 transition">
+                  <div className="min-w-[180px] flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/auction/${auction.id}`}
+                        className="text-sm font-bold text-white truncate hover:text-gray-400 transition"
+                      >
                         {beat.title}
                       </Link>
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${statusInfo.color}`}>
+                      <span
+                        className={`text-xs font-bold px-2 py-0.5 rounded border ${statusInfo.color}`}
+                      >
                         {statusInfo.label}
                       </span>
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${LICENSE_COLORS[auction.licenseType]}`}>
+                      <span
+                        className={`text-xs font-bold px-2 py-0.5 rounded ${LICENSE_COLORS[auction.licenseType]}`}
+                      >
                         {auction.licenseType}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-gray-500">
-                      <Link href={`/producer/${producer.id}`} className="flex items-center gap-1 hover:text-white transition">
+                      <Link
+                        href={`/producer/${producer.id}`}
+                        className="flex items-center gap-1 hover:text-white transition"
+                      >
                         {producer.displayName || producer.name}
-                        {producer.producerStatus === 'APPROVED' && <Shield size={10} className="text-red-500" />}
+                        {producer.producerStatus === 'APPROVED' && (
+                          <Shield size={10} className="text-gray-400" />
+                        )}
                       </Link>
                       <span>{beat.genre}</span>
                       <span>{beat.bpm} BPM</span>
@@ -238,9 +259,10 @@ export default function WatchlistPage() {
 
                   {/* Prix + Timer */}
                   <div className="text-right flex-shrink-0">
-                    <p className="text-lg font-black text-white">{auction.currentBid}&euro;</p>
-                    <div className="flex items-center gap-1 text-[10px] text-gray-500 justify-end">
-                      <Gavel size={10} /> {auction._count.bids} bid{auction._count.bids > 1 ? 's' : ''}
+                    <p className="text-lg font-bold text-white">{auction.currentBid}&euro;</p>
+                    <div className="flex items-center gap-1 text-xs text-gray-500 justify-end">
+                      <Gavel size={10} /> {auction._count.bids} mise
+                      {auction._count.bids > 1 ? 's' : ''}
                     </div>
                     {isActive && (
                       <div className="mt-1">
@@ -253,7 +275,7 @@ export default function WatchlistPage() {
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <Link
                       href={`/auction/${auction.id}`}
-                      className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition"
+                      className="px-3 py-2 text-xs font-bold rounded-lg transition bg-ink text-paper hover:opacity-85"
                     >
                       Voir
                     </Link>

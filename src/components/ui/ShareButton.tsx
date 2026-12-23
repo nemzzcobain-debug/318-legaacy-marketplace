@@ -113,15 +113,13 @@ export default function ShareButton({ url, title, description, size = 'md' }: Sh
     },
   ]
 
-  const btnSize = size === 'sm'
-    ? 'w-8 h-8'
-    : 'w-9 h-9'
+  const btnSize = size === 'sm' ? 'w-8 h-8' : 'w-9 h-9'
 
   return (
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setOpen(!open)}
-        className={`${btnSize} rounded-lg bg-white/5 border border-[#222222] flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-all`}
+        className={`${btnSize} rounded-lg bg-white/5 border border-line flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-all`}
         aria-label="Partager"
         aria-expanded={open}
         aria-controls="share-menu"
@@ -130,12 +128,16 @@ export default function ShareButton({ url, title, description, size = 'md' }: Sh
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-52 rounded-xl bg-[#1a1a2e] border border-[#2a2a3e] shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200" id="share-menu" role="dialog" aria-modal="true" aria-label="Menu de partage">
+        <div
+          className="absolute right-0 top-full mt-2 w-52 rounded-xl bg-panel2 border border-line z-50 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200"
+          id="share-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu de partage"
+        >
           <div className="p-2">
-            <div className="text-[10px] text-gray-400 uppercase tracking-wider px-2 py-1 mb-1">
-              Partager
-            </div>
-            {shareLinks.map((link, i) => (
+            <div className="text-xs text-gray-400 px-2 py-1 mb-1">Partager</div>
+            {shareLinks.map((link, i) =>
               link.href ? (
                 <a
                   key={i}
@@ -158,7 +160,7 @@ export default function ShareButton({ url, title, description, size = 'md' }: Sh
                   {link.label}
                 </button>
               )
-            ))}
+            )}
           </div>
         </div>
       )}
